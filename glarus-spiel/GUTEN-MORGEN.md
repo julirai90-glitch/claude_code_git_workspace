@@ -93,8 +93,8 @@ habe ich vor ihrem Termin gelöscht.
 
 ## Veröffentlichungsstatus
 
-**Nicht gepusht, nichts veröffentlicht, nichts versendet** ausser der Datei an Sie in dieser Sitzung (falls das
-geklappt hat). Alle Commits liegen lokal auf `gh-pages` im Klon `~/claude_code_git_workspace`
+**Nicht gepusht, nichts veröffentlicht, nichts versendet.** Der Versuch, Ihnen Spiel und Bilder direkt in dieser
+Sitzung zu schicken, ist gescheitert («this session is not on a project thread»). Alle Commits liegen lokal auf `gh-pages` im Klon `~/claude_code_git_workspace`
 (`git log --oneline origin/gh-pages..HEAD`).
 
 Achtung: Der Klon liegt auch hinter dem Remote zurück (dort sind neue `verkehr`-Archivcommits), und Sie haben
