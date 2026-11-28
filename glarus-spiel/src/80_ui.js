@@ -341,6 +341,10 @@ const UI = (() => {
   }
 
   function help(back) {
+    setTimeout(() => { // touch players see their own controls first
+      const row = [...document.querySelectorAll('#modalbox tr')].find(r => r.cells[0].textContent === 'Touch');
+      if (row && Render.touchDevice) row.parentNode.prepend(row);
+    });
     show(`<h2>Steuerung</h2>
       <table>
       <tr><th>Fahren / Gehen</th><td>Pfeile oder WASD</td></tr>
@@ -435,6 +439,8 @@ const UI = (() => {
   }
   function carName(n) { $('carname').textContent = n; }
   let sayT = 0;
+  // a fresh start must not show leftovers of the previous scene
+  function clearHud() { for (const p of popups) p.remove(); popups = []; hudT = 0; street = ''; streetT = 0; lastOnce = {}; }
   function say(who, text) {
     const el = $('say');
     if (!who) { el.hidden = true; return; }
@@ -509,7 +515,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();

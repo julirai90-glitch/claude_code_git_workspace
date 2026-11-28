@@ -22,7 +22,7 @@ const Render = (() => {
     const res = clamp(Math.round(baseScale() * dpr), 4, quality.low ? 5 : touchDevice ? 7 : 10);
     if (res !== chunkRes) { chunkRes = res; chunks.clear(); }
   }
-  const baseScale = () => clamp(Math.min(vw, vh) / 80, touchDevice ? 5.8 : 4.8, 12.5);
+  const baseScale = () => clamp(Math.min(vw, vh) / 80, touchDevice ? 6.3 : 4.8, 12.5);
 
   // ----- ground chunks -----
   const AREA_COL = {
@@ -232,12 +232,14 @@ const Render = (() => {
   function drawGround(x0, y0, x1, y1) {
     builtThisFrame = 0;
     // the very first view is built in one go; afterwards at most one or two tiles per frame
-    const budget = chunks.size === 0 ? 16 : touchDevice ? 1 : 2;
+    let budget = touchDevice ? 1 : 2;
     const dx = cam.x - prevX, dy = cam.y - prevY;
     prevX = cam.x; prevY = cam.y;
     const want = [];
     for (let i = Math.floor(x0 / CHUNK); i <= Math.floor(x1 / CHUNK); i++)
       for (let j = Math.floor(y0 / CHUNK); j <= Math.floor(y1 / CHUNK); j++) want.push([i, j]);
+    // after a jump (start, teleport) most of the view is missing: build it in one go instead of flashing
+    if (want.filter(([i, j]) => !chunks.has(i + ',' + j)).length * 2 >= want.length) budget = 16;
     for (const [i, j] of want) {
       const k = i + ',' + j;
       let c = chunks.get(k);

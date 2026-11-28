@@ -52,3 +52,22 @@ Prüfung: `missions.js` und `modes.js` je zweimal fehlerfrei, `mobile.js` (iPhon
 | 8 | «Steig in das Auto», während man in einem anderen sitzt | Zusatz «zuerst aussteigen» |
 | 9 | Kartenkacheln ruckeln auf schwachen Geräten | Baum-Stempel, höchstens 1–2 Kacheln pro Bild, Vorausladen |
 | 10 | Kein Notausgang für langsame Geräte | Qualität wird bei anhaltendem Stocken automatisch gesenkt |
+
+## Runde 4 (29.11. 00:47) – Tastatur, Randfälle, Abgleich mit amtlichen Daten
+
+| # | Schwäche | Behoben durch |
+|---|---|---|
+| 1 | Der Zug verschwand nach der ersten Fahrt für immer | Wendet am Streckenende korrekt |
+| 2 | Menüs nicht mit Pfeiltasten bedienbar | Ergänzt |
+| 3 | Dialog während gehaltener Fahrtaste konnte ungewollt bestätigt werden | Tastatur-Klicks werden kurz ignoriert |
+| 4 | Aufträge aus dem Menü starteten teils zu Fuss ohne Auto | Immer ein Auto in Reichweite, bei grossen Wegen Ortswechsel |
+| 5 | Stadtkirche nicht als Wahrzeichen erkennbar | Zwei Türme (Lage aus dem Grundriss, Höhe schematisch) |
+| 6 | Kartentreue nur gegen dieselbe Quelle geprüft | `build/check_addresses.py` vergleicht mit der Adresssuche von swisstopo |
+| 7 | Eigenes Auto ging im Verkehr unter | Heller Saum um das eigene Fahrzeug |
+| 8 | Handy: Meldungen lagen über dem Radar | Meldungen tiefer |
+| 9 | Handy: Zielpfeil überlappte die Uhr | Pfeile bleiben unterhalb der Anzeigen |
+| 10 | Handy: Hilfe zeigte zuerst die Tastatur | Auf Touch-Geräten steht Touch oben |
+
+Prüfung: `sh test/run.sh` vollständig bestanden; `sweep.js`: 40 Fahrten ohne Hänger.
+
+Stand der Adressprüfung: 59 von 60 Zufallsadressen bei swisstopo gefunden, Abweichung Median 5,0 m, 90 % unter 8,1 m, Maximum 13,8 m.

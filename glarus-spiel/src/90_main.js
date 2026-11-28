@@ -213,7 +213,7 @@
           continue;
         }
         const a = Math.atan2(y - vh / 2, x - vw / 2);
-        const rx = vw / 2 - 46, ry = vh / 2 - 110;
+        const rx = vw / 2 - 46, ry = Math.max(60, vh / 2 - (Render.touchDevice && vh > vw ? 175 : 110));
         const k = Math.min(rx / Math.abs(Math.cos(a) || 1e-6), ry / Math.abs(Math.sin(a) || 1e-6));
         const px = vw / 2 + Math.cos(a) * k, py = vh / 2 + Math.sin(a) * k;
         ctx.save(); ctx.translate(px, py);
@@ -257,6 +257,15 @@
     for (const p of Ent.peds) if (inView(p)) Render.drawPerson(p);
     if (!Game.player.vehicle && UI.mode !== 'title') Render.drawPerson(Game.player);
     drawGhost();
+    const own = Game.player.vehicle;
+    if (own && UI.mode !== 'title') {
+      ctx.save(); ctx.translate(own.x, own.y); ctx.rotate(own.a);
+      for (const [grow, alpha] of [[1.1, .12], [.6, .2], [.25, .55]]) {
+        ctx.beginPath(); ctx.roundRect(-own.type.len / 2 - grow, -own.type.wid / 2 - grow, own.type.len + grow * 2, own.type.wid + grow * 2, 1 + grow);
+        ctx.lineWidth = .3; ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.stroke();
+      }
+      ctx.restore();
+    }
     for (const v of Ent.vehicles) if (inView(v)) Render.drawVehicle(v, time);
     drawTrain();
     Render.drawProps(x0, y0, x1, y1, time);

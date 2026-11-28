@@ -51,7 +51,7 @@ const Game = (() => {
     S.heat = 0; S.evade = 0; S.bust = 0; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
     player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
-    UI.objective(''); UI.timer(null); UI.say(null);
+    UI.objective(''); UI.timer(null); UI.say(null); UI.clearHud();
     Render.cam.x = at.x; Render.cam.y = at.y;
     AI.populate(1, focus(), true);
   }
