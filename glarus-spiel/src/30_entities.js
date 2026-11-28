@@ -62,7 +62,7 @@ const Ent = (() => {
     v.vx = vf * c - vr * s;
     v.vy = vf * s + vr * c;
     const sp = Math.abs(vf);
-    let yaw = ctl.steer * t.turn * clamp(vf / 7, -1, 1) / (1 + sp / 48);
+    let yaw = ctl.steer * t.turn * clamp(vf / 5, -1, 1) / (1 + sp / 48);
     if (ctl.hand) yaw *= 1.45;
     v.w *= Math.exp(-6 * dt);
     v.a += (yaw + v.w) * dt;
@@ -88,6 +88,7 @@ const Ent = (() => {
         }
       };
       for (const e of World.edgeGrid.query(cx - r, cy - r, cx + r, cy + r, qe)) {
+        if (e.pass && World.passable(e, cx, cy)) continue;
         const d2 = segDist2(cx, cy, e.ax, e.ay, e.bx, e.by);
         if (d2 < r * r) {
           const d = Math.sqrt(d2);

@@ -22,7 +22,7 @@ const Places = (() => {
   };
 })();
 
-const LOOP = ['rathaus', 'volksgarten', 'goeldi', 'bahnhof', 'spital', 'kirche', 'rathaus'];
+const LOOP = ['rathaus', 'volksgarten', 'bahnhof', 'spital', 'kirche', 'rathaus'];
 
 // tod: 0 = noon, .5 = dusk, 1 = night
 const STORY = [
@@ -68,7 +68,7 @@ const STORY = [
       { k: 'go', to: 'netstal', time: 1.9, sameCar: true, text: 'Tuckere zum Rothausplatz in Netstal' },
     ] },
   { title: 'Das Stadtrennen', who: 'Lea', reward: 600, tod: .65,
-    brief: '«Drei aus Ennenda behaupten, sie seien schneller. Eine Runde, sechs Tore. Der Sportwagen steht am Rathausplatz.»',
+    brief: '«Drei aus Ennenda behaupten, sie seien schneller. Eine Runde, fünf Tore. Der Sportwagen steht am Rathausplatz.»',
     done: '«Ennenda verlangt eine Revanche.»',
     steps: [{ k: 'race', cps: LOOP, rivals: 3, text: 'Gewinne die Runde' }] },
   { title: 'Das falsche Auto', who: 'Cousin Fridli', reward: 450, tod: 1,

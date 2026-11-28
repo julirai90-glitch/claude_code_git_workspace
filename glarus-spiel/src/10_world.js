@@ -46,6 +46,15 @@ const World = (() => {
     }
   }
 
+  // Arcades and building passages: where a road runs through a footprint, those walls must not block it.
+  const tmpPass = [];
+  for (const e of edgeGrid.query(0, 0, W, H, []).slice()) {
+    for (const s of roadGrid.query(Math.min(e.ax, e.bx), Math.min(e.ay, e.by), Math.max(e.ax, e.bx), Math.max(e.ay, e.by), tmpPass))
+      if (segsCross(e.ax, e.ay, e.bx, e.by, s.ax, s.ay, s.bx, s.by)) (e.pass || (e.pass = [])).push(s);
+  }
+  // True when (x,y) is on a road that passes through this wall.
+  const passable = (e, x, y) => e.pass !== undefined && e.pass.some(s => segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + .5) ** 2);
+
   // areas & water
   const areas = D.areas.map(a => { const rings = a.r.map(m); return { l: D.layers[a.l], rings, bb: bbox(rings.flatMap(r => Array.from(r))) }; });
   const areaGrid = new Grid(64);
@@ -169,11 +178,12 @@ const World = (() => {
   let run = 0;
   // A* between two nodes; returns list of node ids (or null).
   function route(a, b, { oneway = false } = {}) {
-    if (a < 0 || b < 0) return null;
+    // `a` is a node id or a list of [id, startCost] (used when starting in the middle of a segment)
+    const sources = Array.isArray(a) ? a : [[a, 0]];
+    if (b < 0 || !sources.length || sources[0][0] < 0) return null;
     run++;
     const goal = nodes[b], open = new Heap();
-    gScore[a] = 0; came[a] = -1; seen[a] = run;
-    open.push(a, 0);
+    for (const [n, c] of sources) { gScore[n] = c; came[n] = -1; seen[n] = run; open.push(n, c); }
     let guard = 0;
     while (open.size && guard++ < 40000) {
       const u = open.pop();
@@ -193,6 +203,19 @@ const World = (() => {
       }
     }
     return null;
+  }
+  // Route from an arbitrary position: start at either end of the road segment underneath.
+  const keyOf = (x, y) => nodeIdx.get(Math.round(x * 10) + ',' + Math.round(y * 10));
+  function routeFrom(x, y, goal) {
+    let best = null, bd = 14;
+    for (const s of roadGrid.query(x - bd, y - bd, x + bd, y + bd, [])) {
+      if (s.r.k > 5) continue;
+      const d = Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by));
+      if (d < bd) { const i = keyOf(s.ax, s.ay); if (i !== undefined && nodes[i].comp === mainComp) { bd = d; best = s; } }
+    }
+    if (!best) return route(nearestNode(x, y), goal);
+    const ends = [[best.ax, best.ay], [best.bx, best.by]].map(([px, py]) => [keyOf(px, py), dist(x, y, px, py)]).filter(e => e[0] !== undefined);
+    return route(ends, goal);
   }
   function pathLength(path) {
     let l = 0;
@@ -230,7 +253,7 @@ const World = (() => {
     return best;
   }
 
-  return { W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
-    nodes, nodeGrid, mainComp, nearestNode, trafficEdge, isTrafficNode, route, pathLength, driveDistance, snap, poi,
+  return { passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
+    nodes, nodeGrid, mainComp, nearestNode, trafficEdge, isTrafficNode, route, routeFrom, pathLength, driveDistance, snap, poi,
     roadAt, areaAt, isWater, surface, insideBuilding, lineOfSight, streetName, district, names: D.names, osm: D.osm };
 })();

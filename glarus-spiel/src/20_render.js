@@ -6,7 +6,7 @@ const Render = (() => {
   let vw = 0, vh = 0, dpr = 1, chunkRes = 6;
   const touchDevice = matchMedia('(pointer: coarse)').matches;
   const chunks = new Map();
-  const cam = { x: 0, y: 0, s: 6, shake: 0 };
+  const cam = { x: 0, y: 0, s: 6, shake: 0, fx: -1e9, fy: -1e9 };
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, touchDevice ? 1.75 : 2);
@@ -15,7 +15,7 @@ const Render = (() => {
     const res = clamp(Math.round(baseScale() * dpr), 4, touchDevice ? 8 : 10);
     if (res !== chunkRes) { chunkRes = res; chunks.clear(); }
   }
-  const baseScale = () => clamp(Math.min(vw, vh) / 105, 4.2, 10);
+  const baseScale = () => clamp(Math.min(vw, vh) / 90, 4.6, 11.5);
 
   // ----- ground chunks -----
   const AREA_COL = {
@@ -265,9 +265,10 @@ const Render = (() => {
         roofBuf[i] = p[i] + (p[i] - cam.x) * k;
         roofBuf[i + 1] = p[i + 1] + (p[i + 1] - cam.y) * k;
       }
-      if (b.c === 3) {
-        ctx.globalAlpha = .55;
-      } else {
+      // see through the roof when the camera subject is underneath (arcades, passages)
+      const through = b.c === 3 || (Math.abs(b.x - cam.fx) < 60 && Math.abs(b.y - cam.fy) < 60 && inRing(cam.fx, cam.fy, b.p));
+      if (through) ctx.globalAlpha = .45;
+      if (b.c !== 3) {
         for (let i = 0; i < n; i += 2) {
           const j = (i + 2) % n;
           let nx = p[j + 1] - p[i + 1], ny = p[i] - p[j];
@@ -338,7 +339,7 @@ const Render = (() => {
         const rx = b.x + (b.x - cam.x) * k, ry = b.y + (b.y - cam.y) * k;
         ctx.fillStyle = '#f1e6c4'; ctx.fillRect(rx - .35, ry - 2.2, .7, 4.4); ctx.fillRect(rx - 1.4, ry - .9, 2.8, .7);
       }
-      if (b.c === 3) ctx.globalAlpha = 1;
+      if (through) ctx.globalAlpha = 1;
     }
   }
 
@@ -462,6 +463,7 @@ const Render = (() => {
   function drawPerson(p) {
     ctx.save();
     ctx.translate(p.x, p.y);
+    ctx.scale(1.35, 1.35); // slightly larger than life, so people stay readable
     ctx.fillStyle = 'rgba(10,12,25,.3)'; ctx.beginPath(); ctx.arc(.22, .28, .48, 0, TAU); ctx.fill();
     ctx.rotate(p.a);
     if (p.down > 0) {

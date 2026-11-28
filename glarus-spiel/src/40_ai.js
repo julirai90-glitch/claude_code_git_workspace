@@ -135,7 +135,7 @@ const AI = (() => {
     } else {
       ai.repath -= dt;
       if (!ai.path || ai.repath <= 0) {
-        ai.path = World.route(World.nearestNode(v.x, v.y), World.nearestNode(target.x, target.y));
+        ai.path = World.routeFrom(v.x, v.y, World.nearestNode(target.x, target.y));
         ai.i = 0; ai.repath = 1.3 + R() * .5;
       }
       if (ai.path) {

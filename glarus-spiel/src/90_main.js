@@ -12,6 +12,7 @@
       return;
     }
     const f = Game.focus();
+    cam.fx = f.x; cam.fy = f.y;
     const lead = f.vehicle ? .48 : 0;
     const tx = f.x + clamp(f.vx * lead, -Render.vw * .22 / cam.s, Render.vw * .22 / cam.s);
     const ty = f.y + clamp(f.vy * lead, -Render.vh * .2 / cam.s, Render.vh * .2 / cam.s);

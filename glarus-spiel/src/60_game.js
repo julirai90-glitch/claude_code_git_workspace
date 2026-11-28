@@ -48,7 +48,7 @@ const Game = (() => {
   // ----- reset / start -----
   function reset(at = Places.start) {
     Ent.clear(); AI.reset();
-    S.heat = 0; S.evade = 0; S.bust = 0; S.job = null; S.waypoint = null; S.route = null; S.drift = 0; S.nearMiss.clear();
+    S.heat = 0; S.evade = 0; S.bust = 0; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
     Render.cam.x = at.x; Render.cam.y = at.y;
     AI.populate(1, focus(), true);
@@ -182,7 +182,7 @@ const Game = (() => {
   function timeFor(points, factor) {
     let len = 0;
     for (let i = 1; i < points.length; i++) len += World.driveDistance(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y);
-    return Math.round((len / 12.5 + 10 + points.length * 3) * factor);
+    return Math.round((len / 11 + 12 + points.length * 3) * factor);
   }
 
   function clearJobEntities(job) {
@@ -282,7 +282,7 @@ const Game = (() => {
     for (let i = 0; i < (st.rivals || 0); i++) {
       const back = (Math.floor((i + 1) / 2)) * 6.5, side = (i % 2 ? 1 : -1) * 1.4;
       const v = Ent.makeVehicle(i === 2 ? 'limo' : 'sport', n0.x - c * back - s * side, n0.y - s * back + c * side, a, colours[i]);
-      AI.attachRival(v, path, 25 + i * 2.6);
+      AI.attachRival(v, path, 20.5 + i * 2.2);
       job.rivals.push(v);
     }
     job.cps = st.cps.slice(1).map(target);
@@ -526,14 +526,22 @@ const Game = (() => {
     }
     if (!t) {
       const c = targets().filter(t => t.main);
-      if (c.length) t = c.sort((a, b) => dist(f.x, f.y, a.x, a.y) - dist(f.x, f.y, b.x, b.y))[0];
+      // With several deliveries open, stick to one stop (chosen by road distance) instead of flip-flopping.
+      if (c.length) {
+        t = c.find(o => S.gps && o.x === S.gps.x && o.y === S.gps.y)
+          || (c.length === 1 ? c[0] : c.map(o => [World.driveDistance(f.x, f.y, o.x, o.y), o]).sort((a, b) => a[0] - b[0])[0][1]);
+        S.gps = t;
+      }
     }
-    if (!t && stars() > 0 && S.job && S.job.step && S.job.step.k === 'escape') t = null;
     if (!t) { S.route = null; return; }
-    const p = World.route(World.nearestNode(f.x, f.y), World.nearestNode(t.x, t.y));
+    const p = World.routeFrom(f.x, f.y, World.nearestNode(t.x, t.y));
     S.route = p ? p.map(i => [World.nodes[i].x, World.nodes[i].y]) : null;
     if (S.route) {
-      if (S.route.length > 1 && dist(f.x, f.y, S.route[1][0], S.route[1][1]) < dist(S.route[0][0], S.route[0][1], S.route[1][0], S.route[1][1])) S.route.shift();
+      // drop the first point if we are already past it on the way to the second
+      if (S.route.length > 1) {
+        const [a, b] = S.route;
+        if (segDist2(f.x, f.y, a[0], a[1], b[0], b[1]) < 12 && SEG.t * dist(a[0], a[1], b[0], b[1]) > 5) S.route.shift();
+      }
       S.route.unshift([f.x, f.y]);
       S.route.push([t.x, t.y]);
     }
@@ -549,7 +557,7 @@ const Game = (() => {
     const job = S.job;
     const st = job && job.step;
     if (st && st.fragile && impact > 3.5) {
-      job.cargo = Math.max(0, job.cargo - (impact - 3) * 3.6);
+      job.cargo = Math.max(0, job.cargo - (impact - 3) * 2.6);
       if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Kompott.');
     }
     S.drift = 0;
@@ -671,6 +679,7 @@ const Game = (() => {
           let nx = player.x + m.x * sp * dt, ny = player.y + m.y * sp * dt;
           const r = .4;
           for (const e of World.edgeGrid.query(nx - r, ny - r, nx + r, ny + r, nearVehicles)) {
+            if (e.pass && World.passable(e, nx, ny)) continue;
             const d2 = segDist2(nx, ny, e.ax, e.ay, e.bx, e.by);
             if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2); nx += (nx - SEG.x) / d * (r - d); ny += (ny - SEG.y) / d * (r - d); }
           }
