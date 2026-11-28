@@ -56,8 +56,18 @@ const Input = (() => {
   function init() {
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) || (e.code === 'Space' && !UI.modalOpen())) e.preventDefault();
       Sound.init();
+      if (UI.modalOpen()) { // menus: arrows move between buttons, Enter/Space are left to the browser
+        const buttons = [...document.querySelectorAll('#modalbox button')];
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code];
+        if (step && buttons.length) {
+          const i = buttons.indexOf(document.activeElement);
+          buttons[(i + step + buttons.length) % buttons.length].focus();
+        }
+        if (e.code === 'Escape' || e.code === 'KeyP') UI.action('pause');
+        return;
+      }
       if (!e.repeat) {
         if (e.code === 'KeyE' || e.code === 'KeyF' || (e.code === 'Enter' && !UI.modalOpen())) UI.action('enter');
         else if (e.code === 'Escape' || e.code === 'KeyP') UI.action('pause');
@@ -277,7 +287,9 @@ const UI = (() => {
 
   // ----- menus -----
   const modal = $('modal');
+  let openedAt = 0;
   function show(html, buttons, cls = '') {
+    openedAt = performance.now();
     modal.hidden = false;
     modal.className = cls;
     const box = $('modalbox');
@@ -287,7 +299,11 @@ const UI = (() => {
       const el = document.createElement('button');
       el.innerHTML = b.label + (b.sub ? `<small>${b.sub}</small>` : '');
       if (b.primary || (i === 0 && !buttons.some(x => x.primary))) el.className = 'primary';
-      el.onclick = () => { Sound.init(); Sound.blip(); b.fn ? b.fn() : resume(); };
+      el.onclick = e => {
+        // A dialog can pop up while a driving key is held: ignore keyboard "clicks" for a moment.
+        if (mode === 'dialog' && e.detail === 0 && performance.now() - openedAt < 700) return;
+        Sound.init(); Sound.blip(); b.fn ? b.fn() : resume();
+      };
       holder.appendChild(el);
     });
     box.scrollTop = 0;
