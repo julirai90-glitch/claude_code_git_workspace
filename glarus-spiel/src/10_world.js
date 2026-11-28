@@ -1,0 +1,236 @@
+// ---------- world: geometry, collision data, road graph ----------
+const World = (() => {
+  const D = MAP, W = D.w / 10, H = D.h / 10;
+  const m = a => { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = a[i] / 10; return o; };
+  const bbox = p => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < p.length; i += 2) {
+      x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]);
+    }
+    return [x0, y0, x1, y1];
+  };
+
+  // buildings
+  const buildings = D.buildings.map(b => {
+    const p = m(b.p), bb = bbox(p);
+    let a = 0, cx = 0, cy = 0;
+    for (let i = 0; i < p.length; i += 2) {
+      const j = (i + 2) % p.length;
+      a += p[i] * p[j + 1] - p[j] * p[i + 1];
+      cx += p[i]; cy += p[i + 1];
+    }
+    return { p, bb, h: b.h, c: b.c, s: b.s, n: b.n >= 0 ? D.names[b.n] : '', ccw: a > 0 ? 1 : -1,
+      area: Math.abs(a / 2), x: cx / (p.length / 2), y: cy / (p.length / 2) };
+  });
+  const bGrid = new Grid(32), edgeGrid = new Grid(16);
+  for (const b of buildings) {
+    bGrid.add(b, b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
+    if (b.c === 3) continue; // roofs: drive underneath
+    const p = b.p;
+    for (let i = 0; i < p.length; i += 2) {
+      const j = (i + 2) % p.length;
+      const e = { ax: p[i], ay: p[i + 1], bx: p[j], by: p[j + 1], b };
+      edgeGrid.add(e, Math.min(e.ax, e.bx), Math.min(e.ay, e.by), Math.max(e.ax, e.bx), Math.max(e.ay, e.by));
+    }
+  }
+
+  // roads
+  const roads = D.roads.map(r => ({ p: m(r.p), k: r.k, w: r.w, f: r.f, n: r.n >= 0 ? D.names[r.n] : '' }));
+  const roadGrid = new Grid(24);
+  for (const r of roads) {
+    const p = r.p;
+    for (let i = 0; i + 2 < p.length; i += 2) {
+      const s = { ax: p[i], ay: p[i + 1], bx: p[i + 2], by: p[i + 3], r };
+      const g = r.w / 2 + 1;
+      roadGrid.add(s, Math.min(s.ax, s.bx) - g, Math.min(s.ay, s.by) - g, Math.max(s.ax, s.bx) + g, Math.max(s.ay, s.by) + g);
+    }
+  }
+
+  // areas & water
+  const areas = D.areas.map(a => { const rings = a.r.map(m); return { l: D.layers[a.l], rings, bb: bbox(rings.flatMap(r => Array.from(r))) }; });
+  const areaGrid = new Grid(64);
+  for (const a of areas) areaGrid.add(a, ...a.bb);
+  const water = D.water.map(w => ({ p: m(w.p), w: w.w, k: w.k, n: w.n >= 0 ? D.names[w.n] : '' }));
+  const waterGrid = new Grid(24);
+  for (const w of water) {
+    if (w.k !== 'river' && w.k !== 'canal') continue;
+    for (let i = 0; i + 2 < w.p.length; i += 2) {
+      const s = { ax: w.p[i], ay: w.p[i + 1], bx: w.p[i + 2], by: w.p[i + 3], r: w.w / 2 };
+      waterGrid.add(s, Math.min(s.ax, s.bx) - s.r, Math.min(s.ay, s.by) - s.r, Math.max(s.ax, s.bx) + s.r, Math.max(s.ay, s.by) + s.r);
+    }
+  }
+  const rails = D.rails.map(r => ({ p: m(r.p), f: r.f, main: r.m }));
+  const walls = D.walls.map(w => ({ p: m(w.p), k: w.k }));
+  const crossings = D.crossings.map(c => [c[0] / 10, c[1] / 10]);
+  const pois = D.pois.map(p => ({ x: p.x / 10, y: p.y / 10, n: p.n, t: p.t }));
+  const addrs = D.addrs.map(a => ({ street: D.names[a[0]], nr: a[1], x: a[2] / 10, y: a[3] / 10 }));
+
+  // ---------- road surface / water tests ----------
+  const tmp = [];
+  // Nearest road segment within `max` metres of (x,y); edge distance (negative = on the asphalt).
+  function roadAt(x, y, max = 0) {
+    let best = null, bd = 1e9;
+    for (const s of roadGrid.query(x - max, y - max, x + max, y + max, tmp)) {
+      const d = Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2;
+      if (d < bd) { bd = d; best = s; }
+    }
+    return bd <= max ? { s: best, d: bd } : null;
+  }
+  const tmpW = [], tmpA = [];
+  function areaAt(x, y) { // topmost painted area layer under a point
+    let found = null;
+    for (const a of areaGrid.query(x, y, x, y, tmpA)) {
+      if (x < a.bb[0] || x > a.bb[2] || y < a.bb[1] || y > a.bb[3]) continue;
+      let inside = false;
+      for (const r of a.rings) if (inRing(x, y, r)) inside = !inside;
+      if (inside && (!found || D.layers.indexOf(a.l) > D.layers.indexOf(found))) found = a.l;
+    }
+    return found;
+  }
+  function isWater(x, y) {
+    if (roadAt(x, y, 0.6)) return false; // bridges and fords along roads
+    for (const s of waterGrid.query(x, y, x, y, tmpW))
+      if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < s.r * s.r * 0.8) return true;
+    const a = areaAt(x, y);
+    return a === 'water' || a === 'pool';
+  }
+  function surface(x, y) {
+    if (roadAt(x, y, 0.3)) return 'road';
+    const a = areaAt(x, y);
+    if (a === 'parking' || a === 'plaza' || a === 'industry' || a === 'resid') return 'road';
+    if (a === 'forest' || a === 'scrub') return 'forest';
+    if (a === 'rock') return 'forest';
+    return 'grass';
+  }
+  const tmpB = [];
+  function insideBuilding(x, y) {
+    for (const b of bGrid.query(x, y, x, y, tmpB))
+      if (b.c !== 3 && x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && inRing(x, y, b.p)) return b;
+    return null;
+  }
+  const tmpE = [];
+  function lineOfSight(ax, ay, bx, by) {
+    for (const e of edgeGrid.query(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), tmpE))
+      if (segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
+    return true;
+  }
+
+  // ---------- road graph ----------
+  const nodes = []; // {x,y,e:[{to,len,r,fwd}]}
+  const nodeIdx = new Map();
+  function node(x, y) {
+    const k = Math.round(x * 10) + ',' + Math.round(y * 10);
+    let i = nodeIdx.get(k);
+    if (i === undefined) { i = nodes.length; nodes.push({ x, y, e: [], comp: -1 }); nodeIdx.set(k, i); }
+    return i;
+  }
+  for (const r of roads) {
+    if (r.k > 5) continue;
+    for (let i = 0; i + 2 < r.p.length; i += 2) {
+      const a = node(r.p[i], r.p[i + 1]), b = node(r.p[i + 2], r.p[i + 3]);
+      if (a === b) continue;
+      const len = dist(r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]);
+      nodes[a].e.push({ to: b, len, r, fwd: true });
+      nodes[b].e.push({ to: a, len, r, fwd: false });
+    }
+  }
+  // connected components; the biggest one is the drivable network
+  let mainComp = -1, mainSize = 0, comps = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    if (nodes[i].comp >= 0) continue;
+    const stack = [i]; nodes[i].comp = comps; let n = 0;
+    while (stack.length) {
+      const u = stack.pop(); n++;
+      for (const e of nodes[u].e) if (nodes[e.to].comp < 0) { nodes[e.to].comp = comps; stack.push(e.to); }
+    }
+    if (n > mainSize) { mainSize = n; mainComp = comps; }
+    comps++;
+  }
+  const nodeGrid = new Grid(40);
+  nodes.forEach((n, i) => { if (n.comp === mainComp) { n.i = i; nodeGrid.add(n, n.x, n.y, n.x, n.y); } });
+  const tmpN = [];
+  function nearestNode(x, y, filter) {
+    for (let r = 40; r < 8000; r *= 2) {
+      let best = null, bd = 1e18;
+      for (const n of nodeGrid.query(x - r, y - r, x + r, y + r, tmpN)) {
+        if (filter && !filter(n)) continue;
+        const d = (n.x - x) ** 2 + (n.y - y) ** 2;
+        if (d < bd) { bd = d; best = n; }
+      }
+      if (best && bd <= r * r) return best.i;
+    }
+    return -1;
+  }
+  const trafficEdge = e => e.r.k <= 3 && !(e.r.f & 4) && e.r.w > 3.4;
+  const isTrafficNode = n => n.e.some(trafficEdge);
+
+  const COST = [1, 1, 1.15, 1.5, 2.2, 3];
+  const gScore = new Float64Array(nodes.length), came = new Int32Array(nodes.length), seen = new Int32Array(nodes.length);
+  let run = 0;
+  // A* between two nodes; returns list of node ids (or null).
+  function route(a, b, { oneway = false } = {}) {
+    if (a < 0 || b < 0) return null;
+    run++;
+    const goal = nodes[b], open = new Heap();
+    gScore[a] = 0; came[a] = -1; seen[a] = run;
+    open.push(a, 0);
+    let guard = 0;
+    while (open.size && guard++ < 40000) {
+      const u = open.pop();
+      if (u === b) {
+        const path = [];
+        for (let v = b; v >= 0; v = came[v]) path.push(v);
+        return path.reverse();
+      }
+      for (const e of nodes[u].e) {
+        let c = e.len * COST[e.r.k] * (e.r.f & 4 ? 1.6 : 1);
+        if (oneway && (e.r.f & 2) && !e.fwd) c *= 6;
+        const g = gScore[u] + c, v = e.to;
+        if (seen[v] !== run || g < gScore[v]) {
+          seen[v] = run; gScore[v] = g; came[v] = u;
+          open.push(v, g + dist(nodes[v].x, nodes[v].y, goal.x, goal.y));
+        }
+      }
+    }
+    return null;
+  }
+  function pathLength(path) {
+    let l = 0;
+    for (let i = 1; i < path.length; i++) l += dist(nodes[path[i - 1]].x, nodes[path[i - 1]].y, nodes[path[i]].x, nodes[path[i]].y);
+    return l;
+  }
+  // Road distance between two world points (falls back to straight line).
+  function driveDistance(ax, ay, bx, by) {
+    const p = route(nearestNode(ax, ay), nearestNode(bx, by));
+    return p ? pathLength(p) : dist(ax, ay, bx, by) * 1.3;
+  }
+
+  // Snap a point of interest to the closest spot on the road network.
+  function snap(x, y) {
+    const n = nodes[nearestNode(x, y, n => n.e.some(e => e.r.k <= 4))];
+    return { x: n.x, y: n.y };
+  }
+  function poi(name, fx, fy) {
+    const p = pois.find(p => p.n === name);
+    return p ? snap(p.x, p.y) : snap(fx, fy);
+  }
+  function streetName(x, y) {
+    let best = '', bd = 18;
+    for (const s of roadGrid.query(x - bd, y - bd, x + bd, y + bd, tmp)) {
+      if (!s.r.n) continue;
+      const d = Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by));
+      if (d < bd) { bd = d; best = s.r.n; }
+    }
+    return best;
+  }
+  const PLACES = [['Netstal', 1100, 1150], ['Riedern', 640, 2480], ['Glarus', 1850, 3750], ['Ennenda', 2700, 4450]];
+  function district(x, y) {
+    let best = '', bd = 1e9;
+    for (const [n, px, py] of PLACES) { const d = dist(x, y, px, py); if (d < bd) { bd = d; best = n; } }
+    return best;
+  }
+
+  return { W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
+    nodes, nodeGrid, mainComp, nearestNode, trafficEdge, isTrafficNode, route, pathLength, driveDistance, snap, poi,
+    roadAt, areaAt, isWater, surface, insideBuilding, lineOfSight, streetName, district, names: D.names, osm: D.osm };
+})();

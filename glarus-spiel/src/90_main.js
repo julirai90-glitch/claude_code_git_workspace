@@ -1,0 +1,262 @@
+// ---------- frame composition and main loop ----------
+(() => {
+  const { ctx, cam } = Render;
+  const confetti = [];
+  let last = performance.now(), time = 0, titleT = 0;
+
+  function cameraUpdate(dt) {
+    if (UI.mode === 'title') { // slow flight over the old town behind the menu
+      titleT += dt;
+      cam.x = 1880 + Math.sin(titleT * .045) * 230; cam.y = 3830 + Math.cos(titleT * .031) * 320;
+      cam.s = Render.baseScale() * .72;
+      return;
+    }
+    const f = Game.focus();
+    const lead = f.vehicle ? .48 : 0;
+    const tx = f.x + clamp(f.vx * lead, -Render.vw * .22 / cam.s, Render.vw * .22 / cam.s);
+    const ty = f.y + clamp(f.vy * lead, -Render.vh * .2 / cam.s, Render.vh * .2 / cam.s);
+    const k = 1 - Math.exp(-5 * dt);
+    cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+    if (Math.abs(f.x - cam.x) > 120 || Math.abs(f.y - cam.y) > 120) { cam.x = f.x; cam.y = f.y; }
+    const want = Render.baseScale() * (f.vehicle ? 1.04 - clamp(f.speed / 48, 0, 1) * .36 : 1.45);
+    cam.s += (want - cam.s) * (1 - Math.exp(-1.6 * dt));
+  }
+
+  function drawRoute() {
+    const r = Game.S.route;
+    if (!r || r.length < 2) return;
+    ctx.beginPath();
+    r.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,210,50,.38)'; ctx.stroke();
+    ctx.setLineDash([.1, 4]); ctx.lineDashOffset = -time * 9; ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(255,240,170,.9)'; ctx.stroke();
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
+
+  function ring(x, y, r, col) {
+    const p = (time * 1.4) % 1;
+    ctx.lineWidth = .55; ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1 - p;
+    ctx.beginPath(); ctx.arc(x, y, r * (.4 + p * 1.1), 0, TAU); ctx.stroke();
+    ctx.globalAlpha = .22; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGroundMarkers() {
+    for (const g of Game.garages) {
+      if (Math.abs(g.x - cam.x) > 200 || Math.abs(g.y - cam.y) > 200) continue;
+      ring(g.x, g.y, 4, '#53b4ff');
+    }
+    for (const t of Game.targets()) if (!t.garage) ring(t.x, t.y, t.way ? 4 : 6, t.way ? '#7fd8ff' : '#ffd23a');
+    // hidden Zigerstöckli: the little green cone
+    for (const c of Game.collectibles) {
+      if (Game.save.collected.includes(c.id) || Math.abs(c.x - cam.x) > 200 || Math.abs(c.y - cam.y) > 200) continue;
+      const bob = Math.sin(time * 3 + c.id) * .25;
+      ctx.fillStyle = 'rgba(255,255,190,.35)'; ctx.beginPath(); ctx.arc(c.x, c.y, 1.9 + bob, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#7d8c4e'; ctx.beginPath(); ctx.moveTo(c.x - 1, c.y + .8); ctx.lineTo(c.x - .55, c.y - 1 + bob); ctx.lineTo(c.x + .55, c.y - 1 + bob); ctx.lineTo(c.x + 1, c.y + .8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#a9b874'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 1 + bob, .55, .25, 0, 0, TAU); ctx.fill();
+    }
+  }
+
+  function drawTrain() {
+    for (const c of Ent.train.st.cars) {
+      if (Math.abs(c.x - cam.x) > 200 || Math.abs(c.y - cam.y) > 200) continue;
+      ctx.save(); ctx.translate(c.x + .8, c.y + 1); ctx.rotate(c.a);
+      ctx.fillStyle = 'rgba(10,12,25,.3)'; ctx.fillRect(-c.len / 2, -c.wid / 2, c.len, c.wid); ctx.restore();
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
+      ctx.fillStyle = '#b8322c'; ctx.beginPath(); ctx.roundRect(-c.len / 2, -c.wid / 2, c.len, c.wid, c.lead ? 1.1 : .4); ctx.fill();
+      ctx.fillStyle = '#e8e6e0'; ctx.fillRect(-c.len / 2 + .8, -c.wid / 2 + .45, c.len - 1.6, c.wid - .9);
+      ctx.fillStyle = '#9aa0a6'; for (let x = -c.len / 2 + 2; x < c.len / 2 - 2; x += 3.2) ctx.fillRect(x, -.5, 1.6, 1);
+      ctx.fillStyle = '#2b3d4f'; ctx.fillRect(-c.len / 2 + 1, -c.wid / 2 + .14, c.len - 2, .3); ctx.fillRect(-c.len / 2 + 1, c.wid / 2 - .44, c.len - 2, .3);
+      ctx.restore();
+    }
+  }
+
+  function drawGhost() {
+    const job = Game.S.job;
+    if (!job || job.type !== 'lap' || !job.ghost || job.count > 0) return;
+    const i = Math.floor(job.raceT / .2), a = job.ghost[i], b = job.ghost[i + 1];
+    if (!a || !b) return;
+    const t = job.raceT / .2 - i;
+    ctx.globalAlpha = .38;
+    Render.drawVehicle({ type: TYPES.sport, colour: '#bfefff', x: lerp(a[0], b[0], t), y: lerp(a[1], b[1], t), a: a[2], hp: 100 }, time);
+    ctx.globalAlpha = 1;
+  }
+
+  // night: darken everything, then add light back where lamps and headlights are
+  const tmpRoads = [];
+  function drawNight(x0, y0, x1, y1) {
+    const n = Game.S.tod;
+    if (n < .02 || UI.mode === 'title') return;
+    ctx.globalCompositeOperation = 'multiply';
+    const dusk = Math.max(0, 1 - Math.abs(n - .4) * 2.4);
+    ctx.fillStyle = `rgb(${255 - n * 185 + dusk * 20 | 0},${255 - n * 170 - dusk * 30 | 0},${255 - n * 112 - dusk * 80 | 0})`;
+    ctx.fillRect(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4);
+    if (n > .3) {
+      ctx.globalCompositeOperation = 'lighter';
+      const glow = (x, y, r, rgb, a) => {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      };
+      const k = (n - .3) / .7;
+      const seen = new Set();
+      let lamps = 0;
+      for (const s of World.roadGrid.query(x0, y0, x1, y1, tmpRoads)) {
+        if (s.r.k > 2 || lamps > 70) continue;
+        const key = Math.round((s.ax + s.bx) / 52) + ',' + Math.round((s.ay + s.by) / 52);
+        if (seen.has(key)) continue;
+        seen.add(key); lamps++;
+        glow((s.ax + s.bx) / 2, (s.ay + s.by) / 2, 13, '255,190,100', .22 * k);
+      }
+      for (const v of Ent.vehicles) {
+        if (v.x < x0 - 30 || v.x > x1 + 30 || v.y < y0 - 30 || v.y > y1 + 30 || (!v.driver && !v.ai)) continue;
+        const c = Math.cos(v.a), s = Math.sin(v.a), fx = v.x + c * v.type.len / 2, fy = v.y + s * v.type.len / 2;
+        const g = ctx.createRadialGradient(fx, fy, 1, fx, fy, 24);
+        g.addColorStop(0, `rgba(255,240,190,${.5 * k})`); g.addColorStop(1, 'rgba(255,240,190,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(fx, fy); ctx.arc(fx, fy, 24, v.a - .42, v.a + .42); ctx.closePath(); ctx.fill();
+        glow(v.x - c * v.type.len / 2, v.y - s * v.type.len / 2, 3.2, '255,40,30', .45 * k);
+        if (v.siren) glow(v.x, v.y, 16, (time * 6 | 0) % 2 ? '60,110,255' : '120,170,255', .5);
+      }
+      if (!Game.player.vehicle) glow(Game.player.x, Game.player.y, 8, '255,230,180', .3 * k);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawScreenSpace() {
+    const vw = Render.vw, vh = Render.vh;
+    ctx.setTransform(Render.dpr, 0, 0, Render.dpr, 0, 0);
+    const playing = UI.mode !== 'title';
+    if (playing) {
+      const sx = x => (x - cam.x) * cam.s + vw / 2, sy = y => (y - cam.y) * cam.s + vh / 2;
+      // arrows to targets outside the screen
+      const f = Game.focus();
+      for (const t of Game.targets()) {
+        if (t.garage) continue;
+        const x = sx(t.x), y = sy(t.y);
+        if (x > 30 && x < vw - 30 && y > 90 && y < vh - 30) {
+          const h = 46 + Math.sin(time * 5) * 6;
+          ctx.fillStyle = t.way ? '#7fd8ff' : '#ffd23a'; ctx.strokeStyle = '#151515'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, y - h + 24); ctx.lineTo(x - 11, y - h + 6); ctx.lineTo(x + 11, y - h + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          continue;
+        }
+        const a = Math.atan2(y - vh / 2, x - vw / 2);
+        const rx = vw / 2 - 46, ry = vh / 2 - 110;
+        const k = Math.min(rx / Math.abs(Math.cos(a) || 1e-6), ry / Math.abs(Math.sin(a) || 1e-6));
+        const px = vw / 2 + Math.cos(a) * k, py = vh / 2 + Math.sin(a) * k;
+        ctx.save(); ctx.translate(px, py);
+        ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
+        const label = Math.round(dist(f.x, f.y, t.x, t.y) / 10) * 10 + ' m';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(label, 0, 27); ctx.fillStyle = '#fff'; ctx.fillText(label, 0, 27);
+        ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath();
+        ctx.fillStyle = t.way ? '#7fd8ff' : '#ffd23a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#151515'; ctx.stroke();
+        ctx.restore();
+      }
+      // marker above the walking player so he is never lost
+      if (!Game.player.vehicle) {
+        const x = sx(Game.player.x), y = sy(Game.player.y) - 26 - Math.sin(time * 4) * 3;
+        ctx.fillStyle = '#ff5340'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.lineTo(x - 7, y - 2); ctx.lineTo(x + 7, y - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+    // confetti for the finale
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.fillStyle = c.col; ctx.fillRect(-4, -2, 8, 4); ctx.restore();
+    }
+  }
+
+  function render() {
+    const vw = Render.vw, vh = Render.vh, s = cam.s, k = s * Render.dpr;
+    const shx = cam.shake ? (R() - .5) * cam.shake * 9 : 0, shy = cam.shake ? (R() - .5) * cam.shake * 9 : 0;
+    ctx.setTransform(k, 0, 0, k, (vw / 2 - cam.x * s + shx) * Render.dpr, (vh / 2 - cam.y * s + shy) * Render.dpr);
+    const x0 = cam.x - vw / 2 / s - 1, y0 = cam.y - vh / 2 / s - 1, x1 = cam.x + vw / 2 / s + 1, y1 = cam.y + vh / 2 / s + 1;
+    Render.drawGround(x0, y0, x1, y1);
+    // skid marks
+    ctx.lineWidth = .3; ctx.strokeStyle = 'rgba(20,20,22,.36)'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (const m of Ent.skids) if (m.x0 > x0 - 4 && m.x0 < x1 + 4 && m.y0 > y0 - 4 && m.y0 < y1 + 4) { ctx.moveTo(m.x0, m.y0); ctx.lineTo(m.x1, m.y1); }
+    ctx.stroke();
+    if (UI.mode !== 'title') { drawRoute(); drawGroundMarkers(); }
+    const inView = (o, p = 8) => o.x > x0 - p && o.x < x1 + p && o.y > y0 - p && o.y < y1 + p;
+    for (const p of Ent.peds) if (inView(p)) Render.drawPerson(p);
+    if (!Game.player.vehicle && UI.mode !== 'title') Render.drawPerson(Game.player);
+    drawGhost();
+    for (const v of Ent.vehicles) if (inView(v)) Render.drawVehicle(v, time);
+    drawTrain();
+    Render.drawProps(x0, y0, x1, y1, time);
+    Render.drawBuildings(x0, y0, x1, y1, Game.S.tod > .55 && UI.mode !== 'title');
+    for (const p of Ent.particles) {
+      ctx.globalAlpha = clamp(p.life * 2.5, 0, 1);
+      ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    drawNight(x0, y0, x1, y1);
+    drawScreenSpace();
+  }
+
+  function step(dt) {
+    time += dt;
+    Input.pollPad();
+    const mode = UI.mode;
+    if (mode === 'play') Game.update(dt, Input);
+    else if (mode === 'title') { // keep the town alive behind the menu
+      const f = { x: cam.x, y: cam.y, vehicle: null };
+      AI.populate(dt, f, false);
+      const obstacles = { vehicles: Ent.vehicles, peds: Ent.peds, player: null };
+      for (const v of Ent.vehicles) if (v.ai && v.ai.kind === 'traffic') { AI.updateTraffic(v, dt, obstacles); v.x += v.vx * dt; v.y += v.vy * dt; }
+      for (const p of Ent.peds) Ent.updatePed(p, dt, Ent.vehicles);
+      Ent.train.update(dt); Ent.updateEffects(dt);
+    }
+    cam.shake = Math.max(0, cam.shake - dt * 4);
+    cameraUpdate(dt);
+    const n = UI.takeConfetti();
+    for (let i = 0; i < n; i++) confetti.push({ x: R() * Render.vw, y: -R() * Render.vh, vx: (R() - .5) * 60, vy: 80 + R() * 120, r: R() * 6, col: pick(['#e5342b', '#ffffff', '#ffd23a', '#3f86ad', '#3c8a3f']) });
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const c = confetti[i];
+      c.x += c.vx * dt; c.y += c.vy * dt; c.r += dt * 5;
+      if (c.y > Render.vh + 20) confetti.splice(i, 1);
+    }
+  }
+
+  function present() {
+    render();
+    if (UI.mode !== 'title') UI.frame(1 / 60);
+    let siren = 999;
+    const f = Game.focus();
+    for (const v of Ent.vehicles) if (v.siren) siren = Math.min(siren, dist(v.x, v.y, f.x, f.y));
+    Sound.frame(Game.player.vehicle, siren, UI.mode === 'play');
+  }
+
+  function loop(now) {
+    let dt = Math.min(.1, (now - last) / 1000);
+    last = now;
+    // never step further than 1/45 s at once, so physics stays stable on slow devices
+    const n = Math.max(1, Math.ceil(dt * 45 - .05));
+    for (let i = 0; i < n; i++) step(dt / n);
+    present();
+    requestAnimationFrame(loop);
+  }
+
+  function boot() {
+    Render.resize();
+    addEventListener('resize', Render.resize);
+    Input.init();
+    UI.init();
+    Sound.setEnabled(Game.save.sound);
+    Sound.setStation(Game.save.radio);
+    Game.reset();
+    cam.x = 1880; cam.y = 3830;
+    AI.populate(1, { x: cam.x, y: cam.y }, true);
+    UI.title();
+    $('loading').remove();
+    window.__game = { Game, World, Ent, AI, UI, Render, Input, Places, STORY,
+      // deterministic stepping for automated tests
+      advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); present(); } };
+    requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
+  }
+  boot();
+})();

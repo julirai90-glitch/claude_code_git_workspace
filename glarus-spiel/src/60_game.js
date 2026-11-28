@@ -1,0 +1,767 @@
+// ---------- game state and rules ----------
+const Game = (() => {
+  const SAVE_KEY = 'zigerkurier-v1';
+  const defaults = () => ({ money: 0, story: 0, collected: [], best: {}, sound: true, radio: 1, ghost: null });
+  let save = defaults();
+  try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* private mode / file:// */ }
+  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* ignore */ } };
+
+  const player = { x: 0, y: 0, a: 0, vehicle: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
+  const S = {
+    running: false, paused: false, t: 0, heat: 0, evade: 0, bust: 0, policeTimer: 0, job: null, waypoint: null,
+    route: null, routeTimer: 0, tod: 0, todTarget: null, freeClock: 0, drift: 0, driftT: 0, nearMiss: new Map(), hurtT: 0,
+    stats: { jumps: 0 },
+  };
+  const stars = () => S.heat < 25 ? 0 : Math.min(5, Math.floor(S.heat / 25));
+
+  // ----- hidden collectibles -----
+  const collectibles = (() => {
+    const q = rng(1388), out = [];
+    const cand = World.nodes.filter(n => n.comp === World.mainComp && n.e.some(e => e.r.k >= 3) && !World.insideBuilding(n.x, n.y));
+    let guard = 0;
+    while (out.length < 20 && guard++ < 5000) {
+      const n = cand[Math.floor(q() * cand.length)];
+      if (out.every(o => dist(o.x, o.y, n.x, n.y) > (guard < 3000 ? 260 : 120))) out.push({ id: out.length, x: n.x, y: n.y });
+    }
+    return out;
+  })();
+
+  const garages = (() => {
+    const out = World.pois.filter(p => p.t === 'fuel').map(p => World.snap(p.x, p.y));
+    out.push(World.snap(1950, 3979));
+    return out.filter((g, i) => out.findIndex(h => dist(g.x, g.y, h.x, h.y) < 60) === i);
+  })();
+  const policeStation = (() => { const p = World.poi('Kommando Kantonspolizei Glarus', 1769, 3507); return p; })();
+
+  const focus = () => {
+    const v = player.vehicle;
+    return v ? { x: v.x, y: v.y, vx: v.vx, vy: v.vy, speed: Ent.speedOf(v), vehicle: v }
+      : { x: player.x, y: player.y, vx: 0, vy: 0, speed: 0, vehicle: null };
+  };
+
+  function money(amount, why) {
+    save.money = Math.max(0, save.money + Math.round(amount));
+    if (why) UI.popup((amount >= 0 ? '+' : '−') + ' CHF ' + Math.abs(Math.round(amount)) + '  ' + why, amount >= 0 ? '#8fe37a' : '#ff8a7a');
+    persist();
+  }
+
+  // ----- reset / start -----
+  function reset(at = Places.start) {
+    Ent.clear(); AI.reset();
+    S.heat = 0; S.evade = 0; S.bust = 0; S.job = null; S.waypoint = null; S.route = null; S.drift = 0; S.nearMiss.clear();
+    player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
+    Render.cam.x = at.x; Render.cam.y = at.y;
+    AI.populate(1, focus(), true);
+  }
+
+  function spawnNear(placeKey, type, colour, tag) {
+    const p = Places[placeKey] || placeKey;
+    const n = World.nodes[World.nearestNode(p.x, p.y)];
+    const e = n.e.slice().sort((a, b) => a.r.k - b.r.k || b.len - a.len)[0];
+    const to = World.nodes[e.to];
+    const a = Math.atan2(to.y - n.y, to.x - n.x);
+    const off = clamp(e.r.w / 4, .8, 2);
+    let x = n.x - Math.sin(a) * off + Math.cos(a) * 2, y = n.y + Math.cos(a) * off + Math.sin(a) * 2;
+    if (World.insideBuilding(x, y)) { x = n.x; y = n.y; }
+    // make room
+    for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
+      const v = Ent.vehicles[i];
+      if (v !== player.vehicle && dist(v.x, v.y, x, y) < 8) { if (v.slot) v.slot.v = null; Ent.vehicles.splice(i, 1); }
+    }
+    const v = Ent.makeVehicle(type, x, y, a, colour);
+    v.keep = true; v.tag = tag;
+    return v;
+  }
+
+  // ----- getting in and out -----
+  function nearestCar() {
+    let best = null, bd = 2.6;
+    for (const v of Ent.vehicles) {
+      if (v.dead || (v.ai && v.ai.kind === 'rival')) continue;
+      const c = Math.cos(v.a), s = Math.sin(v.a);
+      for (const o of v.offs) {
+        const d = dist(player.x, player.y, v.x + c * o, v.y + s * o) - v.r;
+        if (d < bd) { bd = d; best = v; }
+      }
+    }
+    return best;
+  }
+
+  function enterExit() {
+    const v = player.vehicle;
+    if (v) {
+      if (Ent.speedOf(v) > 9) { UI.popup('Zu schnell zum Aussteigen', '#ffd35a'); return; }
+      const sx = Math.sin(v.a), sy = -Math.cos(v.a), d = v.type.wid / 2 + .8; // driver side is left
+      let x = v.x + sx * d, y = v.y + sy * d;
+      if (World.insideBuilding(x, y) || World.isWater(x, y)) { x = v.x - sx * d; y = v.y - sy * d; }
+      if (World.insideBuilding(x, y)) { x = v.x; y = v.y; }
+      player.x = x; player.y = y; player.a = v.a; player.vehicle = null;
+      v.driver = false; v.keep = !!v.tag;
+      Sound.door();
+      return;
+    }
+    if (player.down > 0) return;
+    const c = nearestCar();
+    if (!c) return;
+    if (c.ai) {
+      const out = Ent.makePed(c.x + Math.sin(c.a) * 2, c.y - Math.cos(c.a) * 2);
+      out.a = c.a - Math.PI / 2; out.jumpT = .5; out.jx = Math.sin(c.a) * 4; out.jy = -Math.cos(c.a) * 4;
+      const n = World.nearestNode(out.x, out.y); out.from = n; out.to = (World.nodes[n].e[0] || {}).to ?? n;
+      const watched = Ent.vehicles.some(p => p !== c && p.ai && p.ai.kind === 'police' && dist(p.x, p.y, c.x, c.y) < 70);
+      crime(c.type.id === 'polizei' ? 55 : watched ? 30 : 9, c.type.id === 'polizei' ? 'Polizeiauto entwendet' : 'Auto entwendet');
+      UI.popup(pick(['«He! Das ist meins!»', '«Gopf! Mein Auto!»', '«Das melde ich!»']), '#fff');
+    }
+    c.ai = null; c.siren = false; c.driver = true; c.keep = true;
+    if (c.slot) { c.slot.used = true; c.slot.v = null; c.slot = null; }
+    for (const o of Ent.vehicles) if (o !== c && !o.tag && o.keep && !o.ai) o.keep = false;
+    player.vehicle = c;
+    Sound.door();
+    UI.carName(c.type.name);
+  }
+
+  // ----- wanted level -----
+  function crime(points, label) {
+    const before = stars();
+    S.heat = Math.min(140, S.heat + points);
+    S.evade = 0;
+    if (stars() > before) { UI.popup('Fahndung: ' + label, '#ff8a7a'); Sound.alarm(); }
+  }
+
+  function updatePolice(dt) {
+    const f = focus(), n = stars();
+    const cops = Ent.vehicles.filter(v => v.ai && v.ai.kind === 'police' && !v.dead);
+    if (n === 0) {
+      S.evade = 0; S.bust = 0;
+      if (S.heat > 0) S.heat = Math.max(0, S.heat - .6 * dt);
+    } else if ((S.policeTimer -= dt) <= 0 && cops.length < Math.min(4, n)) {
+      S.policeTimer = 3.2 - n * .35;
+      const around = World.nodeGrid.query(f.x - 170, f.y - 170, f.x + 170, f.y + 170, []).filter(nd => {
+        const d = dist(nd.x, nd.y, f.x, f.y);
+        return d > 75 && d < 170 && World.isTrafficNode(nd) && !AI.onScreen(nd.x, nd.y);
+      });
+      if (around.length) {
+        const nd = pick(around);
+        const v = Ent.makeVehicle('polizei', nd.x, nd.y, Math.atan2(f.y - nd.y, f.x - nd.x));
+        AI.attachPolice(v);
+      }
+    }
+    if (n === 0) return;
+    let seen = false, caught = false;
+    for (const v of cops) {
+      const d = dist(v.x, v.y, f.x, f.y);
+      if (d < 30 || (d < 85 && World.lineOfSight(v.x, v.y, f.x, f.y))) seen = true;
+      if (f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
+    }
+    S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
+    if (S.bust > 2) return busted();
+    S.evade = seen ? 0 : S.evade + dt;
+    if (S.evade > 9 + n * 2) {
+      S.heat = 0; S.evade = 0;
+      money(40 * n, 'Abgehängt!'); Sound.success();
+      for (const v of cops) v.siren = false;
+    }
+  }
+
+  function busted() {
+    const fine = 100 * stars();
+    const had = !!S.job;
+    if (had) endJob(false, null, true);
+    money(-fine, 'Busse');
+    S.heat = 0; S.bust = 0;
+    if (player.vehicle) { player.vehicle.keep = false; player.vehicle.tag = ''; player.vehicle = null; }
+    for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
+    player.x = policeStation.x; player.y = policeStation.y;
+    Render.cam.x = player.x; Render.cam.y = player.y;
+    UI.dialog('Erwischt!', `Die Polizei setzt dich beim Posten ab. Busse: CHF ${fine}.` + (had ? ' Der Auftrag ist geplatzt.' : ''),
+      [{ label: 'Weiter' }]);
+  }
+
+  // ----- jobs (story missions and side modes) -----
+  function target(keyOrPoint) { return typeof keyOrPoint === 'string' ? Places[keyOrPoint] : keyOrPoint; }
+
+  function timeFor(points, factor) {
+    let len = 0;
+    for (let i = 1; i < points.length; i++) len += World.driveDistance(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y);
+    return Math.round((len / 12.5 + 10 + points.length * 3) * factor);
+  }
+
+  function clearJobEntities(job) {
+    for (const r of job.rivals || []) { const i = Ent.vehicles.indexOf(r); if (i >= 0) Ent.vehicles.splice(i, 1); }
+    if (job.waiting) { const i = Ent.peds.indexOf(job.waiting); if (i >= 0) Ent.peds.splice(i, 1); }
+    for (const v of Ent.vehicles) if (v.tag) { v.tag = ''; if (v !== player.vehicle) v.keep = false; }
+  }
+
+  function startStory(index) {
+    const m = STORY[index];
+    if (S.job) endJob(false, null, true);
+    S.heat = 0;
+    for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
+    const job = { type: 'story', index, def: m, i: -1, steps: m.steps, cargo: 100, clock: null };
+    S.job = job; S.waypoint = null; S.todTarget = m.tod;
+    // Missions that start far away begin with a ride to the giver's spot.
+    const first = m.steps[0];
+    const where = first.k === 'enter' ? target(first.spawn.near) : first.k === 'race' ? target(first.cps[0]) : null;
+    if (where && dist(where.x, where.y, focus().x, focus().y) > 350 && first.k === 'enter') teleport(where.x, where.y);
+    else if (first.k === 'race') teleport(where.x, where.y);
+    else if (first.k === 'multi' && dist(focus().x, focus().y, Places.rathaus.x, Places.rathaus.y) > 900) teleport(Places.rathaus.x, Places.rathaus.y);
+    nextStep();
+  }
+
+  function teleport(x, y) {
+    const v = player.vehicle;
+    player.vehicle = null;
+    if (v) { v.driver = false; v.keep = false; v.tag = ''; }
+    player.x = x; player.y = y + 1; Render.cam.x = x; Render.cam.y = y;
+    for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
+      const o = Ent.vehicles[i];
+      if (o.ai || dist(o.x, o.y, x, y) > 200) { if (o.slot) o.slot.v = null; Ent.vehicles.splice(i, 1); }
+    }
+    Ent.peds.length = 0;
+    AI.populate(1, focus(), true);
+  }
+
+  function nextStep() {
+    const job = S.job;
+    job.i++;
+    if (job.i >= job.steps.length) return endJob(true);
+    const st = job.steps[job.i];
+    job.step = st; job.clock = null; job.stepTarget = null; job.list = null;
+    if (st.k === 'enter') {
+      job.car = spawnNear(st.spawn.near, st.spawn.type, st.spawn.colour, 'mission');
+      if (dist(job.car.x, job.car.y, player.x, player.y) < 3 && !player.vehicle) { player.x += 3.5; }
+    } else if (st.k === 'go') {
+      job.stepTarget = target(st.to);
+      if (st.time) { const f = focus(); job.clock = timeFor([f, job.stepTarget], st.time); }
+      if (st.pickup) {
+        job.waiting = Ent.makePed(job.stepTarget.x + 2.5, job.stepTarget.y + 1);
+        job.waiting.fixed = true; job.waiting.shirt = '#2f3540';
+      }
+      if (st.fragile && job.i > 0 && !job.steps[job.i - 1].fragile) job.cargo = 100;
+    } else if (st.k === 'multi') {
+      job.list = st.to.map(k => ({ ...target(k), done: false }));
+      if (st.time) {
+        // greedy tour as a fair estimate
+        const left = job.list.slice(), order = [focus()];
+        while (left.length) {
+          const last = order[order.length - 1];
+          left.sort((a, b) => dist(a.x, a.y, last.x, last.y) - dist(b.x, b.y, last.x, last.y));
+          order.push(left.shift());
+        }
+        job.clock = timeFor(order, st.time * 1.08);
+      }
+    } else if (st.k === 'race') setupRace(job, st);
+    else if (st.k === 'escape') { S.heat = st.stars * 25 + 10; S.policeTimer = 2; Sound.alarm(); }
+    S.routeTimer = 0;
+    UI.objective(st.text);
+    if (job.i > 0) Sound.blip();
+  }
+
+  function racePath(cps) {
+    let path = [];
+    for (let i = 1; i < cps.length; i++) {
+      const a = target(cps[i - 1]), b = target(cps[i]);
+      const p = World.route(World.nearestNode(a.x, a.y), World.nearestNode(b.x, b.y), { oneway: true }) || [];
+      path = path.concat(i > 1 ? p.slice(1) : p);
+    }
+    return path;
+  }
+
+  function setupRace(job, st) {
+    const path = racePath(st.cps);
+    const n0 = World.nodes[path[0]], n1 = World.nodes[path[Math.min(3, path.length - 1)]];
+    const a = Math.atan2(n1.y - n0.y, n1.x - n0.x), c = Math.cos(a), s = Math.sin(a);
+    for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (dist(Ent.vehicles[i].x, Ent.vehicles[i].y, n0.x, n0.y) < 30) {
+      if (Ent.vehicles[i].slot) Ent.vehicles[i].slot.used = true;
+      Ent.vehicles.splice(i, 1);
+    }
+    const mine = Ent.makeVehicle('sport', n0.x - s * 1.4, n0.y + c * 1.4, a, '#c8312b');
+    mine.keep = true; mine.tag = 'mission'; mine.driver = true;
+    player.vehicle = mine;
+    job.rivals = [];
+    const colours = ['#2f5fae', '#3c7d4f', '#e8e8e4'];
+    for (let i = 0; i < (st.rivals || 0); i++) {
+      const back = (Math.floor((i + 1) / 2)) * 6.5, side = (i % 2 ? 1 : -1) * 1.4;
+      const v = Ent.makeVehicle(i === 2 ? 'limo' : 'sport', n0.x - c * back - s * side, n0.y - s * back + c * side, a, colours[i]);
+      AI.attachRival(v, path, 25 + i * 2.6);
+      job.rivals.push(v);
+    }
+    job.cps = st.cps.slice(1).map(target);
+    job.cp = 0; job.count = 3.2; job.raceT = 0; job.ghostRec = []; job.place = 0;
+    Render.cam.x = mine.x; Render.cam.y = mine.y;
+  }
+
+  function endJob(success, reason, silent) {
+    const job = S.job;
+    if (!job) return;
+    S.job = null; S.route = null; S.todTarget = null; S.freeClock = (S.tod > .5 ? 300 : 0);
+    clearJobEntities(job);
+    UI.objective(''); UI.timer(null);
+    if (silent) return;
+    if (job.type === 'story') {
+      const m = job.def;
+      if (success) {
+        let reward = m.reward;
+        const intact = job.steps.some(s => s.fragile);
+        if (intact) reward = Math.round(reward * (.5 + .5 * job.cargo / 100));
+        money(reward);
+        if (job.index === save.story) save.story++;
+        persist(); Sound.success();
+        if (m.finale) return UI.finale(m, reward);
+        const buttons = [];
+        if (job.index + 1 < STORY.length) buttons.push({ label: 'Nächster Auftrag', fn: () => UI.brief(job.index + 1) });
+        buttons.push({ label: 'Frei herumfahren' });
+        UI.dialog('Geschafft!', `${m.done}  – ${m.who}<br><b>+ CHF ${reward}</b>`, buttons);
+      } else {
+        Sound.fail();
+        UI.dialog('Auftrag gescheitert', reason, [
+          { label: 'Nochmal', fn: () => startStory(job.index) },
+          { label: 'Frei herumfahren' },
+        ]);
+      }
+    } else if (job.type === 'courier') {
+      const best = save.best.courier || 0;
+      if (job.earned > best) { save.best.courier = job.earned; persist(); }
+      Sound.fail();
+      UI.dialog('Schicht zu Ende', `${reason || ''}<br>${job.count} Lieferungen, CHF ${job.earned} verdient.<br>Bestwert: CHF ${Math.max(best, job.earned)}`,
+        [{ label: 'Neue Schicht', fn: startCourier }, { label: 'Frei herumfahren' }]);
+    } else if (job.type === 'streets') {
+      if (!success) return;
+      const total = Math.round(job.total);
+      const best = save.best.streets;
+      if (!best || total < best) { save.best.streets = total; persist(); }
+      Sound.success(); money(250, 'Strassenkunde');
+      UI.dialog('Ortskundig!', `Fünf Adressen in ${UI.fmt(total)}.<br>Bestzeit: ${UI.fmt(best ? Math.min(best, total) : total)}`,
+        [{ label: 'Nochmal', fn: startStreets }, { label: 'Frei herumfahren' }]);
+    } else if (job.type === 'lap') {
+      if (!success) return;
+      const time = job.raceT, best = save.best.lap;
+      const record = !best || time < best;
+      if (record) { save.best.lap = time; save.ghost = job.ghostRec; persist(); }
+      Sound.success();
+      UI.dialog(record ? 'Neue Bestzeit!' : 'Runde beendet', `Deine Zeit: <b>${UI.fmt(time, true)}</b><br>Bestzeit: ${UI.fmt(record ? time : best, true)}<br>Die beste Runde fährt beim nächsten Mal als Geist mit.`,
+        [{ label: 'Nochmal', fn: startLap }, { label: 'Frei herumfahren' }]);
+    }
+  }
+
+  // ----- side modes -----
+  const nearAddrs = () => World.addrs.filter(a => a.street && !World.insideBuilding(World.snap(a.x, a.y).x, World.snap(a.x, a.y).y));
+  function randomAddress(from, min, max) {
+    for (let i = 0; i < 400; i++) {
+      const a = pick(World.addrs);
+      const d = dist(a.x, a.y, from.x, from.y);
+      if (d < min || d > max) continue;
+      const s = World.snap(a.x, a.y);
+      if (dist(s.x, s.y, a.x, a.y) > 40) continue;
+      return { x: s.x, y: s.y, hx: a.x, hy: a.y, name: `${a.street} ${a.nr}` };
+    }
+    return Places.rathaus;
+  }
+
+  function startCourier() {
+    if (S.job) endJob(false, null, true);
+    S.job = { type: 'courier', count: 0, earned: 0, cargo: 100 };
+    courierNext();
+  }
+  function courierNext() {
+    const job = S.job, f = focus();
+    const t = randomAddress(f, 220, 520 + job.count * 70);
+    job.stepTarget = t;
+    const d = World.driveDistance(f.x, f.y, t.x, t.y);
+    const squeeze = Math.max(.72, 1 - job.count * .025);
+    job.clock = (job.count === 0 && !player.vehicle ? 12 : 0) + Math.round((d / 12 + 12) * squeeze);
+    job.pay = Math.round(30 + d / 14 + job.count * 6);
+    job.step = { k: 'go' };
+    S.routeTimer = 0;
+    UI.objective(`Paket ${job.count + 1}: ${t.name} (${World.district(t.x, t.y)}) · CHF ${job.pay}`);
+  }
+
+  const STREET_ROUNDS = 5;
+  function startStreets() {
+    if (S.job) endJob(false, null, true);
+    S.job = { type: 'streets', round: 0, total: 0 };
+    S.waypoint = null; S.route = null;
+    streetsNext();
+  }
+  function streetsNext() {
+    const job = S.job;
+    job.stepTarget = randomAddress(focus(), 250, 800);
+    job.startDist = dist(focus().x, focus().y, job.stepTarget.x, job.stepTarget.y);
+  }
+
+  function startLap() {
+    if (S.job) endJob(false, null, true);
+    S.heat = 0; S.todTarget = 0;
+    const job = { type: 'lap', cargo: 100 };
+    S.job = job;
+    teleport(Places.rathaus.x, Places.rathaus.y);
+    job.step = { k: 'race', cps: LOOP, rivals: 0 };
+    setupRace(job, job.step);
+    job.ghost = save.ghost;
+    UI.objective('Stadtrunde: so schnell wie möglich durch alle Tore');
+  }
+
+  // ----- per frame job logic -----
+  function updateJob(dt, input) {
+    const job = S.job;
+    if (!job) return;
+    const f = focus();
+    if (job.type === 'streets') {
+      job.total += dt;
+      const t = job.stepTarget;
+      const d = Math.min(dist(f.x, f.y, t.x, t.y), dist(f.x, f.y, t.hx, t.hy));
+      const warm = d < 60 ? 'heiss!' : d < 150 ? 'warm' : d < 350 ? 'lau' : 'kalt';
+      UI.objective(`Finde ohne Navi: <b>${t.name}</b> (${World.district(t.x, t.y)}) · ${warm} · ${job.round + 1}/${STREET_ROUNDS}`);
+      UI.timer(job.total, false);
+      if (d < 16 && f.speed < 7) {
+        job.round++;
+        Sound.pickup(); UI.popup('Gefunden: ' + t.name, '#8fe37a');
+        if (job.round >= STREET_ROUNDS) endJob(true); else streetsNext();
+      }
+      return;
+    }
+    const st = job.step;
+    if (st.k === 'race') return updateRace(dt, job);
+    if (job.clock !== null && job.clock !== undefined) {
+      job.clock -= dt;
+      UI.timer(job.clock, true);
+      if (job.clock <= 0) return endJob(false, 'Die Zeit ist abgelaufen.');
+    } else UI.timer(null);
+    if (job.car && job.car.dead && job.type === 'story') return endJob(false, 'Das Fahrzeug ist Schrott.');
+
+    if (st.k === 'enter') {
+      if (player.vehicle === job.car) nextStep();
+    } else if (st.k === 'go') {
+      const t = job.stepTarget;
+      const near = dist(f.x, f.y, t.x, t.y) < 9;
+      if (near && player.vehicle && f.speed < 7) {
+        if (st.sameCar && player.vehicle !== job.car) { UI.objective('Nicht ohne das richtige Fahrzeug!'); return; }
+        if (job.type === 'courier') {
+          job.count++; job.earned += job.pay; money(job.pay, 'geliefert'); Sound.pickup(); courierNext(); return;
+        }
+        if (st.pickup && job.waiting) { Ent.peds.splice(Ent.peds.indexOf(job.waiting), 1); job.waiting = null; Sound.door(); }
+        if (st.drop) { const p = Ent.makePed(f.x + 2.5, f.y + 1); p.shirt = '#2f3540'; const n = World.nearestNode(p.x, p.y); p.from = n; p.to = World.nodes[n].e[0].to; }
+        Sound.pickup();
+        nextStep();
+      } else if (near && !player.vehicle) UI.popupOnce('Du brauchst ein Fahrzeug', '#ffd35a');
+    } else if (st.k === 'multi') {
+      for (const t of job.list) {
+        if (t.done || dist(f.x, f.y, t.x, t.y) > 9 || f.speed > 7 || !player.vehicle) continue;
+        t.done = true; S.routeTimer = 0;
+        Sound.pickup(); UI.popup('Geliefert: ' + t.name, '#8fe37a');
+      }
+      const left = job.list.filter(t => !t.done);
+      if (!left.length) nextStep();
+      else UI.objective(`${st.text} – noch ${left.length}: ${left.map(t => t.name).join(' · ')}`);
+    } else if (st.k === 'escape') {
+      if (stars() === 0) nextStep();
+    }
+  }
+
+  function updateRace(dt, job) {
+    if (job.count > -1) {
+      const before = Math.ceil(job.count);
+      job.count -= dt;
+      const now = Math.ceil(job.count);
+      if (before !== now && now >= 0) { UI.big(now > 0 ? String(now) : 'LOS!'); Sound.beep(now > 0 ? 440 : 880); }
+    }
+    const go = job.count <= 0;
+    if (go) job.raceT += dt;
+    for (const r of job.rivals) {
+      AI.updateRival(r, dt, go);
+      if (r.ai.done && !r.ai.finished) { r.ai.finished = true; job.place++; }
+    }
+    const f = focus(), cp = job.cps[job.cp];
+    if (go && job.ghostRec && job.raceT >= job.ghostRec.length * .2) job.ghostRec.push([Math.round(f.x * 10) / 10, Math.round(f.y * 10) / 10, Math.round((player.vehicle ? player.vehicle.a : 0) * 100) / 100]);
+    if (dist(f.x, f.y, cp.x, cp.y) < 14 && player.vehicle) {
+      job.cp++; S.routeTimer = 0; Sound.pickup();
+      if (job.cp >= job.cps.length) {
+        if (job.type === 'lap') return endJob(true);
+        const rank = job.place + 1;
+        if (rank === 1) return endJob(true);
+        return endJob(false, `Du wurdest ${rank}. von ${job.rivals.length + 1}.`);
+      }
+    }
+    if (job.place >= job.rivals.length && job.rivals.length) return endJob(false, 'Alle drei waren schneller.');
+    if (player.vehicle && player.vehicle.dead) return endJob(false, 'Dein Sportwagen ist Schrott.');
+    job.stepTarget = job.cps[job.cp];
+    UI.timer(job.raceT, false);
+    if (job.type === 'story') UI.objective(`Tor ${job.cp + 1}/${job.cps.length}: ${job.cps[job.cp].name} · Platz ${rankNow(job)}`);
+  }
+  function rankNow(job) {
+    const f = focus(), t = job.cps[job.cp];
+    let ahead = 0;
+    const path = job.rivals[0].ai.path;
+    const nearestIdx = (x, y) => { let bi = 0, bd = 1e9; path.forEach((n, i) => { const d = (World.nodes[n].x - x) ** 2 + (World.nodes[n].y - y) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
+    // compare progress along the shared course
+    let cpIdx = 0;
+    for (let i = 0; i <= job.cp; i++) { const c = job.cps[i]; for (let k = cpIdx; k < path.length; k++) if (dist(World.nodes[path[k]].x, World.nodes[path[k]].y, c.x, c.y) < 12) { cpIdx = k; break; } }
+    const mine = Math.min(nearestIdx(f.x, f.y), cpIdx);
+    for (const r of job.rivals) if (r.ai.done || r.ai.i > mine) ahead++;
+    void t;
+    return ahead + 1;
+  }
+
+  // ----- targets for radar, arrows and GPS -----
+  function targets() {
+    const job = S.job, out = [];
+    if (job) {
+      if (job.type === 'streets') return out;
+      if (job.step.k === 'enter' && job.car) out.push({ x: job.car.x, y: job.car.y, main: true });
+      else if (job.list) out.push(...job.list.filter(t => !t.done).map(t => ({ x: t.x, y: t.y, main: true })));
+      else if (job.step.k === 'escape') for (const g of garages) out.push({ x: g.x, y: g.y, garage: true });
+      else if (job.stepTarget) out.push({ x: job.stepTarget.x, y: job.stepTarget.y, main: true });
+    }
+    if (S.waypoint) out.push({ x: S.waypoint.x, y: S.waypoint.y, way: true });
+    return out;
+  }
+
+  function updateRoute(dt) {
+    if ((S.routeTimer -= dt) > 0) return;
+    S.routeTimer = .7;
+    const f = focus();
+    let t = null;
+    if (S.waypoint) {
+      t = S.waypoint;
+      if (dist(f.x, f.y, t.x, t.y) < 15) { S.waypoint = null; t = null; UI.popup('Ziel erreicht', '#8fd8ff'); }
+    }
+    if (!t) {
+      const c = targets().filter(t => t.main);
+      if (c.length) t = c.sort((a, b) => dist(f.x, f.y, a.x, a.y) - dist(f.x, f.y, b.x, b.y))[0];
+    }
+    if (!t && stars() > 0 && S.job && S.job.step && S.job.step.k === 'escape') t = null;
+    if (!t) { S.route = null; return; }
+    const p = World.route(World.nearestNode(f.x, f.y), World.nearestNode(t.x, t.y));
+    S.route = p ? p.map(i => [World.nodes[i].x, World.nodes[i].y]) : null;
+    if (S.route) {
+      if (S.route.length > 1 && dist(f.x, f.y, S.route[1][0], S.route[1][1]) < dist(S.route[0][0], S.route[0][1], S.route[1][0], S.route[1][1])) S.route.shift();
+      S.route.unshift([f.x, f.y]);
+      S.route.push([t.x, t.y]);
+    }
+  }
+
+  // ----- impacts on the player's car -----
+  function playerImpact(impact, other) {
+    if (impact < 2.5) return;
+    Sound.crash(impact);
+    Render.cam.shake = Math.min(1.6, Render.cam.shake + impact * .07);
+    const v = player.vehicle;
+    Ent.damage(v, impact);
+    const job = S.job;
+    const st = job && job.step;
+    if (st && st.fragile && impact > 3.5) {
+      job.cargo = Math.max(0, job.cargo - (impact - 3) * 3.6);
+      if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Kompott.');
+    }
+    S.drift = 0;
+    if (other && other.ai) {
+      if (other.ai.kind === 'police' && impact > 7) crime(14, 'Polizei gerammt');
+      else if (impact > 10) crime(8, 'Unfall');
+    }
+  }
+
+  function interact() { // automatic triggers: workshop and collectibles
+    const f = focus();
+    for (const c of collectibles) {
+      if (save.collected.includes(c.id) || dist(f.x, f.y, c.x, c.y) > 3.4) continue;
+      save.collected.push(c.id);
+      money(60, `Zigerstöckli ${save.collected.length}/20`); Sound.pickup();
+      if (save.collected.length === 20) { money(2000, 'Alle Stöckli gefunden!'); Sound.success(); }
+    }
+    const v = player.vehicle;
+    if (v && Ent.speedOf(v) < 6) {
+      for (const g of garages) {
+        if (dist(v.x, v.y, g.x, g.y) > 6) continue;
+        if (v.garaged) return;
+        v.garaged = true;
+        if (v.hp >= 100 && stars() === 0) return;
+        const cost = Math.min(save.money, 50 + stars() * 50);
+        money(-cost, 'Werkstatt: repariert und umlackiert');
+        v.hp = 100; v.dead = false; v.burn = 0;
+        if (!['polizei', 'bus', 'traktor', 'taxi'].includes(v.type.id)) v.colour = pick(PAINT.filter(c => c !== v.colour));
+        S.heat = 0; Sound.success();
+        return;
+      }
+      if (!garages.some(g => dist(v.x, v.y, g.x, g.y) < 9)) v.garaged = false;
+    }
+  }
+
+  // ----- stunts: drifting and near misses -----
+  function stunts(dt) {
+    const v = player.vehicle;
+    if (!v) { S.drift = 0; return; }
+    const sp = Ent.speedOf(v);
+    if (v.slip > 4.5 && sp > 9 && v.surf === 'road') { S.drift += v.slip * sp * dt * .06; S.driftT = .45; }
+    else if ((S.driftT -= dt) <= 0 && S.drift > 0) {
+      if (S.drift > 12) money(Math.min(150, Math.round(S.drift / 2)), 'Drift');
+      S.drift = 0;
+    }
+    for (const o of Ent.vehicles) {
+      if (o === v || !o.ai || o.ai.kind !== 'traffic') continue;
+      const d = dist(v.x, v.y, o.x, o.y);
+      const rec = S.nearMiss.get(o.id);
+      if (d < 3.4 && sp > 19 && !rec) S.nearMiss.set(o.id, { t: .55, hp: v.hp, hit: o.ai.knock > 0 });
+      if (rec) {
+        if (o.ai.knock > 0) rec.hit = true;
+        if (rec.t > 0 && (rec.t -= dt) <= 0) { if (!rec.hit && v.hp === rec.hp) money(10, 'Haarscharf!'); }
+        else if (rec.t <= 0 && d > 12) S.nearMiss.delete(o.id);
+      }
+    }
+  }
+
+  // ----- simulation step -----
+  const nearVehicles = [];
+  function update(dt, input) {
+    S.t += dt;
+    const v = player.vehicle;
+    // time of day
+    if (S.todTarget !== null && S.todTarget !== undefined) S.tod += clamp(S.todTarget - S.tod, -dt * .25, dt * .25);
+    else { S.freeClock += dt; const c = (S.freeClock % 600) / 600; const want = c < .55 ? 0 : c < .68 ? (c - .55) / .13 : c < .9 ? 1 : 1 - (c - .9) / .1; S.tod += clamp(want - S.tod, -dt * .1, dt * .1); }
+
+    const racing = S.job && S.job.step && S.job.step.k === 'race' && S.job.count > 0;
+    if (v) {
+      const ctl = racing ? { thr: 0, steer: 0, hand: true } : input.car(v);
+      v.surf = World.surface(v.x, v.y);
+      const steps = Math.max(1, Math.ceil(Ent.speedOf(v) * dt / .5));
+      for (let i = 0; i < steps; i++) {
+        const h = dt / steps, px = v.x, py = v.y;
+        Ent.drive(v, ctl, h);
+        v.x += v.vx * h; v.y += v.vy * h;
+        const hit = Ent.collideStatic(v, px, py, true);
+        if (hit > 0) playerImpact(hit);
+        if (!player.vehicle) break;
+        for (const o of Ent.vehicles) {
+          if (o === v) continue;
+          const imp = Ent.collidePair(v, o);
+          if (imp > 0) {
+            if (o.ai && (o.ai.kind === 'traffic') && imp > 2.5) o.ai.knock = 1.4;
+            if (!o.ai) o.moved = true;
+            playerImpact(imp, o);
+            if (o.ai && o.ai.kind !== 'rival') Ent.damage(o, imp);
+          }
+        }
+        // the train does not yield
+        for (const off of v.offs) {
+          const th = Ent.train.hit(v.x + Math.cos(v.a) * off, v.y + Math.sin(v.a) * off, v.r);
+          if (th) {
+            v.x += th.nx * th.pen; v.y += th.ny * th.pen;
+            const kick = Ent.train.st.speed + 6;
+            v.vx = th.nx * kick; v.vy = th.ny * kick; v.w = 3;
+            if (S.hurtT <= 0) { S.hurtT = 1; playerImpact(18); UI.popup('Der Zug hat Vortritt!', '#ff8a7a'); }
+            break;
+          }
+        }
+        if (!player.vehicle) break;
+      }
+      if (player.vehicle) {
+        player.x = v.x; player.y = v.y;
+        if ((v.slip > 3.6 || (v.braking && Ent.speedOf(v) > 16)) && v.surf === 'road') Ent.skidMarks(v); else v.lastSkid = null;
+        Sound.skid(v.surf === 'road' ? clamp((v.slip - 3) / 7, 0, 1) : 0);
+        if (v.surf !== 'road' && Ent.speedOf(v) > 7 && R() < .3) Ent.particle({ x: v.x - Math.cos(v.a) * 2, y: v.y - Math.sin(v.a) * 2, vx: R() - .5, vy: R() - .5, life: .5, r: .4, col: 'rgba(150,130,90,.45)', grow: 2 });
+        if (input.horn && R() < .5) for (const p of Ent.peds) if (!p.fixed && dist(p.x, p.y, v.x, v.y) < 14) { p.flee = 4; }
+      }
+    } else {
+      Sound.skid(0);
+      if (player.down > 0) player.down -= dt;
+      else {
+        const m = input.walk();
+        const sp = (input.sprint ? 8.2 : 5) * (World.surface(player.x, player.y) === 'forest' ? .7 : 1);
+        player.moving = !!(m.x || m.y);
+        if (player.moving) {
+          player.a = Math.atan2(m.y, m.x);
+          let nx = player.x + m.x * sp * dt, ny = player.y + m.y * sp * dt;
+          const r = .4;
+          for (const e of World.edgeGrid.query(nx - r, ny - r, nx + r, ny + r, nearVehicles)) {
+            const d2 = segDist2(nx, ny, e.ax, e.ay, e.bx, e.by);
+            if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2); nx += (nx - SEG.x) / d * (r - d); ny += (ny - SEG.y) / d * (r - d); }
+          }
+          if (!World.isWater(nx, ny) || World.isWater(player.x, player.y)) { player.x = clamp(nx, 1, World.W - 1); player.y = clamp(ny, 1, World.H - 1); }
+          player.step += sp * dt * 2.6;
+        }
+        // cars push the walker aside; fast ones knock him over (no injuries in this game)
+        for (const o of Ent.vehicles) {
+          const c = Math.cos(o.a), s = Math.sin(o.a);
+          for (const off of o.offs) {
+            const ox = o.x + c * off, oy = o.y + s * off, d = dist(ox, oy, player.x, player.y);
+            if (d < o.r + .4 && d > .01) {
+              player.x += (player.x - ox) / d * (o.r + .4 - d); player.y += (player.y - oy) / d * (o.r + .4 - d);
+              if (Ent.speedOf(o) > 6) { player.down = 1.2; Sound.crash(5); }
+            }
+          }
+        }
+      }
+    }
+    S.hurtT -= dt;
+
+    // other actors
+    Ent.train.update(dt);
+    const obstacles = { vehicles: Ent.vehicles, peds: Ent.peds, player: player.vehicle ? null : player };
+    const f = focus();
+    for (const o of Ent.vehicles) {
+      if (o === player.vehicle) continue;
+      const kind = o.ai && o.ai.kind;
+      if (o.dead) { o.vx *= .95; o.vy *= .95; o.x += o.vx * dt; o.y += o.vy * dt; if (o.ai) { o.ai = null; o.siren = false; } continue; }
+      const px = o.x, py = o.y;
+      if (kind === 'traffic') AI.updateTraffic(o, dt, obstacles);
+      else if (kind === 'police') AI.updatePolice(o, dt, f, stars());
+      else if (!kind) {
+        if (Math.abs(o.vx) + Math.abs(o.vy) < .05 && Math.abs(o.w) < .05) continue;
+        o.surf = 'road';
+        Ent.drive(o, { thr: 0, steer: 0, hand: true }, dt);
+      }
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      if (kind === 'police' || !kind || (kind === 'traffic' && o.ai && o.ai.knock > 0)) Ent.collideStatic(o, px, py, kind !== 'traffic');
+      for (const c of Ent.train.st.cars) if (Math.abs(c.x - o.x) < 14 && Math.abs(c.y - o.y) < 14) {
+        const th = Ent.train.hit(o.x, o.y, o.r);
+        if (th) { o.x += th.nx * th.pen; o.y += th.ny * th.pen; o.vx = th.nx * 9; o.vy = th.ny * 9; if (o.ai && o.ai.kind === 'traffic') o.ai.knock = 1.5; }
+      }
+    }
+    // AI-AI contacts near the player
+    const close = Ent.vehicles.filter(o => o !== player.vehicle && Math.abs(o.x - f.x) < 90 && Math.abs(o.y - f.y) < 70);
+    for (let i = 0; i < close.length; i++) for (let j = i + 1; j < close.length; j++) Ent.collidePair(close[i], close[j]);
+
+    // vehicles on fire
+    for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
+      const o = Ent.vehicles[i];
+      if (o.hp < 45 && R() < (o.hp < 20 ? .4 : .15)) Ent.smoke(o.x + Math.cos(o.a) * o.type.len * .35, o.y + Math.sin(o.a) * o.type.len * .35, o.hp < 20);
+      if (!o.dead || o.burn <= 0) continue;
+      o.burn -= dt;
+      if (R() < .7) Ent.fire(o.x, o.y);
+      if (R() < .4) Ent.smoke(o.x, o.y, true, true);
+      if (o === player.vehicle && o.burn < 4) { o.vx = o.vy = 0; enterExit(); UI.popup('Raus da! Der Wagen brennt.', '#ff8a7a'); }
+      if (o.burn <= 0) o.colour = '#35302c';
+    }
+
+    // people
+    const movers = Ent.vehicles.filter(o => Math.abs(o.x - f.x) < 100 && Math.abs(o.y - f.y) < 80);
+    for (const p of Ent.peds) {
+      Ent.updatePed(p, dt, movers);
+      const v = player.vehicle;
+      if (!v || p.down > 0 || Math.abs(p.x - v.x) > 8 || Math.abs(p.y - v.y) > 8) continue;
+      const c = Math.cos(v.a), s = Math.sin(v.a);
+      for (const off of v.offs) {
+        const ox = v.x + c * off, oy = v.y + s * off, d = dist(ox, oy, p.x, p.y);
+        if (d >= v.r + .35 || d < .01) continue;
+        p.x += (p.x - ox) / d * (v.r + .35 - d); p.y += (p.y - oy) / d * (v.r + .35 - d);
+        if (Ent.speedOf(v) > 4.5 && !p.fixed) {
+          p.down = 2.2; p.a = v.a;
+          UI.popup(pick(['«Autsch!»', '«Spinnst du?!»', '«Mein Znüni!»', '«Hesch Tomate uf de Auge?»']), '#fff');
+          Sound.crash(3);
+          crime(27, 'Fussgänger umgefahren');
+        }
+        break;
+      }
+    }
+
+    updateJob(dt, input);
+    updatePolice(dt);
+    interact();
+    stunts(dt);
+    updateRoute(dt);
+    AI.populate(dt, focus(), false);
+    Ent.updateEffects(dt);
+  }
+
+  return { save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
+    endJob, targets, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
+    resetSave() { Object.assign(save, defaults()); persist(); } };
+})();
