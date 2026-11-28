@@ -51,7 +51,7 @@ const Game = (() => {
     S.heat = 0; S.evade = 0; S.bust = 0; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
     player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
-    UI.objective(''); UI.timer(null);
+    UI.objective(''); UI.timer(null); UI.say(null);
     Render.cam.x = at.x; Render.cam.y = at.y;
     AI.populate(1, focus(), true);
   }
@@ -225,6 +225,13 @@ const Game = (() => {
     AI.populate(1, focus(), true);
   }
 
+  function burst(x, y) {
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * TAU;
+      Ent.particle({ x, y, vx: Math.cos(a) * (8 + R() * 6), vy: Math.sin(a) * (8 + R() * 6), life: .5 + R() * .4, r: .35, col: pick(['#ffd23a', '#fff2b0', '#8fe37a']) });
+    }
+  }
+
   function nextStep() {
     const job = S.job;
     job.i++;
@@ -259,6 +266,7 @@ const Game = (() => {
     else if (st.k === 'escape') { S.heat = st.stars * 25 + 10; S.policeTimer = 2; Sound.alarm(); }
     S.routeTimer = 0;
     UI.objective(st.text);
+    UI.say(st.say ? job.def.who : null, st.say);
     if (job.i > 0) Sound.blip();
   }
 
@@ -301,7 +309,7 @@ const Game = (() => {
     if (!job) return;
     S.job = null; S.route = null; S.todTarget = null; S.freeClock = (S.tod > .5 ? 300 : 0);
     clearJobEntities(job);
-    UI.objective(''); UI.timer(null);
+    UI.objective(''); UI.timer(null); UI.say(null);
     if (silent) return;
     if (job.type === 'story') {
       const m = job.def;
@@ -446,13 +454,14 @@ const Game = (() => {
         }
         if (st.pickup && job.waiting) { Ent.peds.splice(Ent.peds.indexOf(job.waiting), 1); job.waiting = null; Sound.door(); }
         if (st.drop) { const p = Ent.makePed(f.x + 2.5, f.y + 1); p.shirt = '#2f3540'; const n = World.nearestNode(p.x, p.y); p.from = n; p.to = World.nodes[n].e[0].to; }
-        Sound.pickup();
+        Sound.pickup(); burst(t.x, t.y);
         nextStep();
       } else if (near && !player.vehicle) UI.popupOnce('Du brauchst ein Fahrzeug', '#ffd35a');
+      else if (near) UI.popupOnce('Bremsen! Hier anhalten.', '#ffd35a');
     } else if (st.k === 'multi') {
       for (const t of job.list) {
         if (t.done || dist(f.x, f.y, t.x, t.y) > 9 || f.speed > 7 || !player.vehicle) continue;
-        t.done = true; S.routeTimer = 0;
+        t.done = true; S.routeTimer = 0; burst(t.x, t.y);
         Sound.pickup(); UI.popup('Geliefert: ' + t.name, '#8fe37a');
       }
       const left = job.list.filter(t => !t.done);

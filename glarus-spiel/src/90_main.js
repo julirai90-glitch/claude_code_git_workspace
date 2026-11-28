@@ -59,11 +59,15 @@
     }
     ctx.fillStyle = '#7d5530'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, 4);
     ctx.fillStyle = '#c8312b'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, .7);
-    for (let i = 0; i < 12; i++) { // Glarus flags around the ring (red with the saint reduced to a dot)
+    for (let i = 0; i < 12; i++) { // Glarus flags around the ring (red field, St Fridolin as a small dark figure with staff)
       const a = i / 12 * TAU, x = RING.x + Math.cos(a) * 29, y = RING.y + Math.sin(a) * 29, w = Math.sin(time * 4 + i) * .25;
       ctx.fillStyle = '#555'; ctx.fillRect(x - .12, y - .12, .24, .24);
       ctx.fillStyle = '#c8312b'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 2.4, y + w); ctx.lineTo(x + 2.4, y + 1.5 + w); ctx.lineTo(x, y + 1.5); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + 1.1, y + .75 + w / 2, .38, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.moveTo(x + 1.05, y + .45 + w / 2); ctx.lineTo(x + 1.45, y + 1.32 + w / 2); ctx.lineTo(x + .65, y + 1.32 + w / 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 1.05, y + .38 + w / 2, .2, 0, TAU); ctx.fill();
+      ctx.fillRect(x + 1.55, y + .25 + w / 2, .09, 1.05);
+      ctx.fillStyle = '#e8c247'; ctx.beginPath(); ctx.arc(x + 1.05, y + .38 + w / 2, .3, Math.PI, TAU); ctx.lineWidth = .07; ctx.strokeStyle = '#e8c247'; ctx.stroke();
     }
   }
 
@@ -78,6 +82,36 @@
       ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(name, px, py);
       ctx.fillStyle = name === 'Linth' ? '#bfe6ff' : '#fff4c9'; ctx.fillText(name, px, py);
     }
+  }
+
+  const named = new Grid(64);
+  for (const r of World.roads) {
+    if (!r.n || r.k > 4) continue;
+    for (let i = 0; i + 2 < r.p.length; i += 2) {
+      const len = dist(r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]);
+      if (len < 14) continue;
+      let a = Math.atan2(r.p[i + 3] - r.p[i + 1], r.p[i + 2] - r.p[i]);
+      if (a > Math.PI / 2) a -= Math.PI; else if (a < -Math.PI / 2) a += Math.PI;
+      const s = { x: (r.p[i] + r.p[i + 2]) / 2, y: (r.p[i + 1] + r.p[i + 3]) / 2, a, len, n: r.n };
+      named.add(s, s.x, s.y, s.x, s.y);
+    }
+  }
+  const namedBuf = [];
+  function drawStreetNames(x0, y0, x1, y1) {
+    named.query(x0, y0, x1, y1, namedBuf).sort((a, b) => b.len - a.len);
+    ctx.save();
+    ctx.font = `700 ${clamp(cam.s * 1.5, 9, 15)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const placed = [], d = Render.dpr, vw = Render.vw, vh = Render.vh, base = ctx.getTransform();
+    for (const s of namedBuf) {
+      const px = (s.x - cam.x) * cam.s + vw / 2, py = (s.y - cam.y) * cam.s + vh / 2;
+      if (px < 0 || px > vw || py < 0 || py > vh || placed.some(p => (p.n === s.n && dist(p.x, p.y, px, py) < 520) || dist(p.x, p.y, px, py) < 90)) continue;
+      if (ctx.measureText(s.n).width > s.len * cam.s * 1.25) continue;
+      placed.push({ x: px, y: py, n: s.n });
+      ctx.setTransform(d, 0, 0, d, px * d, py * d); ctx.rotate(s.a);
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText(s.n, 0, 0);
+    }
+    ctx.setTransform(base);
+    ctx.restore();
   }
 
   function drawGroundMarkers() {
@@ -219,6 +253,7 @@
     ctx.beginPath();
     for (const m of Ent.skids) if (m.x0 > x0 - 4 && m.x0 < x1 + 4 && m.y0 > y0 - 4 && m.y0 < y1 + 4) { ctx.moveTo(m.x0, m.y0); ctx.lineTo(m.x1, m.y1); }
     ctx.stroke();
+    drawStreetNames(x0, y0, x1, y1);
     drawRingBenches();
     if (UI.mode !== 'title') { drawRoute(); drawGroundMarkers(); }
     const inView = (o, p = 8) => o.x > x0 - p && o.x < x1 + p && o.y > y0 - p && o.y < y1 + p;
@@ -274,6 +309,7 @@
   function loop(now) {
     let dt = Math.min(.1, (now - last) / 1000);
     last = now;
+    if (window.__manual) return requestAnimationFrame(loop); // tests step the simulation themselves
     // never step further than 1/45 s at once, so physics stays stable on slow devices
     const n = Math.max(1, Math.ceil(dt * 45 - .05));
     for (let i = 0; i < n; i++) step(dt / n);

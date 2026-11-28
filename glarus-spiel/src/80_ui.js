@@ -335,7 +335,12 @@ const UI = (() => {
       <p><b>Ziger-Turbo:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken. Mehrere Kunststücke hintereinander zählen doppelt bis fünffach.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, Autos klaut oder die Polizei rammt, wird gesucht (★). Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
       <p class="small">Figuren, Aufträge und Radiosender sind erfunden. Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. Gebäudehöhen sind meist geschätzt. Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.</p>`,
-      [{ label: 'Zurück', fn: back }], 'wide');
+      [{ label: 'Zurück', primary: true, fn: back }, { label: 'Spielstand löschen', sub: 'Geld, Aufträge, Stöckli und Bestzeiten', fn: () => confirmReset(back) }], 'wide');
+  }
+
+  function confirmReset(back) {
+    show('<h2>Wirklich alles löschen?</h2><p>Der Spielstand auf diesem Gerät geht verloren.</p>',
+      [{ label: 'Abbrechen', primary: true, fn: () => help(back) }, { label: 'Löschen', fn: () => { Game.resetSave(); title(); } }]);
   }
 
   function brief(index) {
@@ -343,6 +348,12 @@ const UI = (() => {
     mode = 'dialog'; Input.release();
     show(`<p class="kicker">Auftrag ${index + 1} von ${STORY.length}</p><h2>${m.title}</h2><p class="quote">${m.brief}</p><p class="small">${m.who} · Belohnung CHF ${m.reward}</p>`,
       [{ label: 'Los!', fn: () => { resume(); Game.startStory(index); } }, { label: 'Später', sub: 'Frei herumfahren' }]);
+    if (index === 0) { // first-timers get the controls right where they press start
+      const keys = document.createElement('p');
+      keys.className = 'small';
+      keys.textContent = Render.touchDevice ? 'Links den Daumen in die Fahrtrichtung schieben. Rechts: Ein/Aus, Turbo, Drift, Bremse.' : 'Pfeile oder WASD fahren · E ein/aus · Leertaste Drift · Shift Turbo · M Karte';
+      $('modalbox').insertBefore(keys, $('modalbox').querySelector('.buttons'));
+    }
   }
 
   function pause() {
@@ -402,6 +413,13 @@ const UI = (() => {
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   }
   function carName(n) { $('carname').textContent = n; }
+  let sayT = 0;
+  function say(who, text) {
+    const el = $('say');
+    if (!who) { el.hidden = true; return; }
+    el.innerHTML = `<b>${who.split(' ').pop()[0]}</b><span><em>${who}</em>${text}</span>`;
+    el.hidden = false; sayT = 3 + text.length * .06;
+  }
 
   let hudT = 0, cache = {};
   const set = (id, prop, val) => { const k = id + prop; if (cache[k] !== val) { cache[k] = val; $(id)[prop] = val; } };
@@ -437,6 +455,7 @@ const UI = (() => {
       if (s && s !== street) { street = s; streetT = 3.5; set('street', 'innerHTML', `${s}<small>${World.district(f.x, f.y)}</small>`); }
     }
     streetT -= dt; radioT -= dt;
+    if (sayT > 0 && (sayT -= dt) <= 0) $('say').hidden = true;
     $('street').classList.toggle('on', streetT > 0);
     $('radio').classList.toggle('on', radioT > 0);
   }
@@ -468,7 +487,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();

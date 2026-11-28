@@ -5,6 +5,7 @@ const path = require('path');
 const { open } = require('./lib');
 (async () => {
   const { browser, page, errors } = await open('desktop');
+  await page.evaluate(() => { window.__manual = true; });
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'autopilot.js'), 'utf8'));
   const r = await page.evaluate(runs => {
     const g = window.__game, W = g.World;

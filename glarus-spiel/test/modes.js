@@ -4,6 +4,7 @@ const path = require('path');
 const { open } = require('./lib');
 (async () => {
   const { browser, page, errors } = await open('desktop');
+  await page.evaluate(() => { window.__manual = true; });
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'autopilot.js'), 'utf8'));
   let failed = 0;
   const check = async (name, fn) => {
@@ -27,9 +28,11 @@ const { open } = require('./lib');
     // the clock is topped up: this checks the delivery chain, not the driving speed
     while (g.Game.S.job && g.Game.S.job.count < 4 && t < 1500) { g.Game.S.job.clock = 99; window.__play(1); t++; }
     const count = g.Game.S.job && g.Game.S.job.count, money = g.Game.save.money;
+    const f = g.Game.focus(), at = [Math.round(f.x), Math.round(f.y)], goal = g.Game.S.job && g.Game.S.job.stepTarget, line = (g.Game.S.route || []).slice(0, 4).map(p => p.map(Math.round).join('/'));
     if (g.Game.S.job) g.Game.S.job.clock = .5;
     g.advance(1);
-    return { ok: count === 4 && money > 0 && !g.Game.S.job && g.UI.mode === 'dialog', count, money, seconds: t, best: g.Game.save.best.courier };
+    const ok = count === 4 && money > 0 && !g.Game.S.job && g.UI.mode === 'dialog';
+    return ok ? { ok, count, money, seconds: t } : { ok, count, money, seconds: t, at, goal, line };
   });
   await check('street knowledge: 5 addresses', () => {
     const g = window.__game; g.Game.reset(); g.UI.resume(); g.Game.startStreets();

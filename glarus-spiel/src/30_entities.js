@@ -47,17 +47,18 @@ const Ent = (() => {
     const thr = v.dead ? 0 : ctl.thr;
     v.braking = false;
     if (thr > 0) {
-      if (vf < -.5) { vf += 30 * thr * dt; v.braking = true; }
+      if (vf < -.5) { vf += 30 * thr * dt / Math.sqrt(t.mass); v.braking = true; }
       else vf += t.acc * thr * Math.max(0, 1 - (vf / max) ** 2) * dt;
     } else if (thr < 0) {
-      if (vf > .5) { vf += 32 * thr * dt; v.braking = true; }
+      if (vf > .5) { vf += 30 * thr * dt / Math.sqrt(t.mass); v.braking = true; }
       else if (vf > -max * .28) vf += t.acc * .6 * thr * dt;
     }
     if (vf > max) vf -= (vf - max) * Math.min(1, 2 * dt);
     vf -= vf * drag * dt + Math.sign(vf) * Math.min(Math.abs(vf), (thr ? .4 : 2.2) * dt);
     if (ctl.hand) {
       grip = t.offroad ? grip * .6 : 1.25;
-      vf -= Math.sign(vf) * Math.min(Math.abs(vf), 6 * dt);
+      vf -= Math.sign(vf) * Math.min(Math.abs(vf), 2.5 * dt);
+      vf += Math.sign(vf) * Math.min(Math.abs(vr) * .45, 7) * dt; // part of the sideways slide carries on forward
     }
     vr *= Math.exp(-grip * dt);
     v.slip = Math.abs(vr);

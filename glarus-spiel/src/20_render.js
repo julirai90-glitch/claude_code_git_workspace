@@ -15,7 +15,7 @@ const Render = (() => {
     const res = clamp(Math.round(baseScale() * dpr), 4, touchDevice ? 8 : 10);
     if (res !== chunkRes) { chunkRes = res; chunks.clear(); }
   }
-  const baseScale = () => clamp(Math.min(vw, vh) / 90, touchDevice ? 5.6 : 4.6, 11.5);
+  const baseScale = () => clamp(Math.min(vw, vh) / 80, touchDevice ? 5.8 : 4.8, 12.5);
 
   // ----- ground chunks -----
   const AREA_COL = {

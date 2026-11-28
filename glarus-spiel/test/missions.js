@@ -4,6 +4,7 @@ const path = require('path');
 const { open } = require('./lib');
 (async () => {
   const { browser, page, errors } = await open('desktop');
+  await page.evaluate(() => { window.__manual = true; });
   await page.evaluate(fs.readFileSync(path.join(__dirname, 'autopilot.js'), 'utf8'));
   // Empty streets and no police heat: verifies that every mission can be completed within its time limit.
   // With TRAFFIC=1 the normal town traffic is kept (results then depend on chance).
