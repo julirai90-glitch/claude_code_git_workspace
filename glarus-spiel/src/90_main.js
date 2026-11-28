@@ -71,12 +71,9 @@
     }
   }
 
-  const LANDMARKS = [['Rathaus', 1857, 3795], ['Stadtkirche', 1693, 3752], ['Bahnhof', 2162, 3778], ['Kunsthaus', 2163, 3926], ['Zaunplatz', 1893, 3962],
-    ['Volksgarten', 2196, 4057], ['Kantonsspital', 1642, 3210], ['Anna Göldi-Museum', 2437, 4074], ['Kunsteisbahn', 1478, 2608], ['Badi', 1884, 3011],
-    ['Bahnhof Netstal', 1248, 1062], ['Linth', 2440, 3880]];
   function drawLandmarks() {
     ctx.textAlign = 'center'; ctx.font = '700 13px system-ui'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
-    for (const [name, x, y] of LANDMARKS) {
+    for (const [name, x, y] of UI.LANDMARKS) {
       const px = (x - cam.x) * cam.s + Render.vw / 2, py = (y - cam.y) * cam.s + Render.vh / 2;
       if (px < -80 || px > Render.vw + 80 || py < -20 || py > Render.vh + 20) continue;
       ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(name, px, py);
@@ -310,6 +307,7 @@
     let dt = Math.min(.1, (now - last) / 1000);
     last = now;
     if (window.__manual) return requestAnimationFrame(loop); // tests step the simulation themselves
+    if (UI.mode === 'play') Render.adapt(dt);
     // never step further than 1/45 s at once, so physics stays stable on slow devices
     const n = Math.max(1, Math.ceil(dt * 45 - .05));
     for (let i = 0; i < n; i++) step(dt / n);

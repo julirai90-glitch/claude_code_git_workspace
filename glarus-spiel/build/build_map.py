@@ -278,7 +278,8 @@ def main():
                 cx = sum(p[0] for p in r) / len(r)
                 cy = sum(p[1] for p in r) / len(r)
                 if t.get("addr:street") and t.get("addr:housenumber"):
-                    addrs.append([nid(t["addr:street"]), t["addr:housenumber"], round(cx * 10), round(cy * 10)])
+                    addrs.append([nid(t["addr:street"]), t["addr:housenumber"], round(cx * 10), round(cy * 10),
+                                  nid(t.get("addr:city"))])
                 if t.get("name"):
                     pois.append({"x": round(cx * 10), "y": round(cy * 10), "n": t["name"],
                                  "t": t.get("amenity") or t.get("tourism") or "building"})

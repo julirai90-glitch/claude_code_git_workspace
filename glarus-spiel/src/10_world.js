@@ -79,7 +79,9 @@ const World = (() => {
   const walls = D.walls.map(w => ({ p: m(w.p), k: w.k }));
   const crossings = D.crossings.map(c => [c[0] / 10, c[1] / 10]);
   const pois = D.pois.map(p => ({ x: p.x / 10, y: p.y / 10, n: p.n, t: p.t }));
-  const addrs = D.addrs.map(a => ({ street: D.names[a[0]], nr: a[1], x: a[2] / 10, y: a[3] / 10 }));
+  const addrs = D.addrs.map(a => ({ street: D.names[a[0]], nr: a[1], x: a[2] / 10, y: a[3] / 10, city: a[4] >= 0 ? D.names[a[4]] : '' }));
+  const addrGrid = new Grid(100), tmpD = [];
+  for (const a of addrs) if (a.city) addrGrid.add(a, a.x, a.y, a.x, a.y);
 
   // ---------- road surface / water tests ----------
   const tmp = [];
@@ -277,10 +279,16 @@ const World = (() => {
     }
     return best;
   }
-  const PLACES = [['Netstal', 1100, 1150], ['Riedern', 640, 2480], ['Glarus', 1850, 3750], ['Ennenda', 2700, 4450]];
+  // Village name taken from the addresses around a point (OpenStreetMap addr:city).
   function district(x, y) {
     let best = '', bd = 1e9;
-    for (const [n, px, py] of PLACES) { const d = dist(x, y, px, py); if (d < bd) { bd = d; best = n; } }
+    for (const r of [80, 300]) {
+      for (const a of addrGrid.query(x - r, y - r, x + r, y + r, tmpD)) {
+        const d = dist(x, y, a.x, a.y);
+        if (d < bd) { bd = d; best = a.city; }
+      }
+      if (best) break;
+    }
     return best;
   }
 

@@ -37,3 +37,18 @@ Prüfung: `test/missions.js` (alle 10 Aufträge) lief durch, keine Konsolenfehle
 Ausserdem: schwerere Fahrzeuge bremsen länger, Drifts behalten mehr Tempo, Glarner Fahnen am Ring.
 
 Prüfung: `missions.js` und `modes.js` je zweimal fehlerfrei, `mobile.js` (iPhone 13 hoch/quer, Pixel 7) bestanden, `sweep.js`: 47–60 Fahrten zu zufälligen Adressen mit 1–2 Hängern.
+
+## Runde 3 (29.11. 00:31) – Faktentreue, Verständlichkeit, langsame Geräte
+
+| # | Schwäche | Behoben durch |
+|---|---|---|
+| 1 | Beschriftung «Linth» lag an einem Nebenbach | Position aus dem Linth-Verlauf der Kartendaten |
+| 2 | Dorfname (Glarus/Ennenda/Netstal/Riedern) nur nach Abstand geschätzt | Kommt jetzt aus den Adressdaten (addr:city) |
+| 3 | Beschriftung Kantonsspital rund 50 m daneben; Strassenbanner blieb veraltet stehen | Koordinate korrigiert, Banner wird ausgeblendet |
+| 4 | 7 % der Fussgänger-Proben lagen in Häusern | Seitenwechsel, wenn das Trottoir ins Haus führt (unter 2 %) |
+| 5 | Versteckte Stöckli praktisch unauffindbar | Erscheinen in der Nähe auf dem Radar |
+| 6 | Grosse Karte ohne Orientierungspunkte und Legende | Beides ergänzt |
+| 7 | Nach Verhaftung kein direkter Neuversuch; Fahndung unerklärt | «Auftrag nochmal», einmaliger Hinweis auf Werkstätten |
+| 8 | «Steig in das Auto», während man in einem anderen sitzt | Zusatz «zuerst aussteigen» |
+| 9 | Kartenkacheln ruckeln auf schwachen Geräten | Baum-Stempel, höchstens 1–2 Kacheln pro Bild, Vorausladen |
+| 10 | Kein Notausgang für langsame Geräte | Qualität wird bei anhaltendem Stocken automatisch gesenkt |

@@ -126,7 +126,10 @@ const Game = (() => {
     const before = stars();
     S.heat = Math.min(140, S.heat + points);
     S.evade = 0; S.lastSeen = null;
-    if (stars() > before) { UI.popup('Fahndung: ' + label, '#ff8a7a'); Sound.alarm(); }
+    if (stars() > before) {
+      UI.popup('Fahndung: ' + label, '#ff8a7a'); Sound.alarm();
+      if (!S.wantedExplained) { S.wantedExplained = true; UI.popup('Abhängen – oder in eine blaue Werkstatt', '#9fd6ff'); }
+    }
   }
 
   function updatePolice(dt) {
@@ -170,6 +173,7 @@ const Game = (() => {
   function busted() {
     const fine = 100 * stars();
     const had = !!S.job;
+    const retry = S.job && S.job.type === 'story' ? S.job.index : null;
     if (had) endJob(false, null, true);
     money(-fine, 'Busse');
     S.heat = 0; S.bust = 0;
@@ -178,7 +182,7 @@ const Game = (() => {
     player.x = policeStation.x; player.y = policeStation.y;
     Render.cam.x = player.x; Render.cam.y = player.y;
     UI.dialog('Erwischt!', `Die Polizei setzt dich beim Posten ab. Busse: CHF ${fine}.` + (had ? ' Der Auftrag ist geplatzt.' : ''),
-      [{ label: 'Weiter' }]);
+      retry === null ? [{ label: 'Weiter' }] : [{ label: 'Auftrag nochmal', fn: () => { UI.resume(); startStory(retry); } }, { label: 'Frei herumfahren' }]);
   }
 
   // ----- jobs (story missions and side modes) -----
@@ -362,11 +366,12 @@ const Game = (() => {
   function randomAddress(from, min, max) {
     for (let i = 0; i < 400; i++) {
       const a = pick(World.addrs);
+      if (a.city && !['Glarus', 'Netstal', 'Ennenda', 'Riedern'].includes(a.city)) continue;
       const d = dist(a.x, a.y, from.x, from.y);
       if (d < min || d > max) continue;
       const s = World.snap(a.x, a.y);
       if (dist(s.x, s.y, a.x, a.y) > 40) continue;
-      return { x: s.x, y: s.y, hx: a.x, hy: a.y, name: `${a.street} ${a.nr}` };
+      return { x: s.x, y: s.y, hx: a.x, hy: a.y, name: `${a.street} ${a.nr}`, city: a.city };
     }
     return Places.rathaus;
   }
@@ -386,7 +391,7 @@ const Game = (() => {
     job.pay = Math.round(30 + d / 14 + job.count * 6);
     job.step = { k: 'go' };
     S.routeTimer = 0;
-    UI.objective(`Paket ${job.count + 1}: ${t.name} (${World.district(t.x, t.y)}) · CHF ${job.pay}`);
+    UI.objective(`Paket ${job.count + 1}: ${t.name} (${t.city || World.district(t.x, t.y)}) · CHF ${job.pay}`);
   }
 
   const STREET_ROUNDS = 5;
@@ -424,7 +429,7 @@ const Game = (() => {
       const t = job.stepTarget;
       const d = Math.min(dist(f.x, f.y, t.x, t.y), dist(f.x, f.y, t.hx, t.hy));
       const warm = d < 60 ? 'heiss!' : d < 150 ? 'warm' : d < 350 ? 'lau' : 'kalt';
-      UI.objective(`Finde ohne Navi: <b>${t.name}</b> (${World.district(t.x, t.y)}) · ${warm} · ${job.round + 1}/${STREET_ROUNDS}`);
+      UI.objective(`Finde ohne Navi: <b>${t.name}</b> (${t.city || World.district(t.x, t.y)}) · ${warm} · ${job.round + 1}/${STREET_ROUNDS}`);
       UI.timer(job.total, false);
       if (d < 16 && f.speed < 7) {
         job.round++;
@@ -444,6 +449,7 @@ const Game = (() => {
 
     if (st.k === 'enter') {
       if (player.vehicle === job.car) nextStep();
+      else UI.objective(player.vehicle ? `${st.text} – zuerst aussteigen` : st.text);
     } else if (st.k === 'go') {
       const t = job.stepTarget;
       const near = dist(f.x, f.y, t.x, t.y) < 9;

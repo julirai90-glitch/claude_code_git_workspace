@@ -139,7 +139,9 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
 #maphint{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));background:rgba(14,20,18,.86);padding:8px 12px;border-radius:10px;font-weight:600;max-width:calc(100vw - 90px);font-size:13px}
 #mapbtns{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
 #mapbtns button{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(14,20,18,.88);color:#fff;font:800 21px system-ui;cursor:pointer}
-#mapcredit{position:absolute;right:8px;bottom:6px;font-size:11px;opacity:.8;text-shadow:0 1px 2px #000}
+#maplegend{position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 12px;background:rgba(14,20,18,.86);padding:7px 11px;border-radius:10px;font-size:12px;font-weight:600;max-width:calc(100vw - 20px)}
+#maplegend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
+#mapcredit{position:absolute;right:8px;top:auto;bottom:calc(48px + env(safe-area-inset-bottom));font-size:11px;opacity:.8;text-shadow:0 1px 2px #000}
 </style>
 </head>
 <body>
@@ -177,6 +179,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <canvas id="mapcanvas"></canvas>
   <div id="maphint">Antippen setzt ein Navi-Ziel · Ziehen und Zoomen möglich</div>
   <div id="mapbtns"><button id="mapclose" aria-label="Karte schliessen">✕</button><button id="zoomin" aria-label="Vergrössern">+</button><button id="zoomout" aria-label="Verkleinern">−</button></div>
+  <div id="maplegend"><span style="--c:#ff5340">Du</span><span style="--c:#ffd23a">Ziel</span><span style="--c:#ff9d3a">Auftrag</span><span style="--c:#5ab8ff">Werkstatt</span></div>
   <div id="mapcredit">© OpenStreetMap-Mitwirkende</div>
 </div>
 <div id="modal" hidden><div id="modalbox"></div></div>

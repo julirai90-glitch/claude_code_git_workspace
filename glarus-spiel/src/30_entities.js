@@ -230,7 +230,11 @@ const Ent = (() => {
     const e = a.e.find(e => e.to === p.to);
     const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
     const off = e && e.r.k <= 4 ? p.side * (e.r.w / 2 + .8) : p.side * .4;
-    return [b.x - dy / l * off, b.y + dx / l * off];
+    // stay on the pavement unless that would lead into a house: then the other side, then the road
+    for (const o of [off, -off, off * .4, 0]) {
+      const x = b.x - dy / l * o, y = b.y + dx / l * o;
+      if (o === 0 || (!World.insideBuilding(x, y) && !World.insideBuilding((x + p.x) / 2, (y + p.y) / 2))) return [x, y];
+    }
   }
   function updatePed(p, dt, threats) {
     if (p.down > 0) { p.down -= dt; if (p.down <= 0) p.flee = 6; return; }
@@ -259,7 +263,8 @@ const Ent = (() => {
     }
     if (p.from < 0) return;
     if (p.flee > 0) p.flee -= dt;
-    const [tx, ty] = pedTarget(p);
+    if (p.goal !== p.to + ':' + p.from) { p.goal = p.to + ':' + p.from; p.target = pedTarget(p); }
+    const [tx, ty] = p.target;
     const d = dist(p.x, p.y, tx, ty);
     if (d < 1) {
       const n = World.nodes[p.to];

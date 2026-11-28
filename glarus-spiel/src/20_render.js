@@ -8,11 +8,18 @@ const Render = (() => {
   const chunks = new Map();
   const cam = { x: 0, y: 0, s: 6, shake: 0, fx: -1e9, fy: -1e9 };
 
+  const quality = { low: false, slow: 0 };
+  // Called with the real frame interval: after a few seconds of stutter, trade sharpness for speed (once).
+  function adapt(dt) {
+    if (quality.low || dt > .25) return;
+    quality.slow = Math.max(0, quality.slow + (dt > 1 / 36 ? dt : -dt * .5));
+    if (quality.slow > 3) { quality.low = true; resize(); }
+  }
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, touchDevice ? 1.75 : 2);
+    dpr = Math.min(window.devicePixelRatio || 1, quality.low ? 1.15 : touchDevice ? 1.75 : 2);
     vw = window.innerWidth; vh = window.innerHeight;
     canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
-    const res = clamp(Math.round(baseScale() * dpr), 4, touchDevice ? 8 : 10);
+    const res = clamp(Math.round(baseScale() * dpr), 4, quality.low ? 5 : touchDevice ? 7 : 10);
     if (res !== chunkRes) { chunkRes = res; chunks.clear(); }
   }
   const baseScale = () => clamp(Math.min(vw, vh) / 80, touchDevice ? 5.8 : 4.8, 12.5);
@@ -44,6 +51,20 @@ const Render = (() => {
     g.fillStyle = cols[1]; g.beginPath(); g.arc(x - r * .18, y - r * .2, r * .72, 0, TAU); g.fill();
     g.fillStyle = cols[2]; g.beginPath(); g.arc(x - r * .32, y - r * .36, r * .36, 0, TAU); g.fill();
   }
+
+  // forest canopies are stamped from three pre-drawn sprites: far cheaper than thousands of arcs
+  const stamps = [0, 1, 2].map(tone => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); g.scale(16, 16); tree(g, 1.6, 1.6, 1.5, tone);
+    return c;
+  });
+  const stampTree = (g, x, y, r, tone) => g.drawImage(stamps[tone], x - r * 1.6 / 1.5, y - r * 1.6 / 1.5, r * 4 / 1.5, r * 4 / 1.5);
+  const grain = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), q = rng(9);
+    for (let k = 0; k < 2600; k++) { g.fillStyle = q() < .5 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.11)'; g.fillRect(q() * 255, q() * 255, 1.6, 1.6); }
+    return c;
+  })();
 
   function buildChunk(i, j) {
     const x0 = i * CHUNK, y0 = j * CHUNK, x1 = x0 + CHUNK, y1 = y0 + CHUNK;
@@ -92,10 +113,7 @@ const Render = (() => {
       if (w.w > 4) line(g, w.p, .35, 'rgba(255,255,255,.28)', [3, 9]);
     }
     // grain
-    for (let k = 0; k < 2600; k++) {
-      g.fillStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)';
-      g.fillRect(x0 + r() * CHUNK, y0 + r() * CHUNK, .35, .35);
-    }
+    for (let gx = x0; gx < x1; gx += CHUNK / 2) for (let gy = y0; gy < y1; gy += CHUNK / 2) g.drawImage(grain, gx, gy, CHUNK / 2, CHUNK / 2);
 
     const segs = World.roadGrid.query(x0 - 8, y0 - 8, x1 + 8, y1 + 8, []);
     const rs = Array.from(new Set(segs.map(s => s.r))).sort((a, b) => (a.f & 1) - (b.f & 1) || b.k - a.k);
@@ -197,28 +215,40 @@ const Render = (() => {
         const tx = gx * step + q() * step, ty = gy * step + q() * step;
         let inside = false;
         for (const ring of a.rings) if (inRing(tx, ty, ring)) inside = !inside;
-        if (inside && !World.roadAt(tx, ty, 3)) tree(g, tx, ty, a.l === 'forest' ? 2.4 + q() * 1.8 : 1 + q(), q() < .55 ? 1 : 0);
+        if (inside && !World.roadAt(tx, ty, 3)) stampTree(g, tx, ty, a.l === 'forest' ? 2.4 + q() * 1.8 : 1 + q(), q() < .55 ? 1 : 0);
       }
     }
     return c;
   }
 
-  let builtThisFrame = 0;
+  let builtThisFrame = 0, prevX = 0, prevY = 0;
+  function readAhead(x0, y0, x1, y1, dx, dy) {
+    const sx = Math.abs(dx) > .02 ? Math.sign(dx) : 0, sy = Math.abs(dy) > .02 ? Math.sign(dy) : 0;
+    if (!sx && !sy) return;
+    for (let i = Math.floor((x0 + sx * 70) / CHUNK); i <= Math.floor((x1 + sx * 70) / CHUNK); i++)
+      for (let j = Math.floor((y0 + sy * 70) / CHUNK); j <= Math.floor((y1 + sy * 70) / CHUNK); j++)
+        if (!chunks.has(i + ',' + j)) { chunks.set(i + ',' + j, buildChunk(i, j)); return; }
+  }
   function drawGround(x0, y0, x1, y1) {
     builtThisFrame = 0;
+    // the very first view is built in one go; afterwards at most one or two tiles per frame
+    const budget = chunks.size === 0 ? 16 : touchDevice ? 1 : 2;
+    const dx = cam.x - prevX, dy = cam.y - prevY;
+    prevX = cam.x; prevY = cam.y;
     const want = [];
     for (let i = Math.floor(x0 / CHUNK); i <= Math.floor(x1 / CHUNK); i++)
       for (let j = Math.floor(y0 / CHUNK); j <= Math.floor(y1 / CHUNK); j++) want.push([i, j]);
     for (const [i, j] of want) {
       const k = i + ',' + j;
       let c = chunks.get(k);
-      if (!c && builtThisFrame < 3) { c = buildChunk(i, j); builtThisFrame++; }
+      if (!c && builtThisFrame < budget) { c = buildChunk(i, j); builtThisFrame++; }
       if (c) {
         chunks.delete(k); chunks.set(k, c); // LRU order
         ctx.drawImage(c, i * CHUNK, j * CHUNK, CHUNK + .15, CHUNK + .15);
       } else { ctx.fillStyle = '#7f9856'; ctx.fillRect(i * CHUNK, j * CHUNK, CHUNK, CHUNK); }
     }
-    const limit = Math.max(want.length + 4, Math.round((touchDevice ? 60e6 : 170e6) / (CHUNK * CHUNK * chunkRes * chunkRes * 4)));
+    if (!builtThisFrame) readAhead(x0, y0, x1, y1, dx, dy);
+    const limit = Math.max(want.length + 6, Math.round((touchDevice ? 60e6 : 170e6) / (CHUNK * CHUNK * chunkRes * chunkRes * 4)));
     while (chunks.size > limit) {
       const k = chunks.keys().next().value;
       const c = chunks.get(k); c.width = c.height = 0;
@@ -256,7 +286,7 @@ const Render = (() => {
     World.bGrid.query(x0 - pad, y0 - pad, x1 + pad, y1 + pad, vis);
     for (const b of vis) b._d = (b.x - cam.x) ** 2 + (b.y - cam.y) ** 2;
     vis.sort((a, b) => b._d - a._d);
-    const detail = cam.s > 4.5;
+    const detail = cam.s > 4.5 && !quality.low;
     for (const b of vis) {
       const p = b.p, n = p.length;
       if (n > roofBuf.length) continue;
@@ -480,7 +510,7 @@ const Render = (() => {
     ctx.restore();
   }
 
-  return { canvas, ctx, cam, resize, baseScale, drawGround, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
+  return { canvas, ctx, cam, resize, adapt, quality, baseScale, drawGround, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
     touchDevice, LEAN, tree,
     get vw() { return vw; }, get vh() { return vh; }, get dpr() { return dpr; }, get chunkCount() { return chunks.size; } };
 })();

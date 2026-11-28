@@ -161,6 +161,7 @@ const UI = (() => {
     }
     const dot = (x, y, r, col) => { g.beginPath(); g.arc(x, y, r / scale, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 1.2 / scale; g.strokeStyle = '#111'; g.stroke(); };
     for (const w of Game.garages) dot(w.x, w.y, 3.5, '#5ab8ff');
+    for (const s of Game.collectibles) if (!Game.save.collected.includes(s.id) && dist(s.x, s.y, f.x, f.y) < 190) dot(s.x, s.y, 3.2, '#a9d65c');
     for (const v of Ent.vehicles) if (v.ai && v.ai.kind === 'police') dot(v.x, v.y, 4, (Game.S.t * 4 | 0) % 2 ? '#3f7bff' : '#ff5a5a');
     if (Game.S.job && Game.S.job.rivals) for (const v of Game.S.job.rivals) dot(v.x, v.y, 3.5, v.colour);
     for (const t of Game.targets()) {
@@ -181,6 +182,9 @@ const UI = (() => {
 
   // ----- big map -----
   const view = { x: 0, y: 0, z: .3, pointers: new Map(), moved: 0, pinch: 0 };
+  const LANDMARKS = [['Rathaus', 1857, 3795], ['Stadtkirche', 1693, 3752], ['Bahnhof', 2162, 3778], ['Kunsthaus', 2163, 3926], ['Zaunplatz', 1893, 3962],
+    ['Volksgarten', 2196, 4057], ['Kantonsspital', 1652, 3262], ['Anna Göldi-Museum', 2437, 4074], ['Kunsteisbahn', 1478, 2608], ['Badi', 1884, 3011],
+    ['Bahnhof Netstal', 1248, 1062], ['Linth', 2283, 3880]];
   const LABELS = [['Netstal', 1000, 1250], ['Riedern', 640, 2500], ['Glarus', 1800, 3600], ['Ennenda', 2850, 4520]];
   function openMap() {
     if (mode !== 'play') return;
@@ -216,6 +220,7 @@ const UI = (() => {
         label(r.n, x, y, 11, '#f2efe4');
       }
     } else for (const [n, x, y] of LABELS) label(n, sx(x), sy(y), 18);
+    if (view.z > .36) for (const [n, x, y] of LANDMARKS) if (n !== 'Linth') label(n, sx(x), sy(y), 12, '#fff4c9');
     const mark = (x, y, col, r = 7) => { g.beginPath(); g.arc(sx(x), sy(y), r, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke(); };
     for (const t of Game.garages) { mark(t.x, t.y, '#5ab8ff', 6); if (view.z > .3) label('Werkstatt', sx(t.x), sy(t.y) - 10, 11, '#9fd6ff'); }
     for (const t of Game.targets()) if (!t.garage) {
@@ -453,6 +458,7 @@ const UI = (() => {
       drawRadar();
       const s = World.streetName(f.x, f.y);
       if (s && s !== street) { street = s; streetT = 3.5; set('street', 'innerHTML', `${s}<small>${World.district(f.x, f.y)}</small>`); }
+      else if (!s) { street = ''; streetT = Math.min(streetT, .2); } // no named street here: drop the old banner
     }
     streetT -= dt; radioT -= dt;
     if (sayT > 0 && (sayT -= dt) <= 0) $('say').hidden = true;
@@ -487,7 +493,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();
