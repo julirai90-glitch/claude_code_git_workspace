@@ -81,9 +81,12 @@ body.playing #hud{display:block}
  #big{font-size:64px}
 }
 @media (pointer:coarse) and (orientation:landscape){
- #radar{width:96px;height:96px;top:calc(122px + env(safe-area-inset-top))}
+ #radar{width:100px;height:100px;left:calc(10px + env(safe-area-inset-left));right:auto;top:calc(8px + env(safe-area-inset-top))}
+ #topleft{left:calc(122px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top))}
  #stickzone{width:40%;height:70%}
- #topleft{max-width:52vw}
+ #topleft{max-width:46vw}
+ #topright{flex-direction:row-reverse;align-items:center;gap:10px}
+ #pausebtn{margin:0}
  #tenter{bottom:calc(112px + env(safe-area-inset-bottom));width:56px;height:56px}
  #tdrift{bottom:calc(36px + env(safe-area-inset-bottom));width:66px;height:66px}
  #tbrake{bottom:calc(14px + env(safe-area-inset-bottom));right:calc(94px + env(safe-area-inset-right));width:70px;height:70px}
@@ -118,6 +121,8 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
 @media (max-width:520px){th{white-space:normal}}
 @media (max-height:620px){
  .logo{font-size:40px}
+ .logo span{display:inline;margin-right:.18em}
+ .tag{display:none}
  #modal.title #modalbox{width:min(640px,100%)}
  #modal.title .buttons{display:grid;grid-template-columns:1fr 1fr}
  #modalbox{padding:14px}
