@@ -210,9 +210,15 @@ const Game = (() => {
     // Missions that start far away begin with a ride to the giver's spot.
     const first = m.steps[0];
     const where = first.k === 'enter' ? target(first.spawn.near) : first.k === 'race' ? target(first.cps[0]) : null;
-    if (where && dist(where.x, where.y, focus().x, focus().y) > 350 && first.k === 'enter') teleport(where.x, where.y);
+    // on foot, nobody should have to jog across town before a job can start
+    if (where && first.k === 'enter' && dist(where.x, where.y, focus().x, focus().y) > (player.vehicle ? 350 : 60)) teleport(where.x, where.y);
     else if (first.k === 'race') teleport(where.x, where.y);
     else if (first.k === 'multi' && dist(focus().x, focus().y, Places.rathaus.x, Places.rathaus.y) > 900) teleport(Places.rathaus.x, Places.rathaus.y);
+    // jobs that begin with driving: never leave someone standing on foot without wheels
+    if ((first.k === 'go' || first.k === 'multi') && !player.vehicle && !Ent.vehicles.some(v => !v.ai && !v.dead && dist(v.x, v.y, player.x, player.y) < 9)) {
+      const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
+      car.keep = true;
+    }
     nextStep();
   }
 

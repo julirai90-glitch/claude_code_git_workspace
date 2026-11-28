@@ -68,6 +68,26 @@ const { open } = require('./lib');
     g.Game.player.x = c.x; g.Game.player.y = c.y; g.advance(.2);
     return { ok: g.Game.save.collected.includes(c.id) && g.Game.S.boost === 1, n: g.Game.collectibles.length };
   });
+  await check('jobs started on foot come with a car nearby', () => {
+    const g = window.__game, res = [];
+    for (let i = 0; i < g.STORY.length; i++) {
+      g.Game.reset(); g.UI.resume(); g.Game.startStory(i);
+      const job = g.Game.S.job, p = g.Game.player;
+      const near = p.vehicle ? 0 : Math.min(...g.Ent.vehicles.filter(v => !v.ai && !v.dead).map(v => Math.hypot(v.x - p.x, v.y - p.y)), 999);
+      const missionCar = job.car ? Math.hypot(job.car.x - p.x, job.car.y - p.y) : null;
+      res.push(Math.round(missionCar === null ? near : missionCar));
+      g.Game.endJob(false, null, true);
+    }
+    return { ok: res.every(d => d < 90), metres: res };
+  });
+  await check('free roam: the orange marker offers the next job', () => {
+    const g = window.__game; g.Game.save.story = 2; g.Game.reset(); g.UI.resume();
+    const m = g.Game.storyMarker();
+    g.Game.player.x = m.x + 30; g.Game.player.y = m.y; g.advance(.2);
+    g.Game.player.x = m.x; g.Game.player.y = m.y; g.advance(.2);
+    const r = { ok: g.UI.mode === 'dialog' && /Pastete/.test(document.querySelector('#modalbox h2').textContent) };
+    g.Game.save.story = 0; g.UI.resume(); return r;
+  });
   await check('wreck burns, explodes, driver gets out unharmed', () => {
     const g = window.__game; g.Game.reset(); g.UI.resume();
     const v = g.Game.spawnNear('rathaus', 'klein', '#fff', ''); g.Game.player.vehicle = v; v.hp = 1; g.Ent.damage(v, 30);

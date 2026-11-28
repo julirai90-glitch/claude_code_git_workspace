@@ -373,6 +373,38 @@ const Render = (() => {
     }
   }
 
+  // The twin towers of the Stadtkirche (built 1863-66 by Ferdinand Stadler). Position from the two corner
+  // bays of the footprint; shape and height are schematic.
+  const TOWERS = [[1716.8, 3729.6], [1725.4, 3747.2]], TOWER_A = -.46, TOWER_H = 34, SPIRE_H = 46;
+  function drawTowers() {
+    if (Math.abs(cam.x - 1720) > 220 || Math.abs(cam.y - 3740) > 220) return;
+    const lift = (x, y, h) => [x + (x - cam.x) * h * LEAN * .7, y + (y - cam.y) * h * LEAN * .7];
+    const order = TOWERS.slice().sort((a, b) => dist(b[0], b[1], cam.x, cam.y) - dist(a[0], a[1], cam.x, cam.y));
+    for (const [tx, ty] of order) {
+      const c = Math.cos(TOWER_A) * 3.3, s = Math.sin(TOWER_A) * 3.3;
+      const base = [[tx + c - s, ty + s + c], [tx - c - s, ty - s + c], [tx - c + s, ty - s - c], [tx + c + s, ty + s - c]];
+      const top = base.map(([x, y]) => lift(x, y, TOWER_H)), apex = lift(tx, ty, SPIRE_H);
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4, mx = (base[i][0] + base[j][0]) / 2, my = (base[i][1] + base[j][1]) / 2;
+        if ((mx - tx) * (cam.x - mx) + (my - ty) * (cam.y - my) <= 0) continue;
+        ctx.beginPath(); ctx.moveTo(...base[i]); ctx.lineTo(...base[j]); ctx.lineTo(...top[j]); ctx.lineTo(...top[i]); ctx.closePath();
+        ctx.fillStyle = shade('#d9d1bd', .86 - ((mx - tx) + (my - ty)) * .035); ctx.fill();
+        ctx.lineWidth = .2; ctx.strokeStyle = '#8b8474'; ctx.stroke();
+        for (const f of [.45, .66, .86]) { // window openings
+          const px = lerp(mx, (top[i][0] + top[j][0]) / 2, f), py = lerp(my, (top[i][1] + top[j][1]) / 2, f);
+          ctx.fillStyle = '#4a4e5c'; ctx.beginPath(); ctx.arc(px, py, .55, 0, TAU); ctx.fill();
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        ctx.beginPath(); ctx.moveTo(...top[i]); ctx.lineTo(...top[j]); ctx.lineTo(...apex); ctx.closePath();
+        ctx.fillStyle = shade('#5d7f73', .78 + i * .13); ctx.fill();
+        ctx.lineWidth = .15; ctx.strokeStyle = '#35493f'; ctx.stroke();
+      }
+      ctx.fillStyle = '#f0cf62'; ctx.beginPath(); ctx.arc(apex[0], apex[1], .45, 0, TAU); ctx.fill();
+    }
+  }
+
   // ----- free-standing trees and fountains -----
   const props = new Grid(16), visP = [];
   (function placeProps() {
@@ -510,7 +542,7 @@ const Render = (() => {
     ctx.restore();
   }
 
-  return { canvas, ctx, cam, resize, adapt, quality, baseScale, drawGround, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
+  return { canvas, ctx, cam, resize, adapt, quality, baseScale, drawGround, drawTowers, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
     touchDevice, LEAN, tree,
     get vw() { return vw; }, get vh() { return vh; }, get dpr() { return dpr; }, get chunkCount() { return chunks.size; } };
 })();

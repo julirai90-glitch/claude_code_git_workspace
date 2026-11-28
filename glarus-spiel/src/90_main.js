@@ -261,6 +261,7 @@
     drawTrain();
     Render.drawProps(x0, y0, x1, y1, time);
     Render.drawBuildings(x0, y0, x1, y1, Game.S.tod > .55 && UI.mode !== 'title');
+    Render.drawTowers();
     for (const p of Ent.particles) {
       ctx.globalAlpha = clamp(p.life * 2.5, 0, 1);
       ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
