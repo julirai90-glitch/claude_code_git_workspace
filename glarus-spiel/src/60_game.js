@@ -9,7 +9,7 @@ const Game = (() => {
   const player = { x: 0, y: 0, a: 0, vehicle: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
   const S = {
     running: false, paused: false, t: 0, heat: 0, evade: 0, bust: 0, policeTimer: 0, job: null, waypoint: null,
-    route: null, routeTimer: 0, tod: 0, todTarget: null, freeClock: 0, drift: 0, driftT: 0, nearMiss: new Map(), hurtT: 0,
+    route: null, routeTimer: 0, boost: .35, boosting: false, combo: 0, comboT: 0, tod: 0, todTarget: null, freeClock: 0, drift: 0, driftT: 0, nearMiss: new Map(), hurtT: 0,
     stats: { jumps: 0 },
   };
   const stars = () => S.heat < 25 ? 0 : Math.min(5, Math.floor(S.heat / 25));
@@ -49,7 +49,9 @@ const Game = (() => {
   function reset(at = Places.start) {
     Ent.clear(); AI.reset();
     S.heat = 0; S.evade = 0; S.bust = 0; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
+    S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
     player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
+    UI.objective(''); UI.timer(null);
     Render.cam.x = at.x; Render.cam.y = at.y;
     AI.populate(1, focus(), true);
   }
@@ -239,6 +241,7 @@ const Game = (() => {
       if (st.fragile && job.i > 0 && !job.steps[job.i - 1].fragile) job.cargo = 100;
     } else if (st.k === 'multi') {
       job.list = st.to.map(k => ({ ...target(k), done: false }));
+      S.gps = null;
       if (st.time) {
         // greedy tour as a fair estimate
         const left = job.list.slice(), order = [focus()];
@@ -368,7 +371,7 @@ const Game = (() => {
     job.stepTarget = t;
     const d = World.driveDistance(f.x, f.y, t.x, t.y);
     const squeeze = Math.max(.72, 1 - job.count * .025);
-    job.clock = (job.count === 0 && !player.vehicle ? 12 : 0) + Math.round((d / 12 + 12) * squeeze);
+    job.clock = (job.count === 0 && !player.vehicle ? 12 : 0) + Math.round((d / 10 + 15) * squeeze);
     job.pay = Math.round(30 + d / 14 + job.count * 6);
     job.step = { k: 'go' };
     S.routeTimer = 0;
@@ -501,16 +504,21 @@ const Game = (() => {
     return ahead + 1;
   }
 
+  // Where the next story job waits while roaming freely.
+  const storyMarker = () => !S.job && save.story < STORY.length ? Places.gemeindehaus : null;
+
   // ----- targets for radar, arrows and GPS -----
   function targets() {
     const job = S.job, out = [];
     if (job) {
       if (job.type === 'streets') return out;
       if (job.step.k === 'enter' && job.car) out.push({ x: job.car.x, y: job.car.y, main: true });
-      else if (job.list) out.push(...job.list.filter(t => !t.done).map(t => ({ x: t.x, y: t.y, main: true })));
+      else if (job.list) out.push(...job.list.filter(t => !t.done).map(t => ({ x: t.x, y: t.y, main: true, name: t.name })));
       else if (job.step.k === 'escape') for (const g of garages) out.push({ x: g.x, y: g.y, garage: true });
-      else if (job.stepTarget) out.push({ x: job.stepTarget.x, y: job.stepTarget.y, main: true });
+      else if (job.stepTarget) out.push({ x: job.stepTarget.x, y: job.stepTarget.y, main: true, name: job.stepTarget.name });
     }
+    const offer = storyMarker();
+    if (offer) out.push({ x: offer.x, y: offer.y, offer: true, name: 'Auftrag' });
     if (S.waypoint) out.push({ x: S.waypoint.x, y: S.waypoint.y, way: true });
     return out;
   }
@@ -560,7 +568,7 @@ const Game = (() => {
       job.cargo = Math.max(0, job.cargo - (impact - 3) * 2.6);
       if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Kompott.');
     }
-    S.drift = 0;
+    S.drift = 0; S.combo = 0; S.comboT = 0;
     if (other && other.ai) {
       if (other.ai.kind === 'police' && impact > 7) crime(14, 'Polizei gerammt');
       else if (impact > 10) crime(8, 'Unfall');
@@ -571,9 +579,15 @@ const Game = (() => {
     const f = focus();
     for (const c of collectibles) {
       if (save.collected.includes(c.id) || dist(f.x, f.y, c.x, c.y) > 3.4) continue;
-      save.collected.push(c.id);
+      save.collected.push(c.id); S.boost = 1;
       money(60, `Zigerstöckli ${save.collected.length}/20`); Sound.pickup();
       if (save.collected.length === 20) { money(2000, 'Alle Stöckli gefunden!'); Sound.success(); }
+    }
+    const offer = storyMarker();
+    if (offer) {
+      const d = dist(f.x, f.y, offer.x, offer.y);
+      if (d > 14) S.offerArmed = true;
+      else if (d < 5 && f.speed < 6 && S.offerArmed) { S.offerArmed = false; UI.brief(save.story); }
     }
     const v = player.vehicle;
     if (v && Ent.speedOf(v) < 6) {
@@ -593,14 +607,20 @@ const Game = (() => {
     }
   }
 
-  // ----- stunts: drifting and near misses -----
+  // ----- stunts: drifting and near misses fill the Ziger-Turbo; chaining them pays more -----
+  function stunt(amount, label, fill) {
+    S.combo = S.comboT > 0 ? Math.min(5, S.combo + 1) : 1;
+    S.comboT = 4;
+    S.boost = Math.min(1, S.boost + fill);
+    money(amount * S.combo, label + (S.combo > 1 ? ` ×${S.combo}` : ''));
+  }
   function stunts(dt) {
     const v = player.vehicle;
     if (!v) { S.drift = 0; return; }
     const sp = Ent.speedOf(v);
     if (v.slip > 4.5 && sp > 9 && v.surf === 'road') { S.drift += v.slip * sp * dt * .06; S.driftT = .45; }
     else if ((S.driftT -= dt) <= 0 && S.drift > 0) {
-      if (S.drift > 12) money(Math.min(150, Math.round(S.drift / 2)), 'Drift');
+      if (S.drift > 12) stunt(Math.min(60, Math.round(S.drift / 3)), 'Drift', Math.min(.5, S.drift / 110));
       S.drift = 0;
     }
     for (const o of Ent.vehicles) {
@@ -610,7 +630,7 @@ const Game = (() => {
       if (d < 3.4 && sp > 19 && !rec) S.nearMiss.set(o.id, { t: .55, hp: v.hp, hit: o.ai.knock > 0 });
       if (rec) {
         if (o.ai.knock > 0) rec.hit = true;
-        if (rec.t > 0 && (rec.t -= dt) <= 0) { if (!rec.hit && v.hp === rec.hp) money(10, 'Haarscharf!'); }
+        if (rec.t > 0 && (rec.t -= dt) <= 0) { if (!rec.hit && v.hp === rec.hp) { stunt(10, 'Haarscharf!', .22); Sound.blip(); } }
         else if (rec.t <= 0 && d > 12) S.nearMiss.delete(o.id);
       }
     }
@@ -628,6 +648,14 @@ const Game = (() => {
     const racing = S.job && S.job.step && S.job.step.k === 'race' && S.job.count > 0;
     if (v) {
       const ctl = racing ? { thr: 0, steer: 0, hand: true } : input.car(v);
+      S.boosting = !racing && input.boost && S.boost > .02 && !v.dead;
+      if (S.boosting) {
+        S.boost = Math.max(0, S.boost - dt * .33);
+        ctl.boost = true; if (ctl.thr <= 0 && !ctl.hand) ctl.thr = 1;
+        const bx = v.x - Math.cos(v.a) * v.type.len * .52, by = v.y - Math.sin(v.a) * v.type.len * .52;
+        for (let i = 0; i < 2; i++) Ent.particle({ x: bx, y: by, vx: -v.vx * .15 + (R() - .5) * 3, vy: -v.vy * .15 + (R() - .5) * 3, life: .2 + R() * .15, r: .35, col: pick(['#bfff6a', '#eaffb0', '#6fd04a']), grow: -.8 });
+      } else S.boost = Math.min(1, S.boost + dt * .012);
+      S.comboT -= dt;
       v.surf = World.surface(v.x, v.y);
       const steps = Math.max(1, Math.ceil(Ent.speedOf(v) * dt / .5));
       for (let i = 0; i < steps; i++) {
@@ -668,7 +696,7 @@ const Game = (() => {
         if (input.horn && R() < .5) for (const p of Ent.peds) if (!p.fixed && dist(p.x, p.y, v.x, v.y) < 14) { p.flee = 4; }
       }
     } else {
-      Sound.skid(0);
+      Sound.skid(0); S.boosting = false;
       if (player.down > 0) player.down -= dt;
       else {
         const m = input.walk();
@@ -734,10 +762,13 @@ const Game = (() => {
       if (o.hp < 45 && R() < (o.hp < 20 ? .4 : .15)) Ent.smoke(o.x + Math.cos(o.a) * o.type.len * .35, o.y + Math.sin(o.a) * o.type.len * .35, o.hp < 20);
       if (!o.dead || o.burn <= 0) continue;
       o.burn -= dt;
+      if (!o.blown && o.burn < 1.6) {
+        o.blown = true; Ent.explode(o); Sound.crash(40); o.colour = '#35302c';
+        if (dist(o.x, o.y, f.x, f.y) < 60) Render.cam.shake = 1.8;
+      }
       if (R() < .7) Ent.fire(o.x, o.y);
       if (R() < .4) Ent.smoke(o.x, o.y, true, true);
       if (o === player.vehicle && o.burn < 4) { o.vx = o.vy = 0; enterExit(); UI.popup('Raus da! Der Wagen brennt.', '#ff8a7a'); }
-      if (o.burn <= 0) o.colour = '#35302c';
     }
 
     // people
@@ -771,6 +802,6 @@ const Game = (() => {
   }
 
   return { save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
-    endJob, targets, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
+    endJob, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); } };
 })();

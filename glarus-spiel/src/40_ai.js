@@ -143,7 +143,9 @@ const AI = (() => {
         tx = nodes[ai.path[ai.i]].x; ty = nodes[ai.path[ai.i]].y;
       } else { tx = target.x; ty = target.y; }
     }
-    const want = d < 7 && Ent.speedOf(v) < 9 && (target.speed || 0) < 3 ? 0 : top;
+    const stopAt = target.vehicle ? (v.type.len + target.vehicle.type.len) / 2 + .9 : 3.2;
+    const slow = (target.speed || 0) < 3 && d < 25;
+    const want = slow && d < stopAt ? 0 : slow ? clamp((d - stopAt) * 1.6 + 2.5, 2.5, top) : top;
     follow(v, tx, ty, want, dt);
     if (want > 0 && Ent.speedOf(v) < 1.6) ai.stuck += dt; else ai.stuck = 0;
     if (ai.stuck > 1.4) { ai.stuck = 0; ai.back = .9; ai.turn = R() < .5 ? -1 : 1; ai.path = null; }
@@ -214,7 +216,7 @@ const AI = (() => {
       for (let i = 0; i + 2 < r.p.length; i += 2) {
         const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], l = Math.hypot(dx, dy);
         if (l < 14 || q() > .16) continue;
-        const side = q() < .5 ? 1 : -1, off = r.w / 2 + .45;
+        const side = q() < .5 ? 1 : -1, off = r.w / 2 + .85;
         const x = r.p[i] + dx / 2 - dy / l * off * side, y = r.p[i + 1] + dy / 2 + dx / l * off * side;
         const h = World.roadAt(x - dy / l * side, y + dx / l * side * 1, 0);
         if (!h) add(x, y, Math.atan2(dy, dx) + (side > 0 ? 0 : Math.PI));

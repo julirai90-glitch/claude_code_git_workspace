@@ -42,6 +42,8 @@ const Ent = (() => {
     if (!t.offroad && surf === 'grass') { max *= .62; grip *= .55; drag = .35; }
     if (surf === 'forest') { max *= t.offroad ? .75 : .28; grip *= .6; drag = t.offroad ? .2 : 1.4; }
     if (v.hp < 30) max *= .6;
+    const boost = ctl.boost && !v.dead;
+    if (boost) { max *= 1.3; if (vf > -1 && vf < max) vf += 17 * dt; }
     const thr = v.dead ? 0 : ctl.thr;
     v.braking = false;
     if (thr > 0) {
@@ -172,6 +174,20 @@ const Ent = (() => {
   function fire(x, y) {
     particle({ x: x + (R() - .5) * 1.6, y: y + (R() - .5) * 1.6, vx: R() - .5, vy: -1.5 - R(), life: .35 + R() * .3, r: .4 + R() * .5,
       col: pick(['#ff7b1c', '#ffbe2e', '#e8421c']), grow: -.5 });
+  }
+  // A burnt-out wreck goes up once: flash, debris and a push for everything nearby. Nobody gets hurt.
+  function explode(v) {
+    for (let i = 0; i < 40; i++) fire(v.x + (R() - .5) * 3, v.y + (R() - .5) * 3);
+    for (let i = 0; i < 18; i++) particle({ x: v.x, y: v.y, vx: (R() - .5) * 28, vy: (R() - .5) * 28, life: .5 + R() * .6, r: .18 + R() * .25, col: pick(['#222', v.colour, '#555']) });
+    for (let i = 0; i < 12; i++) smoke(v.x, v.y, true, true);
+    particle({ x: v.x, y: v.y, vx: 0, vy: 0, life: .22, r: 3, col: 'rgba(255,230,150,.85)', grow: 30 });
+    for (const o of vehicles) {
+      const d = dist(o.x, o.y, v.x, v.y);
+      if (o === v || d > 9 || d < .1) continue;
+      const k = (9 - d) / o.type.mass;
+      o.vx += (o.x - v.x) / d * k; o.vy += (o.y - v.y) / d * k; o.w += (R() - .5) * 3;
+      if (o.ai && o.ai.kind === 'traffic') o.ai.knock = 1.5;
+    }
   }
   function updateEffects(dt) {
     for (let i = particles.length - 1; i >= 0; i--) {
@@ -322,5 +338,5 @@ const Ent = (() => {
   function clear() { vehicles.length = 0; peds.length = 0; particles.length = 0; skids.length = 0; }
 
   return { vehicles, peds, particles, skids, makeVehicle, makePed, drive, collideStatic, collidePair, damage, speedOf, forwardSpeed,
-    updatePed, updateEffects, skidMarks, sparks, splash, smoke, fire, particle, train, walkable, clear };
+    updatePed, updateEffects, explode, skidMarks, sparks, splash, smoke, fire, particle, train, walkable, clear };
 })();

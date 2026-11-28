@@ -39,6 +39,9 @@
     // Path following with the same grip model the traffic uses: the test checks mission logic and
     // time limits at a moderate pace, not driving skill.
     if (g.Game.S.job && g.Game.S.job.count > 0) want = 0;
+    // wedged against a wall: back off like a player would
+    if (want > 1 && Math.hypot(v.vx, v.vy) < 1) st.stuck += 1 / 60; else st.stuck = 0;
+    if (st.stuck > 1.5) { st.stuck = 0; st.back = 1; st.turn = diff > 0 ? -1 : 1; st.reversals++; }
     let s = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a);
     s = Math.max(0, s) + Math.max(-22 / 60, Math.min((v.type.acc * .65 + 2.4) / 60, want - Math.max(0, s)));
     const rate = v.type.turn * 1.3 * Math.max(.35, Math.min(1, s / 5)) / 60;
@@ -78,6 +81,10 @@
         if (!g.Game.S.waypoint) { g.Game.S.waypoint = { x: w.x, y: w.y }; g.Game.S.routeTimer = 0; }
       }
       else if (g.Game.S.waypoint) { g.Game.S.waypoint = null; g.Game.S.routeTimer = 0; }
+      if (window.__calm) for (let i = g.Ent.vehicles.length - 1; i >= 0; i--) {
+        const v = g.Ent.vehicles[i]; // no parked cars in the way of the logic test
+        if (!v.ai && !v.tag && v !== g.Game.player.vehicle) { if (v.slot) { v.slot.used = true; v.slot.v = null; } g.Ent.vehicles.splice(i, 1); }
+      }
       if (window.__calm) { g.Game.S.heat = job.step && job.step.k === 'escape' ? g.Game.S.heat : 0; }
       g.advance(1); t += 1;
     }

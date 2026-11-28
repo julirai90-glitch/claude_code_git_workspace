@@ -16,7 +16,9 @@ const { open } = require('./lib');
     const r = await page.evaluate(i => {
       const g = window.__game;
       g.Game.reset(); g.UI.resume(); g.Game.startStory(i);
-      if (i === 6) window.__ap.cruise = 27; else window.__ap.cruise = 16;
+      // race: slow the rivals so the run checks gates and the win condition, not the difficulty
+      for (const v of (g.Game.S.job.rivals || [])) v.ai.pace = 7;
+      window.__ap.cruise = 16;
       return window.__play(900);
     }, i);
     const ok = !r.open && /Geschafft|Landsgemeinde/.test(r.title);

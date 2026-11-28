@@ -19,7 +19,7 @@
     const k = 1 - Math.exp(-5 * dt);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
     if (Math.abs(f.x - cam.x) > 120 || Math.abs(f.y - cam.y) > 120) { cam.x = f.x; cam.y = f.y; }
-    const want = Render.baseScale() * (f.vehicle ? 1.04 - clamp(f.speed / 48, 0, 1) * .36 : 1.45);
+    const want = Render.baseScale() * (f.vehicle ? 1.04 - clamp(f.speed / 48, 0, 1) * .36 - (Game.S.boosting ? .07 : 0) : 1.65);
     cam.s += (want - cam.s) * (1 - Math.exp(-1.6 * dt));
   }
 
@@ -44,12 +44,48 @@
     ctx.globalAlpha = 1;
   }
 
+  // The Landsgemeinde ring on the Zaunplatz is set up once the benches have arrived (position approximate).
+  const RING = { x: 1893, y: 3962 };
+  function drawRingBenches() {
+    const job = Game.S.job;
+    const benches = Game.save.story > 4 || (job && job.type === 'story' && job.def.finale);
+    if (!benches || Math.abs(RING.x - cam.x) > 200 || Math.abs(RING.y - cam.y) > 200) return;
+    ctx.fillStyle = 'rgba(196,170,120,.45)'; ctx.beginPath(); ctx.arc(RING.x, RING.y, 27, 0, TAU); ctx.fill();
+    ctx.lineCap = 'butt';
+    for (let ring = 0; ring < 6; ring++) {
+      const r = 10 + ring * 3;
+      ctx.lineWidth = 1.1; ctx.strokeStyle = ring % 2 ? '#9a6a3c' : '#b07d48';
+      for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.arc(RING.x, RING.y, r, q * Math.PI / 2 + .09, (q + 1) * Math.PI / 2 - .09); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#7d5530'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, 4);
+    ctx.fillStyle = '#c8312b'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, .7);
+    for (let i = 0; i < 12; i++) { // Glarus flags around the ring (red with the saint reduced to a dot)
+      const a = i / 12 * TAU, x = RING.x + Math.cos(a) * 29, y = RING.y + Math.sin(a) * 29, w = Math.sin(time * 4 + i) * .25;
+      ctx.fillStyle = '#555'; ctx.fillRect(x - .12, y - .12, .24, .24);
+      ctx.fillStyle = '#c8312b'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 2.4, y + w); ctx.lineTo(x + 2.4, y + 1.5 + w); ctx.lineTo(x, y + 1.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + 1.1, y + .75 + w / 2, .38, 0, TAU); ctx.fill();
+    }
+  }
+
+  const LANDMARKS = [['Rathaus', 1857, 3795], ['Stadtkirche', 1693, 3752], ['Bahnhof', 2162, 3778], ['Kunsthaus', 2163, 3926], ['Zaunplatz', 1893, 3962],
+    ['Volksgarten', 2196, 4057], ['Kantonsspital', 1642, 3210], ['Anna Göldi-Museum', 2437, 4074], ['Kunsteisbahn', 1478, 2608], ['Badi', 1884, 3011],
+    ['Bahnhof Netstal', 1248, 1062], ['Linth', 2440, 3880]];
+  function drawLandmarks() {
+    ctx.textAlign = 'center'; ctx.font = '700 13px system-ui'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
+    for (const [name, x, y] of LANDMARKS) {
+      const px = (x - cam.x) * cam.s + Render.vw / 2, py = (y - cam.y) * cam.s + Render.vh / 2;
+      if (px < -80 || px > Render.vw + 80 || py < -20 || py > Render.vh + 20) continue;
+      ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(name, px, py);
+      ctx.fillStyle = name === 'Linth' ? '#bfe6ff' : '#fff4c9'; ctx.fillText(name, px, py);
+    }
+  }
+
   function drawGroundMarkers() {
     for (const g of Game.garages) {
       if (Math.abs(g.x - cam.x) > 200 || Math.abs(g.y - cam.y) > 200) continue;
       ring(g.x, g.y, 4, '#53b4ff');
     }
-    for (const t of Game.targets()) if (!t.garage) ring(t.x, t.y, t.way ? 4 : 6, t.way ? '#7fd8ff' : '#ffd23a');
+    for (const t of Game.targets()) if (!t.garage) ring(t.x, t.y, t.way ? 4 : t.offer ? 4.5 : 6, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a');
     // hidden Zigerstöckli: the little green cone
     for (const c of Game.collectibles) {
       if (Game.save.collected.includes(c.id) || Math.abs(c.x - cam.x) > 200 || Math.abs(c.y - cam.y) > 200) continue;
@@ -112,12 +148,13 @@
         glow((s.ax + s.bx) / 2, (s.ay + s.by) / 2, 13, '255,190,100', .22 * k);
       }
       for (const v of Ent.vehicles) {
-        if (v.x < x0 - 30 || v.x > x1 + 30 || v.y < y0 - 30 || v.y > y1 + 30 || (!v.driver && !v.ai)) continue;
+        if (v.x < x0 - 30 || v.x > x1 + 30 || v.y < y0 - 30 || v.y > y1 + 30 || v.dead || (!v.driver && !v.ai)) continue;
         const c = Math.cos(v.a), s = Math.sin(v.a), fx = v.x + c * v.type.len / 2, fy = v.y + s * v.type.len / 2;
-        const g = ctx.createRadialGradient(fx, fy, 1, fx, fy, 24);
-        g.addColorStop(0, `rgba(255,240,190,${.5 * k})`); g.addColorStop(1, 'rgba(255,240,190,0)');
+        // three nested cones give the beam a soft edge
+        const g = ctx.createRadialGradient(fx, fy, .5, fx, fy, 19);
+        g.addColorStop(0, `rgba(255,236,185,${.17 * k})`); g.addColorStop(1, 'rgba(255,236,185,0)');
         ctx.fillStyle = g;
-        ctx.beginPath(); ctx.moveTo(fx, fy); ctx.arc(fx, fy, 24, v.a - .42, v.a + .42); ctx.closePath(); ctx.fill();
+        for (const spread of [.5, .36, .2]) { ctx.beginPath(); ctx.moveTo(fx, fy); ctx.arc(fx, fy, 19, v.a - spread, v.a + spread); ctx.closePath(); ctx.fill(); }
         glow(v.x - c * v.type.len / 2, v.y - s * v.type.len / 2, 3.2, '255,40,30', .45 * k);
         if (v.siren) glow(v.x, v.y, 16, (time * 6 | 0) % 2 ? '60,110,255' : '120,170,255', .5);
       }
@@ -131,6 +168,7 @@
     ctx.setTransform(Render.dpr, 0, 0, Render.dpr, 0, 0);
     const playing = UI.mode !== 'title';
     if (playing) {
+      drawLandmarks();
       const sx = x => (x - cam.x) * cam.s + vw / 2, sy = y => (y - cam.y) * cam.s + vh / 2;
       // arrows to targets outside the screen
       const f = Game.focus();
@@ -139,7 +177,7 @@
         const x = sx(t.x), y = sy(t.y);
         if (x > 30 && x < vw - 30 && y > 90 && y < vh - 30) {
           const h = 46 + Math.sin(time * 5) * 6;
-          ctx.fillStyle = t.way ? '#7fd8ff' : '#ffd23a'; ctx.strokeStyle = '#151515'; ctx.lineWidth = 2;
+          ctx.fillStyle = t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a'; ctx.strokeStyle = '#151515'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x, y - h + 24); ctx.lineTo(x - 11, y - h + 6); ctx.lineTo(x + 11, y - h + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
           continue;
         }
@@ -153,7 +191,7 @@
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(label, 0, 27); ctx.fillStyle = '#fff'; ctx.fillText(label, 0, 27);
         ctx.rotate(a);
         ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath();
-        ctx.fillStyle = t.way ? '#7fd8ff' : '#ffd23a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#151515'; ctx.stroke();
+        ctx.fillStyle = t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#151515'; ctx.stroke();
         ctx.restore();
       }
       // marker above the walking player so he is never lost
@@ -181,6 +219,7 @@
     ctx.beginPath();
     for (const m of Ent.skids) if (m.x0 > x0 - 4 && m.x0 < x1 + 4 && m.y0 > y0 - 4 && m.y0 < y1 + 4) { ctx.moveTo(m.x0, m.y0); ctx.lineTo(m.x1, m.y1); }
     ctx.stroke();
+    drawRingBenches();
     if (UI.mode !== 'title') { drawRoute(); drawGroundMarkers(); }
     const inView = (o, p = 8) => o.x > x0 - p && o.x < x1 + p && o.y > y0 - p && o.y < y1 + p;
     for (const p of Ent.peds) if (inView(p)) Render.drawPerson(p);

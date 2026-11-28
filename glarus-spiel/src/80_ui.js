@@ -2,8 +2,8 @@
 const $ = id => document.getElementById(id);
 
 const Input = (() => {
-  const keys = new Set(), stick = { x: 0, y: 0, id: null }, touch = { brake: false, drift: false, horn: false };
-  const pad = { x: 0, y: 0, gas: 0, brake: 0, drift: false, horn: false, prev: [] };
+  const keys = new Set(), stick = { x: 0, y: 0, id: null }, touch = { brake: false, drift: false, horn: false, boost: false };
+  const pad = { x: 0, y: 0, gas: 0, brake: 0, drift: false, horn: false, boost: false, prev: [] };
   let steer = 0;
   const down = (...k) => k.some(c => keys.has(c));
 
@@ -46,6 +46,7 @@ const Input = (() => {
     pad.brake = g.buttons[6] ? g.buttons[6].value : 0;
     pad.drift = !!(g.buttons[0] && g.buttons[0].pressed);
     pad.horn = !!(g.buttons[2] && g.buttons[2].pressed);
+    pad.boost = !!((g.buttons[1] && g.buttons[1].pressed) || (g.buttons[5] && g.buttons[5].pressed));
     const edge = (i, fn) => { const p = !!(g.buttons[i] && g.buttons[i].pressed); if (p && !pad.prev[i]) fn(); pad.prev[i] = p; };
     edge(3, () => UI.action('enter'));
     edge(9, () => UI.action('pause'));
@@ -91,7 +92,7 @@ const Input = (() => {
       stick.id = null; stick.x = stick.y = 0; knob.style.transform = ''; base.classList.remove('on'); base.style.left = base.style.top = '';
     };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
-    for (const [id, key] of [['tbrake', 'brake'], ['tdrift', 'drift'], ['thorn', 'horn']]) {
+    for (const [id, key] of [['tbrake', 'brake'], ['tdrift', 'drift'], ['thorn', 'horn'], ['tboost', 'boost']]) {
       const b = $(id);
       const set = v => e => { e.preventDefault(); touch[key] = v; b.classList.toggle('held', v); if (key === 'horn') Sound.horn(v); };
       b.addEventListener('pointerdown', set(true));
@@ -101,9 +102,10 @@ const Input = (() => {
     document.addEventListener('contextmenu', e => e.preventDefault());
   }
   return { init, car, walk, pollPad, keys,
+    get boost() { return down('ShiftLeft', 'ShiftRight') || touch.boost || pad.boost; },
     get sprint() { return down('ShiftLeft', 'ShiftRight') || Math.hypot(stick.x, stick.y) > .92; },
     get horn() { return down('KeyH') || touch.horn || pad.horn; },
-    release() { keys.clear(); stick.x = stick.y = 0; touch.brake = touch.drift = false; Sound.horn(false); } };
+    release() { keys.clear(); stick.x = stick.y = 0; touch.brake = touch.drift = touch.boost = false; Sound.horn(false); } };
 })();
 
 const UI = (() => {
@@ -166,7 +168,7 @@ const UI = (() => {
       let dx = t.x - f.x, dy = t.y - f.y;
       const d = Math.hypot(dx, dy), max = (half - 7) / scale;
       if (d > max) { dx *= max / d; dy *= max / d; }
-      dot(f.x + dx, f.y + dy, 5.5, t.way ? '#7fd8ff' : '#ffd23a');
+      dot(f.x + dx, f.y + dy, 5.5, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a');
     }
     g.restore();
     g.save();
@@ -216,7 +218,11 @@ const UI = (() => {
     } else for (const [n, x, y] of LABELS) label(n, sx(x), sy(y), 18);
     const mark = (x, y, col, r = 7) => { g.beginPath(); g.arc(sx(x), sy(y), r, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke(); };
     for (const t of Game.garages) { mark(t.x, t.y, '#5ab8ff', 6); if (view.z > .3) label('Werkstatt', sx(t.x), sy(t.y) - 10, 11, '#9fd6ff'); }
-    for (const t of Game.targets()) if (!t.garage) mark(t.x, t.y, t.way ? '#7fd8ff' : '#ffd23a', 9);
+    for (const t of Game.targets()) if (!t.garage) {
+      mark(t.x, t.y, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a', 9);
+      const name = t.name || (t.way ? 'Navi-Ziel' : 'Ziel');
+      label(name, sx(t.x), sy(t.y) - 14, 13, '#ffe58a');
+    }
     const f = Game.focus();
     g.save(); g.translate(sx(f.x), sy(f.y)); g.rotate(f.vehicle ? f.vehicle.a : Game.player.a);
     g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -9); g.lineTo(-4, 0); g.lineTo(-9, 9); g.closePath();
@@ -319,13 +325,14 @@ const UI = (() => {
       <tr><th>Fahren / Gehen</th><td>Pfeile oder WASD</td></tr>
       <tr><th>Handbremse (Drift)</th><td>Leertaste</td></tr>
       <tr><th>Ein- / Aussteigen</th><td>E oder Enter</td></tr>
-      <tr><th>Rennen (zu Fuss)</th><td>Shift</td></tr>
+      <tr><th>Ziger-Turbo · zu Fuss rennen</th><td>Shift</td></tr>
       <tr><th>Karte, Navi-Ziel</th><td>M</td></tr>
       <tr><th>Hupe · Radio</th><td>H · R</td></tr>
       <tr><th>Pause</th><td>Esc oder P</td></tr>
-      <tr><th>Touch</th><td>Links den Daumen dorthin schieben, wohin du willst. Rechts Bremse, Drift, Einsteigen. Karte: auf das Radar tippen.</td></tr>
-      <tr><th>Gamepad</th><td>Stick lenkt, Trigger Gas/Bremse, A Drift, Y Einsteigen</td></tr>
+      <tr><th>Touch</th><td>Links den Daumen dorthin schieben, wohin du willst. Rechts Turbo, Drift, Bremse, Einsteigen. Karte: auf das Radar tippen.</td></tr>
+      <tr><th>Gamepad</th><td>Stick lenkt, Trigger Gas/Bremse, A Drift, B Turbo, Y Einsteigen</td></tr>
       </table>
+      <p><b>Ziger-Turbo:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken. Mehrere Kunststücke hintereinander zählen doppelt bis fünffach.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, Autos klaut oder die Polizei rammt, wird gesucht (★). Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
       <p class="small">Figuren, Aufträge und Radiosender sind erfunden. Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. Gebäudehöhen sind meist geschätzt. Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.</p>`,
       [{ label: 'Zurück', fn: back }], 'wide');
@@ -410,6 +417,8 @@ const UI = (() => {
       set('carname', 'textContent', v.type.name);
       $('health').firstElementChild.style.width = Math.max(0, v.hp) + '%';
       $('health').classList.toggle('bad', v.hp < 35);
+      $('turbo').firstElementChild.style.width = S.boost * 100 + '%';
+      $('turbo').classList.toggle('full', S.boost > .98);
     }
     const cargo = S.job && S.job.step && S.job.step.fragile;
     set('cargo', 'hidden', !cargo);
