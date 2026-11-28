@@ -325,7 +325,9 @@ const Ent = (() => {
       else {
         st.speed = Math.min(19, st.speed + 3 * dt);
         st.s += st.dir * st.speed * dt;
-        if (st.s > bestLen + total + 40 || st.s < -total - 40) { st.dir *= -1; st.wait = 12; st.speed = 0; }
+        // turn round once the whole train has left the map (only at the end it is heading for)
+        const end = st.dir > 0 ? bestLen + total + 40 : -total - 40;
+        if ((st.s - end) * st.dir > 0) { st.s = end; st.dir *= -1; st.wait = 12; st.speed = 0; }
       }
       st.cars.length = 0;
       for (let i = 0; i < CARS; i++) {
