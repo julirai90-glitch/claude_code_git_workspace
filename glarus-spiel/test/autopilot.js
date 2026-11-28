@@ -6,7 +6,15 @@
   g.Input.car = v => {
     // route[0] is the car itself: steer along the road points, not from the car straight across corners
     const full = g.Game.S.route;
-    const route = full && full.length > 2 ? full.slice(1) : full;
+    let route = full && full.length > 2 ? full.slice(1) : full;
+    // start the line at the point of the current road below the car, so the first stretch is followed too
+    const on = route && g.World.roadAt(v.x, v.y, 4);
+    if (on) {
+      const s = on.s, dx = s.bx - s.ax, dy = s.by - s.ay;
+      const t = Math.max(0, Math.min(1, ((v.x - s.ax) * dx + (v.y - s.ay) * dy) / (dx * dx + dy * dy || 1)));
+      const p = [s.ax + dx * t, s.ay + dy * t];
+      if (Math.hypot(p[0] - route[0][0], p[1] - route[0][1]) > 8) route = [p, ...route];
+    }
     const sp = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a);
     if (st.back > 0) { st.back -= 1 / 60; return { thr: -1, steer: st.turn, hand: false }; }
     if (!route || route.length < 2) return { thr: 0, steer: 0, hand: true };
@@ -19,6 +27,10 @@
       if (d < bd) { bd = d; bi = i; bt = t; }
     }
     let look = 3.5 + Math.abs(sp) * .32, px = v.x, py = v.y, tx, ty, bend = 0;
+    if (bd < 9) { // pure pursuit: measure the look-ahead from the closest point on the line, which pulls the car back onto it
+      const [ax, ay] = route[bi], [bx, by] = route[bi + 1];
+      px = ax + (bx - ax) * bt; py = ay + (by - ay) * bt;
+    }
     // not yet past the start of the closest segment: drive to that point first instead of cutting the corner
     const first = bt < .02 && Math.hypot(route[bi][0] - v.x, route[bi][1] - v.y) > 4 ? bi : bi + 1;
     for (let i = first; i < route.length; i++) {
@@ -38,10 +50,17 @@
     if (Math.hypot(end[0] - v.x, end[1] - v.y) < 25) want = Math.min(want, 6);
     // Path following with the same grip model the traffic uses: the test checks mission logic and
     // time limits at a moderate pace, not driving skill.
-    if (g.Game.S.job && g.Game.S.job.count > 0) want = 0;
+    if (g.Game.S.job && g.Game.S.job.step && g.Game.S.job.step.k === 'race' && g.Game.S.job.count > 0) want = 0; // countdown
     // wedged against a wall: back off like a player would
     if (want > 1 && Math.hypot(v.vx, v.vy) < 1) st.stuck += 1 / 60; else st.stuck = 0;
-    if (st.stuck > 1.5) { st.stuck = 0; st.back = 1; st.turn = diff > 0 ? -1 : 1; st.reversals++; }
+    if (st.stuck > 1.5) { st.stuck = 0; st.back = 1; st.turn = diff > 0 ? -1 : 1; st.reversals++;
+      const where = [Math.round(v.x), Math.round(v.y)];
+      st.wedges = (st.wedges || []).filter(w => Math.hypot(w[0] - where[0], w[1] - where[1]) < 8).concat([where]);
+      if (st.wedges.length > 3) {
+        (st.rescued = st.rescued || []).push(where);
+        const n = g.World.nodes[g.World.nearestNode(tx, ty, n => Math.hypot(n.x - v.x, n.y - v.y) > 15)];
+        v.x = n.x; v.y = n.y; v.vx = v.vy = 0; st.wedges = []; g.Game.S.routeTimer = 0; st.back = 0;
+      } }
     let s = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a);
     s = Math.max(0, s) + Math.max(-22 / 60, Math.min((v.type.acc * .65 + 2.4) / 60, want - Math.max(0, s)));
     const rate = v.type.turn * 1.3 * Math.max(.35, Math.min(1, s / 5)) / 60;
@@ -80,7 +99,8 @@
         const w = g.Game.garages.slice().sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
         if (!g.Game.S.waypoint) { g.Game.S.waypoint = { x: w.x, y: w.y }; g.Game.S.routeTimer = 0; }
       }
-      else if (g.Game.S.waypoint) { g.Game.S.waypoint = null; g.Game.S.routeTimer = 0; }
+      st.cruise = job.step && job.step.k === 'escape' ? 27 : st.cruise === 27 ? 16 : st.cruise; // flee briskly
+      if (!(job.step && job.step.k === 'escape') && g.Game.S.waypoint) { g.Game.S.waypoint = null; g.Game.S.routeTimer = 0; }
       if (window.__calm) for (let i = g.Ent.vehicles.length - 1; i >= 0; i--) {
         const v = g.Ent.vehicles[i]; // no parked cars in the way of the logic test
         if (!v.ai && !v.tag && v !== g.Game.player.vehicle) { if (v.slot) { v.slot.used = true; v.slot.v = null; } g.Ent.vehicles.splice(i, 1); }

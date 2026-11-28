@@ -125,7 +125,7 @@ const Game = (() => {
   function crime(points, label) {
     const before = stars();
     S.heat = Math.min(140, S.heat + points);
-    S.evade = 0;
+    S.evade = 0; S.lastSeen = null;
     if (stars() > before) { UI.popup('Fahndung: ' + label, '#ff8a7a'); Sound.alarm(); }
   }
 
@@ -156,7 +156,10 @@ const Game = (() => {
     }
     S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
     if (S.bust > 2) return busted();
-    S.evade = seen ? 0 : S.evade + dt;
+    // Waiting near the spot where you were last seen counts far less than getting away from it.
+    if (seen || !S.lastSeen) S.lastSeen = { x: f.x, y: f.y };
+    const away = dist(f.x, f.y, S.lastSeen.x, S.lastSeen.y) > 45;
+    S.evade = seen ? 0 : S.evade + dt * (away ? 1 : .3);
     if (S.evade > 9 + n * 2) {
       S.heat = 0; S.evade = 0;
       money(40 * n, 'Abgehängt!'); Sound.success();
@@ -561,7 +564,7 @@ const Game = (() => {
     Sound.crash(impact);
     Render.cam.shake = Math.min(1.6, Render.cam.shake + impact * .07);
     const v = player.vehicle;
-    Ent.damage(v, impact);
+    Ent.damage(v, other && other.ai && other.ai.kind === 'police' ? impact * .55 : impact);
     const job = S.job;
     const st = job && job.step;
     if (st && st.fragile && impact > 3.5) {
@@ -592,7 +595,7 @@ const Game = (() => {
     const v = player.vehicle;
     if (v && Ent.speedOf(v) < 6) {
       for (const g of garages) {
-        if (dist(v.x, v.y, g.x, g.y) > 6) continue;
+        if (dist(v.x, v.y, g.x, g.y) > 8.5) continue;
         if (v.garaged) return;
         v.garaged = true;
         if (v.hp >= 100 && stars() === 0) return;
@@ -603,7 +606,7 @@ const Game = (() => {
         S.heat = 0; Sound.success();
         return;
       }
-      if (!garages.some(g => dist(v.x, v.y, g.x, g.y) < 9)) v.garaged = false;
+      if (!garages.some(g => dist(v.x, v.y, g.x, g.y) < 12)) v.garaged = false;
     }
   }
 
@@ -707,7 +710,7 @@ const Game = (() => {
           let nx = player.x + m.x * sp * dt, ny = player.y + m.y * sp * dt;
           const r = .4;
           for (const e of World.edgeGrid.query(nx - r, ny - r, nx + r, ny + r, nearVehicles)) {
-            if (e.pass && World.passable(e, nx, ny)) continue;
+            if (e.pass && World.passable(e, nx, ny, true)) continue;
             const d2 = segDist2(nx, ny, e.ax, e.ay, e.bx, e.by);
             if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2); nx += (nx - SEG.x) / d * (r - d); ny += (ny - SEG.y) / d * (r - d); }
           }
@@ -754,7 +757,9 @@ const Game = (() => {
     }
     // AI-AI contacts near the player
     const close = Ent.vehicles.filter(o => o !== player.vehicle && Math.abs(o.x - f.x) < 90 && Math.abs(o.y - f.y) < 70);
-    for (let i = 0; i < close.length; i++) for (let j = i + 1; j < close.length; j++) Ent.collidePair(close[i], close[j]);
+    const squeezing = o => o.ai && o.ai.ghost > 0;
+    for (let i = 0; i < close.length; i++) for (let j = i + 1; j < close.length; j++)
+      if (!squeezing(close[i]) && !squeezing(close[j])) Ent.collidePair(close[i], close[j]);
 
     // vehicles on fire
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) {

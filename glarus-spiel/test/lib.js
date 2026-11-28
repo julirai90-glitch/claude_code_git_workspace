@@ -22,7 +22,7 @@ async function open(device = 'desktop') {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.stack || e)));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
-  await page.goto(URL);
+  await page.goto(URL + '#seed=' + (process.env.SEED || 7));
   await page.waitForFunction('window.__game', null, { timeout: 30000 });
   return { browser, context, page, errors };
 }

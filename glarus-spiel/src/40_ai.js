@@ -12,10 +12,24 @@ const AI = (() => {
     // y grows southwards, so (-dy, dx) is the driver's right-hand side
     return { x: b.x - dy / l * off, y: b.y + dx / l * off, node: to, k: e ? e.r.k : 2 };
   }
+  // Dead ends (and the stubs leading to them): traffic only turns in there if there is no other way.
+  const deadEnd = new Uint8Array(nodes.length);
+  (function prune() {
+    const degree = nodes.map(n => n.e.filter(World.trafficEdge).length);
+    const queue = degree.map((d, i) => d <= 1 ? i : -1).filter(i => i >= 0);
+    while (queue.length) {
+      const u = queue.pop();
+      if (deadEnd[u]) continue;
+      deadEnd[u] = 1;
+      for (const e of nodes[u].e) if (World.trafficEdge(e) && !deadEnd[e.to] && --degree[e.to] <= 1) queue.push(e.to);
+    }
+  })();
   function nextNode(from, at) {
     const n = nodes[at], came = nodes[from];
     const h = Math.atan2(n.y - came.y, n.x - came.x);
-    const opts = n.e.filter(e => e.to !== from && World.trafficEdge(e) && (!(e.r.f & 2) || e.fwd));
+    let opts = n.e.filter(e => e.to !== from && World.trafficEdge(e) && (!(e.r.f & 2) || e.fwd));
+    const through = opts.filter(e => !deadEnd[e.to]);
+    if (through.length) opts = through;
     if (!opts.length) return from;
     const weights = opts.map(e => .25 + Math.max(0, Math.cos(angDiff(h, Math.atan2(nodes[e.to].y - n.y, nodes[e.to].x - n.x)))) ** 2);
     let r = R() * weights.reduce((a, b) => a + b, 0);
@@ -31,7 +45,7 @@ const AI = (() => {
   }
 
   function attachTraffic(v, from, to) {
-    v.ai = { kind: 'traffic', prev: from, last: to, way: [lanePoint(from, to)], wait: 0, ghost: 0, knock: 0, speed: 6 };
+    v.ai = { kind: 'traffic', prev: from, last: to, way: [lanePoint(from, to)], wait: 0, ghost: 0, knock: 0, stopped: 0 };
     extendRoute(v.ai);
     v.driver = true;
   }
@@ -94,13 +108,15 @@ const AI = (() => {
     let want = [14, 12, 9, 5.5][wp.k] || 8;
     if (v.type.id === 'bus' || v.type.id === 'traktor') want *= .75;
     const speed = Math.max(0, Ent.forwardSpeed(v));
+    if (speed < .6) ai.stopped += dt; else if (speed > 2.5) ai.stopped = 0;
     if (ai.ghost > 0) ai.ghost -= dt;
     else {
       const gap = blocked(v, v.type.len / 2 + 3 + speed * .9, obstacles);
       if (gap < 1e9) {
         want = Math.max(0, (gap - v.type.len / 2 - 1.6) * 1.4);
         if (want < .5) { want = 0; ai.wait += dt; } else ai.wait = 0;
-        if (ai.wait > 7) { ai.ghost = 1.6; ai.wait = 0; }
+        // break deadlocks: the longer a car has been standing, the sooner it just squeezes through
+        if (ai.wait > (ai.stopped > 7 ? 1 : 3.5 + (v.id % 5) * .5)) { ai.ghost = 2.5; ai.wait = 0; }
       } else ai.wait = 0;
     }
     const t = ai.way[0];
@@ -109,7 +125,7 @@ const AI = (() => {
 
   // ----- police -----
   function attachPolice(v) {
-    v.ai = { kind: 'police', path: null, i: 0, repath: 0, stuck: 0, back: 0, knock: 0 };
+    v.ai = { kind: 'police', path: null, i: 0, repath: 0, stuck: 0, back: 0, knock: 0, careful: 0 };
     v.driver = true; v.siren = true;
   }
   function updatePolice(v, dt, target, stars) {
@@ -120,7 +136,7 @@ const AI = (() => {
       attachTraffic(v, n, nextNode(n, n));
       return;
     }
-    const top = 19 + stars * 3.4;
+    const top = 17 + stars * 3.2;
     if (ai.back > 0) {
       ai.back -= dt;
       Ent.drive(v, { thr: -1, steer: ai.turn, hand: false }, dt);
@@ -128,7 +144,10 @@ const AI = (() => {
     }
     const d = dist(v.x, v.y, target.x, target.y);
     let tx, ty;
-    if (d < 55 && World.lineOfSight(v.x, v.y, target.x, target.y)) {
+    ai.careful -= dt;
+    // straight at the target only if both flanks of the car have a clear line too
+    const ox = -(target.y - v.y) / (d || 1) * 1.1, oy = (target.x - v.x) / (d || 1) * 1.1;
+    if (d < 55 && !(ai.careful > 0) && World.lineOfSight(v.x + ox, v.y + oy, target.x, target.y) && World.lineOfSight(v.x - ox, v.y - oy, target.x, target.y)) {
       const lead = clamp(d / 40, 0, .8);
       tx = target.x + (target.vx || 0) * lead; ty = target.y + (target.vy || 0) * lead;
       ai.path = null;
@@ -139,7 +158,14 @@ const AI = (() => {
         ai.i = 0; ai.repath = 1.3 + R() * .5;
       }
       if (ai.path) {
-        while (ai.i < ai.path.length - 1 && dist(v.x, v.y, nodes[ai.path[ai.i]].x, nodes[ai.path[ai.i]].y) < 7) ai.i++;
+        // advance to the next node once reached; a small radius keeps the car inside narrow lanes
+        while (ai.i < ai.path.length - 1) {
+          const n = nodes[ai.path[ai.i]], m = nodes[ai.path[ai.i + 1]];
+          const d0 = dist(v.x, v.y, n.x, n.y);
+          // already on the following segment (not merely beside a corner)
+          const beyond = segDist2(v.x, v.y, n.x, n.y, m.x, m.y) < 5 && SEG.t > .05;
+          if (d0 < 3.8 || beyond) ai.i++; else break;
+        }
         tx = nodes[ai.path[ai.i]].x; ty = nodes[ai.path[ai.i]].y;
       } else { tx = target.x; ty = target.y; }
     }
@@ -148,7 +174,7 @@ const AI = (() => {
     const want = slow && d < stopAt ? 0 : slow ? clamp((d - stopAt) * 1.6 + 2.5, 2.5, top) : top;
     follow(v, tx, ty, want, dt);
     if (want > 0 && Ent.speedOf(v) < 1.6) ai.stuck += dt; else ai.stuck = 0;
-    if (ai.stuck > 1.4) { ai.stuck = 0; ai.back = .9; ai.turn = R() < .5 ? -1 : 1; ai.path = null; }
+    if (ai.stuck > 1.4) { ai.stuck = 0; ai.back = .9; ai.turn = R() < .5 ? -1 : 1; ai.path = null; ai.careful = 4; }
   }
 
   // ----- race rival: follows a fixed node path -----
@@ -246,7 +272,7 @@ const AI = (() => {
       if (v.keep || v === focus.vehicle) continue;
       const d = dist(v.x, v.y, focus.x, focus.y);
       const limit = v.ai && v.ai.kind === 'police' ? 330 : 230;
-      const stuckAway = v.ai && v.ai.kind === 'traffic' && v.ai.wait > 5 && !onScreen(v.x, v.y);
+      const stuckAway = v.ai && v.ai.kind === 'traffic' && v.ai.stopped > 6 && !onScreen(v.x, v.y);
       if (d > limit || stuckAway) {
         if (v.slot) {
           if (dist(v.x, v.y, v.slot.x, v.slot.y) > 3 || v.dead) v.slot.used = true;
@@ -271,7 +297,7 @@ const AI = (() => {
         const d = dist(n.x, n.y, focus.x, focus.y);
         if (d > 175 || d < (initial ? 25 : 60) || (!initial && onScreen(n.x, n.y))) continue;
         const e = pick(n.e);
-        if (!World.trafficEdge(e) || ((e.r.f & 2) && !e.fwd)) continue;
+        if (!World.trafficEdge(e) || ((e.r.f & 2) && !e.fwd) || deadEnd[e.to]) continue;
         const to = nodes[e.to];
         const a = Math.atan2(to.y - n.y, to.x - n.x), off = laneOffset(e);
         const x = n.x - Math.sin(a) * off, y = n.y + Math.cos(a) * off;

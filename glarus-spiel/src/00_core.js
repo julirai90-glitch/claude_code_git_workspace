@@ -16,7 +16,9 @@ function rng(seed) { // mulberry32
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const R = rng(Date.now() & 0xffffff);
+// "#seed=7" in the address makes a session reproducible (used by the tests)
+const SEED = typeof location === 'object' && (location.hash.match(/seed=(\d+)/) || [])[1];
+const R = rng(SEED ? +SEED : Date.now() & 0xffffff);
 const pick = (arr, r = R) => arr[Math.floor(r() * arr.length)];
 
 // Spatial hash for items with a bounding box.

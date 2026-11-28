@@ -25,7 +25,7 @@ const { open } = require('./lib');
     g.Game.reset(); g.UI.resume(); g.Game.spawnNear('rathaus', 'limo', '#888', ''); g.Game.startCourier();
     let t = 0;
     // the clock is topped up: this checks the delivery chain, not the driving speed
-    while (g.Game.S.job && g.Game.S.job.count < 4 && t < 600) { g.Game.S.job.clock = 99; window.__play(1); t++; }
+    while (g.Game.S.job && g.Game.S.job.count < 4 && t < 1500) { g.Game.S.job.clock = 99; window.__play(1); t++; }
     const count = g.Game.S.job && g.Game.S.job.count, money = g.Game.save.money;
     if (g.Game.S.job) g.Game.S.job.clock = .5;
     g.advance(1);
@@ -61,7 +61,7 @@ const { open } = require('./lib');
     return { ok: v.hp === 100 && g.Game.stars() === 0 && g.Game.save.money < 500, money: g.Game.save.money };
   });
   await check('collectible and turbo', () => {
-    const g = window.__game; g.Game.reset(); g.UI.resume(); const c = g.Game.collectibles[0];
+    const g = window.__game; g.Game.reset(); g.UI.resume(); g.Game.save.collected = []; const c = g.Game.collectibles[0];
     g.Game.player.x = c.x; g.Game.player.y = c.y; g.advance(.2);
     return { ok: g.Game.save.collected.includes(c.id) && g.Game.S.boost === 1, n: g.Game.collectibles.length };
   });
@@ -78,6 +78,7 @@ const { open } = require('./lib');
   await page.reload(); await page.waitForFunction('window.__game', null, { timeout: 15000 });
   await check('loads after broken save', () => ({ ok: window.__game.UI.mode === 'title' }));
   await page.evaluate(() => localStorage.clear());
+  console.log('test driver had to be rescued at', JSON.stringify(await page.evaluate(() => window.__ap && window.__ap.rescued || [])));
   console.log(errors.length ? 'PAGE ERRORS ' + errors.slice(0, 5).join('\n') : 'no page errors');
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();

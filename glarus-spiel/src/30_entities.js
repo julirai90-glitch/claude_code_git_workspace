@@ -83,7 +83,9 @@ const Ent = (() => {
         const vn = v.vx * nx + v.vy * ny;
         if (vn < 0) {
           v.vx -= 1.25 * vn * nx; v.vy -= 1.25 * vn * ny;
-          v.vx *= .96; v.vy *= .96;
+          // friction grows with the force of the hit: grazing a wall lets the car slide along it
+          const scrape = 1 - Math.min(.1, -vn * .012);
+          v.vx *= scrape; v.vy *= scrape;
           impact = Math.max(impact, -vn);
           v.w += clamp((c * off * ny - s * off * nx) * -vn * .055, -2.2, 2.2);
           if (-vn > 4) sparks(cx - nx * r, cy - ny * r, -vn);
@@ -111,6 +113,11 @@ const Ent = (() => {
       if (cy < r) hit(0, 1, r - cy);
       if (cx > World.W - r) hit(-1, 0, cx - World.W + r);
       if (cy > World.H - r) hit(0, -1, cy - World.H + r);
+    }
+    // Safety net: a car must never end up inside a house (row houses share walls, there is no way out).
+    const house = World.insideBuilding(v.x, v.y);
+    if (house && !(World.roadAt(v.x, v.y, 0) && World.roadAt(v.x, v.y, 0).s.r.k <= 4)) {
+      if (!World.insideBuilding(px, py)) { v.x = px; v.y = py; v.vx *= -.25; v.vy *= -.25; }
     }
     if (checkWater) {
       const c = Math.cos(v.a), s = Math.sin(v.a), h = v.type.len * .35 * Math.sign(forwardSpeed(v) || 1);

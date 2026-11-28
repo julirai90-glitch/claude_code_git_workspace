@@ -83,7 +83,7 @@
   function drawGroundMarkers() {
     for (const g of Game.garages) {
       if (Math.abs(g.x - cam.x) > 200 || Math.abs(g.y - cam.y) > 200) continue;
-      ring(g.x, g.y, 4, '#53b4ff');
+      ring(g.x, g.y, 7, '#53b4ff');
     }
     for (const t of Game.targets()) if (!t.garage) ring(t.x, t.y, t.way ? 4 : t.offer ? 4.5 : 6, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a');
     // hidden Zigerstöckli: the little green cone

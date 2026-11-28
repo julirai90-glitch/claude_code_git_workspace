@@ -347,7 +347,7 @@ const Render = (() => {
   const props = new Grid(16), visP = [];
   (function placeProps() {
     const add = (x, y, kind, r, tone) => props.add({ x, y, kind, r, tone }, x - r, y - r, x + r, y + r);
-    for (const t of MAP.trees) add(t[0] / 10, t[1] / 10, 'tree', 2.3, 2);
+    for (const t of MAP.trees) if (!World.roadAt(t[0] / 10, t[1] / 10, .4)) add(t[0] / 10, t[1] / 10, 'tree', 2.3, 2);
     for (const a of World.areas) {
       if (a.l !== 'park' && a.l !== 'cemetery' && a.l !== 'garden') continue;
       const q = rng(Math.round(a.bb[0] * 13 + a.bb[1] * 7));
@@ -357,7 +357,7 @@ const Render = (() => {
         if (inRing(x, y, a.rings[0]) && !World.roadAt(x, y, 2) && !World.insideBuilding(x, y)) add(x, y, 'tree', 1.4 + q() * 1.4, q() < .5 ? 0 : 2);
       }
     }
-    for (const p of World.pois) if (p.t === 'fountain' && !World.insideBuilding(p.x, p.y)) add(p.x, p.y, 'fountain', 1.5, 0);
+    for (const p of World.pois) if (p.t === 'fountain' && !World.insideBuilding(p.x, p.y) && !World.roadAt(p.x, p.y, .8)) add(p.x, p.y, 'fountain', 1.5, 0);
   })();
 
   function drawProps(x0, y0, x1, y1, t) {

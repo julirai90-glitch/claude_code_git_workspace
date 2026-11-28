@@ -46,14 +46,21 @@ const World = (() => {
     }
   }
 
-  // Arcades and building passages: where a road runs through a footprint, those walls must not block it.
+  // Arcades, building passages and walls that crowd a street: along a drivable centre line there is
+  // always a corridor a car fits through, whatever the footprint data says.
   const tmpPass = [];
   for (const e of edgeGrid.query(0, 0, W, H, []).slice()) {
-    for (const s of roadGrid.query(Math.min(e.ax, e.bx), Math.min(e.ay, e.by), Math.max(e.ax, e.bx), Math.max(e.ay, e.by), tmpPass))
-      if (segsCross(e.ax, e.ay, e.bx, e.by, s.ax, s.ay, s.bx, s.by)) (e.pass || (e.pass = [])).push(s);
+    for (const s of roadGrid.query(Math.min(e.ax, e.bx) - 3, Math.min(e.ay, e.by) - 3, Math.max(e.ax, e.bx) + 3, Math.max(e.ay, e.by) + 3, tmpPass)) {
+      const crosses = segsCross(e.ax, e.ay, e.bx, e.by, s.ax, s.ay, s.bx, s.by);
+      const near = !crosses && s.r.k <= 4 && Math.min(
+        segDist2(e.ax, e.ay, s.ax, s.ay, s.bx, s.by), segDist2(e.bx, e.by, s.ax, s.ay, s.bx, s.by),
+        segDist2(s.ax, s.ay, e.ax, e.ay, e.bx, e.by), segDist2(s.bx, s.by, e.ax, e.ay, e.bx, e.by)) < 2.6 * 2.6;
+      if (crosses || near) (e.pass || (e.pass = [])).push({ s, half: crosses ? s.r.w / 2 + .5 : 1.5 });
+    }
   }
-  // True when (x,y) is on a road that passes through this wall.
-  const passable = (e, x, y) => e.pass !== undefined && e.pass.some(s => segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + .5) ** 2);
+  // True when (x,y) is in such a corridor. Cars only fit through drivable ways, walkers also through footpaths.
+  const passable = (e, x, y, onFoot) => e.pass !== undefined &&
+    e.pass.some(({ s, half }) => (onFoot || s.r.k <= 4) && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < half * half);
 
   // areas & water
   const areas = D.areas.map(a => { const rings = a.r.map(m); return { l: D.layers[a.l], rings, bb: bbox(rings.flatMap(r => Array.from(r))) }; });
@@ -143,6 +150,26 @@ const World = (() => {
       nodes[b].e.push({ to: a, len, r, fwd: false });
     }
   }
+  // Pinch points: segments whose centre line a car cannot follow (walls closer than its half width,
+  // or open water). Navigation, traffic and police avoid them.
+  const tmpC = [];
+  let pinched = 0;
+  function fits(a, b, len) {
+    for (let t = 0; t <= len; t += .8) {
+      const x = a.x + (b.x - a.x) * t / len, y = a.y + (b.y - a.y) * t / len;
+      for (const e of edgeGrid.query(x - .9, y - .9, x + .9, y + .9, tmpC))
+        if (!passable(e, x, y) && segDist2(x, y, e.ax, e.ay, e.bx, e.by) < .81) return false;
+    }
+    return true;
+  }
+  for (let i = 0; i < nodes.length; i++) for (const e of nodes[i].e) {
+    if (e.blocked === undefined) {
+      e.blocked = !fits(nodes[i], nodes[e.to], e.len || 1);
+      const back = nodes[e.to].e.find(o => o.to === i && o.r === e.r);
+      if (back) back.blocked = e.blocked;
+      if (e.blocked) pinched++;
+    }
+  }
   // connected components; the biggest one is the drivable network
   let mainComp = -1, mainSize = 0, comps = 0;
   for (let i = 0; i < nodes.length; i++) {
@@ -170,7 +197,7 @@ const World = (() => {
     }
     return -1;
   }
-  const trafficEdge = e => e.r.k <= 3 && !(e.r.f & 4) && e.r.w > 3.4;
+  const trafficEdge = e => e.r.k <= 3 && !(e.r.f & 4) && e.r.w > 3.4 && !e.blocked;
   const isTrafficNode = n => n.e.some(trafficEdge);
 
   const COST = [1, 1, 1.15, 1.5, 2.2, 3];
@@ -193,7 +220,7 @@ const World = (() => {
         return path.reverse();
       }
       for (const e of nodes[u].e) {
-        let c = e.len * COST[e.r.k] * (e.r.f & 4 ? 1.6 : 1);
+        let c = e.len * COST[e.r.k] * (e.r.f & 4 ? 1.6 : 1) * (e.r.w < 4.5 && e.r.k <= 3 ? 1.35 : 1) * (e.blocked ? 25 : 1);
         if (oneway && (e.r.f & 2) && !e.fwd) c *= 6;
         const g = gScore[u] + c, v = e.to;
         if (seen[v] !== run || g < gScore[v]) {
@@ -211,9 +238,13 @@ const World = (() => {
     for (const s of roadGrid.query(x - bd, y - bd, x + bd, y + bd, [])) {
       if (s.r.k > 5) continue;
       const d = Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by));
-      if (d < bd) { const i = keyOf(s.ax, s.ay); if (i !== undefined && nodes[i].comp === mainComp) { bd = d; best = s; } }
+      // only a road that can be reached without crossing a wall
+      if (d < bd && (d < s.r.w / 2 + .5 || lineOfSight(x, y, SEG.x, SEG.y))) { const i = keyOf(s.ax, s.ay); if (i !== undefined && nodes[i].comp === mainComp) { bd = d; best = s; } }
     }
-    if (!best) return route(nearestNode(x, y), goal);
+    if (!best) { // off the network: head for the closest junction that is actually visible from here
+      const seenNode = nearestNode(x, y, n => dist(x, y, n.x, n.y) < 70 && lineOfSight(x, y, n.x, n.y));
+      return route(seenNode >= 0 ? seenNode : nearestNode(x, y), goal);
+    }
     const ends = [[best.ax, best.ay], [best.bx, best.by]].map(([px, py]) => [keyOf(px, py), dist(x, y, px, py)]).filter(e => e[0] !== undefined);
     return route(ends, goal);
   }
@@ -253,7 +284,7 @@ const World = (() => {
     return best;
   }
 
-  return { passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
+  return { pinched, passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
     nodes, nodeGrid, mainComp, nearestNode, trafficEdge, isTrafficNode, route, routeFrom, pathLength, driveDistance, snap, poi,
     roadAt, areaAt, isWater, surface, insideBuilding, lineOfSight, streetName, district, names: D.names, osm: D.osm };
 })();
