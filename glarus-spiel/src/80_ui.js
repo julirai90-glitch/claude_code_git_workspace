@@ -416,7 +416,7 @@ const UI = (() => {
       ${story}
       <p><b>${TOWN.turbo}:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Fahrzeug holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Fahrzeuge darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
-      ${Transit.available ? `<p><b>Busse:</b> Die Linienbusse fahren nach dem echten Fahrplan zur Uhrzeit dieses Geräts (Datenstand ${Transit.version}, Quelle opentransportdata.swiss). Die Strecke zwischen den Haltestellen berechnet das Spiel und kann vom echten Weg abweichen. Feiertage kennt es nicht. Wer zu Fuss an einer Haltestelle steht, sieht die nächsten Abfahrten.</p>` : ''}
+      ${Transit.available ? `<p><b>Busse:</b> Die Linienbusse fahren nach dem echten Fahrplan zur Uhrzeit dieses Geräts (Datenstand ${Transit.version}, Quelle opentransportdata.swiss). Die Strecke zwischen den Haltestellen berechnet das Spiel und kann vom echten Weg abweichen. Feiertage kennt es nicht. Ein Klick oder Tipp auf ein Haltestellen-Schild zeigt die nächsten Abfahrten.</p>` : ''}
       <p class="small">${TOWN.tanks ? 'Figuren, Aufträge und Radiosender sind erfunden; die Panzerstandorte auch.' : 'Figuren, Aufträge und Radiosender sind erfunden.'} Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. ${TOWN.heightNote} Gebäudehöhen sind meist geschätzt.${TOWN.ring ? ' Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.' : ''}</p>`,
       [{ label: 'Zurück', primary: true, fn: back }, { label: 'Spielstand löschen', sub: 'Geld, Sammelstücke und Bestzeiten', fn: () => confirmReset(back) }], 'wide');
   }
@@ -531,7 +531,7 @@ const UI = (() => {
   function carName(n) { $('carname').textContent = n; }
   let sayT = 0;
   // a fresh start must not show leftovers of the previous scene
-  function clearHud() { for (const p of popups) p.remove(); popups = []; hudT = 0; street = ''; streetT = 0; lastOnce = {}; }
+  function clearHud() { boardStop = null; $('board').hidden = true; for (const p of popups) p.remove(); popups = []; hudT = 0; street = ''; streetT = 0; lastOnce = {}; }
   function say(who, text) {
     const el = $('say');
     if (!who) { el.hidden = true; return; }
@@ -539,20 +539,43 @@ const UI = (() => {
     el.hidden = false; sayT = 3 + text.length * .06;
   }
 
-  // standing at a bus stop shows the next real departures
-  let boardT = 0;
-  function departureBoard(f, v) {
+  // Clicking or tapping a stop sign opens its departure board; it closes by ✕, a second tap or driving off.
+  let boardStop = null, boardT = 0;
+  const shortTown = name => name.replace(new RegExp('^(' + TOWN.towns.join('|') + '), '), '');
+  function openBoard(stop) {
+    boardStop = stop; boardT = 0;
+    $('board').hidden = !stop;
+    if (stop) departureBoard(Game.focus());
+  }
+  function departureBoard(f) {
+    if (!boardStop) return;
+    if (dist(boardStop.x, boardStop.y, f.x, f.y) > 90) return openBoard(null);
     if (performance.now() - boardT < 500) return;
     boardT = performance.now();
-    const el = $('board');
-    let stop = null, best = 16;
-    if (Transit.available && !v) for (const s of Transit.stops()) { const d = dist(s.x, s.y, f.x, f.y); if (d < best) { best = d; stop = s; } }
-    if (!stop) { el.hidden = true; return; }
-    const list = Transit.departures(stop.name);
-    el.innerHTML = `<b>H ${stop.name.replace(new RegExp('^(' + TOWN.towns.join('|') + '), '), '')}</b>` + (list.length
-      ? list.map(d => `<div><i>${d.line}</i><span>${d.to.replace(new RegExp('^(' + TOWN.towns.join('|') + '), '), '')}</span><em>${d.wait < 60 ? 'jetzt' : d.wait < 600 ? Math.floor(d.wait / 60) + ' Min' : d.time}</em></div>`).join('')
+    const list = Transit.departures(boardStop.name);
+    $('boardbody').innerHTML = `<b>H ${shortTown(boardStop.name)}</b>` + (list.length
+      ? list.map(d => `<div><i>${d.line}</i><span>${shortTown(d.to)}</span><em>${d.wait < 60 ? 'jetzt' : d.wait < 600 ? Math.floor(d.wait / 60) + ' Min' : d.time}</em></div>`).join('')
       : '<div>Zurzeit keine Abfahrten</div>') + '<small>Fahrplan: opentransportdata.swiss</small>';
-    el.hidden = false;
+  }
+  function stopTaps() {
+    const presses = new Map();
+    addEventListener('pointerdown', e => presses.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }), true);
+    addEventListener('pointercancel', e => presses.delete(e.pointerId), true);
+    addEventListener('pointerup', e => {
+      const p = presses.get(e.pointerId);
+      presses.delete(e.pointerId);
+      // a short tap on the street (also inside the thumb-stick area), not a drag and not a button
+      if (!p || mode !== 'play' || !Transit.available || e.target.closest('button, #board, #radar')) return;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12 || performance.now() - p.t > 450) return;
+      const cam = Render.cam;
+      let stop = null, best = Render.touchDevice ? 30 : 20; // pixels
+      for (const s of Transit.stops()) {
+        const d = Math.hypot((s.x - cam.x) * cam.s + Render.vw / 2 - e.clientX, (s.y - cam.y) * cam.s + Render.vh / 2 - e.clientY);
+        if (d < Math.max(best, stop ? 0 : 1.6 * cam.s)) { best = d; stop = s; }
+      }
+      if (stop) openBoard(boardStop && boardStop.x === stop.x && boardStop.y === stop.y ? null : stop);
+    }, true);
+    $('boardclose').onclick = () => openBoard(null);
   }
 
   let hudT = 0, cache = {};
@@ -579,7 +602,7 @@ const UI = (() => {
       $('cargobar').firstElementChild.style.width = S.job.cargo + '%';
     }
     set('bust', 'hidden', !(S.bust > .2));
-    departureBoard(f, v);
+    departureBoard(f);
     const near = !v && Game.player.down <= 0 ? Game.nearestCar() : null;
     set('hint', 'textContent', near ? (Render.touchDevice ? 'Einsteigen' : 'E – einsteigen') + ' · ' + near.type.name : '');
     document.body.classList.toggle('onfoot', !v);
@@ -618,6 +641,7 @@ const UI = (() => {
   function init() {
     buildOverview();
     mapEvents();
+    stopTaps();
     $('pausebtn').onclick = () => action('pause');
     $('fsbtn').onclick = () => toggleFullscreen();
     $('fsbtn').hidden = !canFullscreen() && !embedded;

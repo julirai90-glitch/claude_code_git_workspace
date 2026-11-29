@@ -71,6 +71,18 @@ const { open } = require('./lib');
     }
     await page.evaluate(() => { __game.Game.S.waypoint = null; });
     ok('direction arrows never sit on a control (16 directions)', !covered.length, covered.slice(0, 6));
+    const sign = await page.evaluate(() => {
+      const g = __game; if (!g.Transit.available) return null;
+      g.Game.player.vehicle = null; const s = g.Transit.stops()[0]; g.Game.teleport(s.x, s.y); g.Game.player.x = s.x + 4; g.Game.player.y = s.y + 3; window.__s = s; return true;
+    });
+    if (sign) {
+      await page.waitForTimeout(1500);
+      const p = await page.evaluate(() => { const g = __game, c = g.Render.cam; return { x: (__s.x - c.x) * c.s + g.Render.vw / 2, y: (__s.y - c.y) * c.s + g.Render.vh / 2 }; });
+      await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(300);
+      ok('tapping a stop sign opens the timetable', await page.evaluate(() => !document.getElementById('board').hidden));
+      await page.locator('#boardclose').tap(); await page.waitForTimeout(200);
+      ok('and the cross closes it', await page.evaluate(() => document.getElementById('board').hidden));
+    }
     await page.locator('#radar').tap();
     await page.waitForTimeout(300);
     ok('radar tap opens the map', await page.evaluate(() => __game.UI.mode === 'map'));

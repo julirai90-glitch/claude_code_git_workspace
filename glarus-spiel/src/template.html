@@ -47,12 +47,15 @@ body.playing #hud{display:block}
 #speedbox .unit{font-size:12px;opacity:.7;margin-left:4px}
 #carname{font-size:13px;opacity:.85}
 #board{position:absolute;right:calc(12px + env(safe-area-inset-right));top:120px;width:250px;background:rgba(12,40,20,.92);border-radius:10px;padding:9px 11px;font-size:13px;text-shadow:none}
-#board b{display:block;margin-bottom:5px}
-#board div{display:flex;gap:7px;align-items:baseline;padding:2px 0;border-top:1px solid rgba(255,255,255,.14)}
-#board i{flex:none;font-style:normal;font-weight:800;min-width:30px;color:#c8ff4a}
-#board span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#board em{flex:none;font-style:normal;font-weight:700}
-#board small{display:block;font-size:10px;opacity:.6;margin-top:4px}
+#boardbody b{display:block;margin-bottom:5px}
+#board{pointer-events:auto}
+#boardclose{position:absolute;right:0;top:0;width:38px;height:36px;background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+#boardbody>b{padding-right:28px}
+#boardbody div{display:flex;gap:7px;align-items:baseline;padding:2px 0;border-top:1px solid rgba(255,255,255,.14)}
+#boardbody i{flex:none;font-style:normal;font-weight:800;min-width:30px;color:#c8ff4a}
+#boardbody span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#boardbody em{flex:none;font-style:normal;font-weight:700}
+#boardbody small{display:block;font-size:10px;opacity:.6;margin-top:4px}
 @media (pointer:coarse){#board{left:10px;right:auto;top:calc(118px + env(safe-area-inset-top));width:min(240px,calc(100vw - 150px));font-size:12px}}
 @media (pointer:coarse) and (orientation:landscape){#board{left:calc(122px + env(safe-area-inset-left));top:60px}}
 #street{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;font:800 22px system-ui;opacity:0;transition:opacity .4s;white-space:nowrap}
@@ -184,7 +187,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   </div>
   <canvas id="radar" aria-label="Radar, antippen für die Karte"></canvas>
   <div id="speedbox" hidden><span id="speed">0</span><span class="unit">km/h</span><div id="carname"></div><div class="bar" id="health"><i></i></div><div class="bar" id="turbo" title="Ziger-Turbo"><i></i></div></div>
-  <div id="board" hidden></div>
+  <div id="board" hidden><button id="boardclose" aria-label="Fahrplan schliessen">✕</button><div id="boardbody"></div></div>
   <div id="street"></div>
   <div id="radio"></div>
   <div id="popups"></div>

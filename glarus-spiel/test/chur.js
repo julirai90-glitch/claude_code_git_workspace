@@ -242,6 +242,27 @@ const { open } = require('./lib');
     const list = T.departures(stop.name);
     return { ok: list.length === 4 && list.every(d => d.line && d.to && d.wait >= -20) && list[0].wait <= list[3].wait, stop: stop.name, first: list.slice(0, 2).map(d => d.time + ' ' + d.line + ' ' + d.to) };
   });
+  // the board opens on a click on the sign only
+  await page.evaluate(() => {
+    const g = window.__game; g.Transit.setClock(() => new Date(2026, 11, 1, 12, 10, 0)); g.Game.reset(); g.UI.resume();
+    const s = g.Transit.stops().find(s => /Bahnhofplatz/.test(s.name)); g.Game.teleport(s.x, s.y); g.Game.player.x = s.x + 3; g.Game.player.y = s.y + 2; g.advance(1);
+    window.__stop = s; window.__manual = false;
+  });
+  await page.waitForTimeout(1500);
+  const sign = await page.evaluate(() => { const g = window.__game, c = g.Render.cam, s = window.__stop; return { x: (s.x - c.x) * c.s + g.Render.vw / 2, y: (s.y - c.y) * c.s + g.Render.vh / 2 }; });
+  const shown = () => page.evaluate(() => !document.getElementById('board').hidden);
+  const before = await shown();
+  await page.mouse.click(sign.x, sign.y); await page.waitForTimeout(300);
+  const opened = await shown();
+  await page.click('#boardclose'); await page.waitForTimeout(300);
+  const closed = !(await shown());
+  await page.mouse.click(sign.x, sign.y); await page.waitForTimeout(200);
+  await page.mouse.click(sign.x, sign.y); await page.waitForTimeout(200);
+  const toggled = !(await shown());
+  const okBoard = !before && opened && closed && toggled;
+  if (!okBoard) failed++;
+  console.log(okBoard ? 'PASS' : 'FAIL', 'departure board only after clicking the stop sign', JSON.stringify({ before, opened, closed, toggled }));
+  await page.evaluate(() => { window.__manual = true; });
   // full screen needs a real click
   await page.evaluate(() => { const g = window.__game; g.Game.reset(); g.UI.resume(); window.__manual = false; });
   await page.click('#fsbtn'); await page.waitForTimeout(500);
