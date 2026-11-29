@@ -341,7 +341,7 @@ const UI = (() => {
     const play = fn => () => { resume(); fn(); };
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : 'Autos nehmen, Stadt erkunden, Stöckli suchen',
       fn: play(() => { Game.reset(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
-    const buttons = TOWN.story ? [
+    let buttons = TOWN.story ? [
       { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
         fn: () => { Game.reset(); brief(done ? 0 : s.story); } },
       free,
@@ -352,6 +352,8 @@ const UI = (() => {
       { ...free, primary: true },
       { label: 'Start beim Rossboden', sub: 'Direkt zum Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) },
     ];
+    if (TOWN.story && !TOWN.sideModes) buttons = [buttons[0], free,
+      { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }];
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(title) });
     const fs = fullscreenButton(title);
     // Embedded on a phone, swipes would fight with the article's scrolling: offer the own tab first.
@@ -360,7 +362,7 @@ const UI = (() => {
       buttons.unshift({ label: 'Im eigenen Tab spielen', sub: 'Empfohlen auf dem Handy', primary: true, fn: () => { window.open(location.href, '_blank', 'noopener'); title(); } });
     } else if (fs) buttons.push(fs);
     show(
-      `<div class="logo"><span>${TOWN.logo[0]}</span><span>${TOWN.logo[1]}</span></div>
+      `<div class="logo${TOWN.longLogo ? ' long' : ''}"><span>${TOWN.logo[0]}</span><span>${TOWN.logo[1]}</span></div>
        <p class="tag">${TOWN.tagline}</p>`, buttons, 'title');
     const foot = document.createElement('p');
     foot.className = 'foot';
@@ -410,7 +412,7 @@ const UI = (() => {
       ${story}
       <p><b>${TOWN.turbo}:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Fahrzeug holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Fahrzeuge darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
-      <p class="small">${TOWN.story ? 'Figuren, Aufträge und Radiosender sind erfunden.' : 'Spielhandlung und Radiosender sind erfunden; die Panzerstandorte auch.'} Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. ${TOWN.heightNote} Gebäudehöhen sind meist geschätzt.${TOWN.story ? ' Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.' : ''}</p>`,
+      <p class="small">${TOWN.tanks ? 'Figuren, Aufträge und Radiosender sind erfunden; die Panzerstandorte auch.' : 'Figuren, Aufträge und Radiosender sind erfunden.'} Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. ${TOWN.heightNote} Gebäudehöhen sind meist geschätzt.${TOWN.ring ? ' Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.' : ''}</p>`,
       [{ label: 'Zurück', primary: true, fn: back }, { label: 'Spielstand löschen', sub: 'Geld, Sammelstücke und Bestzeiten', fn: () => confirmReset(back) }], 'wide');
   }
 
@@ -451,13 +453,44 @@ const UI = (() => {
 
   function finale(m, reward) {
     mode = 'dialog'; Input.release();
-    show(`<p class="kicker">Alle Aufträge geschafft</p><h2>Die Landsgemeinde ist eröffnet</h2><p class="quote">${m.done}</p>
+    show(`<p class="kicker">Alle Aufträge geschafft</p><h2>${TOWN.finale.title}</h2><p class="quote">${m.done}</p>
       <p>+ CHF ${reward} · Kontostand CHF ${Game.save.money}<br>${TOWN.collect.name}: ${Game.save.collected.length}/20</p>
-      <p class="small">Danach gibt es traditionell Kalberwurst, Kartoffelstock und Dörrzwetschgen.</p>`,
+      <p class="small">${TOWN.finale.extra}</p>`,
       [{ label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
     confetti = 260;
   }
   let confetti = 0;
+
+  // Easter egg: a front page about what you have really been doing
+  function headlines(d) {
+    const n = k => d[k] || 0, list = [];
+    const plural = (v, one, many) => v === 1 ? one : `${v} ${many}`;
+    if (n('tank')) list.push(['Panzer rollt durch Chur', 'Wer am Steuer sass, ist offen. Die Redaktion bleibt dran.']);
+    if (n('demolished')) list.push([plural(n('demolished'), 'Kleinbau niedergewalzt', 'Kleinbauten niedergewalzt'), 'Verletzt wurde niemand. Die Schuppen äusserten sich nicht.']);
+    if (n('crushed')) list.push([plural(n('crushed'), 'Fahrzeug platt wie ein Fladen', 'Fahrzeuge platt wie Fladen'), 'Augenzeugen sprechen von einem «sehr gründlichen» Parkmanöver.']);
+    if (n('knocked')) list.push([`Rempler in der Stadt: ${plural(n('knocked'), 'Einmal', 'Mal')} unsanft zu Boden`, 'Alle Betroffenen standen wieder auf und schimpften.']);
+    if (n('carjack')) list.push([plural(n('carjack'), 'Fahrzeug kurzerhand ausgeliehen', 'Fahrzeuge kurzerhand ausgeliehen'), 'Eine Rückgabe ist laut den Besitzern nicht in Sicht.']);
+    if (n('splash')) list.push(['Lenkperson sucht Abkühlung', `${plural(n('splash'), 'Einmal', 'Mal')} im Wasser. Der Rhein blieb gelassen.`]);
+    if (n('busted')) list.push(['Polizei schnappt Verkehrssünder', 'Die Busse wurde gleich vor Ort bezahlt.']);
+    if (n('thrown')) list.push(['Zweirad wirft Fahrperson ab', 'Ausser dem Stolz ist nichts verletzt.']);
+    if (!list.length) list.push(['Nichts passiert in Chur', 'Die Redaktion ist ratlos und füllt die Front mit dem Wetter.'], ['Volontariat hält sich an alle Regeln', 'Kolleginnen und Kollegen sind besorgt.']);
+    return list;
+  }
+  function extrablatt(deeds) {
+    const back = mode;
+    mode = 'dialog';
+    const [lead, ...rest] = headlines(deeds);
+    show(`<div class="paper"><div class="mast">Extrablatt</div>
+      <div class="dateline">Chur, ${new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Gratis vor dem Medienhaus</div>
+      <h3>${lead[0]}</h3><p>${lead[1]}</p>
+      ${rest.slice(0, 3).map(([h, t]) => `<h4>${h}</h4><p>${t}</p>`).join('')}</div>`,
+      [{ label: 'Weiterfahren' }], 'egg');
+    void back;
+  }
+  function flash() {
+    const el = $('flash');
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  }
 
   // ----- HUD -----
   function objective(html) {
@@ -574,7 +607,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { extrablatt, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();

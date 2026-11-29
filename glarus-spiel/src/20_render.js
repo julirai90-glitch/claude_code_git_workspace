@@ -375,7 +375,10 @@ const Render = (() => {
     }
     return v;
   }
+  const house = TOWN.medienhaus ? World.insideBuilding(...TOWN.medienhaus) || World.bGrid.query(TOWN.medienhaus[0] - 25, TOWN.medienhaus[1] - 25, TOWN.medienhaus[0] + 25, TOWN.medienhaus[1] + 25, [])
+    .sort((a, b) => dist(a.x, a.y, ...TOWN.medienhaus) - dist(b.x, b.y, ...TOWN.medienhaus))[0] : null;
   function colours(b) {
+    if (b === house) return ['#9e2b27', '#f2efe6'];
     if (b.c === 1) return ['#4f6f66', '#d8d2c2'];
     if (b.c === 2) return [['#8f9498', '#77807f', '#9d9488'][b.s % 3], '#b9b7b0'];
     if (b.c === 3) return ['#8a8680', '#777'];
@@ -481,6 +484,17 @@ const Render = (() => {
   // The twin towers of the Stadtkirche (built 1863-66 by Ferdinand Stadler). Position from the two corner
   // bays of the footprint; shape and height are schematic.
   const TOWERS = TOWN.towers || [], TOWER_A = -.46, TOWER_H = 34, SPIRE_H = 46;
+  function drawHouseSign() {
+    if (!house || house.dead || Math.abs(cam.x - house.x) > 220 || Math.abs(cam.y - house.y) > 220) return;
+    const k = house.h * LEAN, x = house.x + (house.x - cam.x) * k, y = house.y + (house.y - cam.y) * k;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.font = '900 2.6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText('MEDIENHAUS').width + 2;
+    ctx.fillStyle = '#fff'; ctx.fillRect(-w / 2, -2, w, 4);
+    ctx.fillStyle = '#c8312b'; ctx.fillText('MEDIENHAUS', 0, .2);
+    ctx.restore();
+  }
   function drawTowers() {
     if (!TOWERS.length || Math.abs(cam.x - TOWERS[0][0]) > 220 || Math.abs(cam.y - TOWERS[0][1]) > 220) return;
     const lift = (x, y, h) => [x + (x - cam.x) * h * LEAN * .7, y + (y - cam.y) * h * LEAN * .7];
@@ -712,7 +726,7 @@ const Render = (() => {
     ctx.restore();
   }
 
-  return { invalidate, canvas, ctx, cam, resize, adapt, quality, baseScale, drawGround, drawTowers, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
+  return { invalidate, canvas, ctx, cam, resize, adapt, quality, baseScale, drawGround, drawTowers, drawHouseSign, house, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
     touchDevice, LEAN, tree,
     get vw() { return vw; }, get vh() { return vh; }, get dpr() { return dpr; }, get chunkCount() { return chunks.size; } };
 })();

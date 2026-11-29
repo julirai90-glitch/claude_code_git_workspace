@@ -5,7 +5,7 @@ const Places = Object.fromEntries(Object.entries(TOWN.places).map(([key, [x, y, 
 const LOOP = TOWN.loop;
 
 // tod: 0 = noon, .5 = dusk, 1 = night
-const STORY = !TOWN.story ? [] : [
+const STORY = TOWN.jobs ? TOWN.jobs : !TOWN.story ? [] : [
   { title: 'Guten Morgen, Glarus', who: 'Vreni', reward: 100, tod: 0,
     brief: '«Noch eine Woche bis zur Landsgemeinde, und alles bleibt an uns hängen. Du fährst. Mein Kleinwagen steht gleich da vorne – der rote.»',
     done: '«Du findest den Weg. Das ist mehr, als ich erwartet habe.»',

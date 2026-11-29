@@ -5,7 +5,7 @@ Im CMS: Block «Kasten» → «Individuelles HTML». Höhe im `style`-Attribut (
 **Chur**
 
 ```html
-<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/chur-spiel/" title="Churfahrt" style="width:100%;height:640px;border:0" allow="fullscreen; gamepad" allowfullscreen loading="lazy"></iframe>
+<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/chur-spiel/" title="Redaktionsschluss" style="width:100%;height:640px;border:0" allow="fullscreen; gamepad" allowfullscreen loading="lazy"></iframe>
 <p><a href="https://julirai90-glitch.github.io/claude_code_git_workspace/chur-spiel/" target="_blank" rel="noopener">Spiel in eigenem Tab öffnen</a></p>
 ```
 

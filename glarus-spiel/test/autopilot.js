@@ -4,6 +4,7 @@
   const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
   const st = { stuck: 0, back: 0, cruise: 16, impacts: 0, reversals: 0 };
   g.Input.car = v => {
+    if (window.__still) return { thr: 0, steer: 0, hand: true };
     // route[0] is the car itself: steer along the road points, not from the car straight across corners
     const full = g.Game.S.route;
     let route = full && full.length > 2 ? full.slice(1) : full;
@@ -102,6 +103,17 @@
         g.Game.player.x = v.x + Math.sin(v.a) * 2; g.Game.player.y = v.y - Math.cos(v.a) * 2; g.Game.enterExit();
       }
       if (g.UI.mode === 'dialog') break;
+      // photo: stand still on the spot; follow: stay a good distance behind the tank
+      const car = g.Game.player.vehicle;
+      if (job.step && job.step.k === 'photo' && car && Math.hypot(job.stepTarget.x - car.x, job.stepTarget.y - car.y) < 8) { car.vx = car.vy = 0; window.__still = true; } else window.__still = false;
+      if (job.step && job.step.k === 'follow' && car) {
+        const t = job.rivals[0], trail = window.__trail || (window.__trail = []);
+        trail.push([t.x, t.y, t.a]);
+        let back = trail[0];
+        for (let i = trail.length - 1; i >= 0; i--) if (Math.hypot(trail[i][0] - t.x, trail[i][1] - t.y) > 26) { back = trail[i]; break; }
+        if (Math.hypot(back[0] - t.x, back[1] - t.y) < 26) back = [t.x - Math.cos(t.a) * 28, t.y - Math.sin(t.a) * 28, t.a];
+        car.x = back[0]; car.y = back[1]; car.a = back[2]; car.vx = car.vy = 0; window.__still = true;
+      }
       // while wanted, head for the nearest workshop
       if (job.step && job.step.k === 'escape') {
         const f = g.Game.focus();

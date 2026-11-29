@@ -122,6 +122,7 @@ const Sound = (() => {
     skid(v) { if (ac) skidGain.gain.setTargetAtTime(v * .16, ac.currentTime, .04); },
     crash(k) { const v = clamp(k / 22, .06, .6); noise(.12 + v * .4, 500, .5, v, 'lowpass'); tone(90, .18, v * .6, 'sine', 0, sfx, 35); },
     door() { noise(.07, 700, 2, .25); },
+    shutter() { noise(.04, 3500, 1, .3, 'highpass'); if (ac) setTimeout(() => noise(.05, 2200, 1, .25, 'highpass'), 90); },
     blip() { tone(660, .08, .08); },
     beep(f) { tone(f, .22, .14); },
     pickup() { if (!ac) return; const t = ac.currentTime; tone(784, .09, .1, 'square', t); tone(1175, .16, .1, 'square', t + .08); },

@@ -76,6 +76,7 @@
   function drawLandmarks() {
     ctx.textAlign = 'center'; ctx.font = '700 13px system-ui'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
     for (const [name, x, y] of UI.LANDMARKS) {
+      if (name === 'Medienhaus' && Render.house) continue; // it carries its own roof sign
       const px = (x - cam.x) * cam.s + Render.vw / 2, py = (y - cam.y) * cam.s + Render.vh / 2;
       if (px < -80 || px > Render.vw + 80 || py < -20 || py > Render.vh + 20) continue;
       ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(name, px, py);
@@ -322,6 +323,7 @@
     Render.drawProps(x0, y0, x1, y1, time);
     Render.drawBuildings(x0, y0, x1, y1, Game.S.tod > .55 && UI.mode !== 'title');
     Render.drawTowers();
+    Render.drawHouseSign();
     for (const p of Ent.particles) {
       ctx.globalAlpha = clamp(p.life * 2.5, 0, 1);
       ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();

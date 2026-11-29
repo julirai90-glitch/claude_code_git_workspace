@@ -5,6 +5,10 @@ const TOWN = {
   tagline: 'Glarus, die Woche vor der Landsgemeinde. Du hast einen Führerausweis. Mehr braucht es nicht.',
   saveKey: 'zigerkurier-v1',
   story: true,
+  sideModes: true,
+  offerPlace: 'gemeindehaus',
+  medienhaus: null,
+  finale: { title: 'Die Landsgemeinde ist eröffnet', extra: 'Danach gibt es traditionell Kalberwurst, Kartoffelstock und Dörrzwetschgen.' },
   towns: ['Glarus', 'Netstal', 'Ennenda', 'Riedern'],
   places: {
     start: [1893, 3812, 'Rathausplatz'], rathaus: [1893, 3812, 'Rathausplatz'], gemeindehaus: [2036, 3839, 'Gemeindehausplatz'],

@@ -196,7 +196,7 @@ const AI = (() => {
       bend += Math.abs(angDiff(Math.atan2(b.y - a.y, b.x - a.x), Math.atan2(c.y - b.y, c.x - b.x)));
       l += dist(b.x, b.y, c.x, c.y);
     }
-    const want = Math.max(9, ai.pace * (1 - clamp(bend * .38, 0, .62)));
+    const want = Math.max(Math.min(9, ai.pace), ai.pace * (1 - clamp(bend * .38, 0, .62)));
     follow(v, pt(ai.i).x, pt(ai.i).y, want, dt);
     if (Ent.speedOf(v) < 2) ai.stuck += dt; else ai.stuck = 0;
     if (ai.stuck > 2.5) { const n = pt(ai.i); v.x = n.x; v.y = n.y; ai.stuck = 0; }

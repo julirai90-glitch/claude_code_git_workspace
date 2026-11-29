@@ -8,6 +8,7 @@ const TYPES = {
   bus: { id: 'bus', name: 'Ortsbus', len: 10.4, wid: 2.55, max: 24, acc: 6.5, grip: 9, turn: 1.6, mass: 4.5 },
   traktor: { id: 'traktor', name: 'Traktor', len: 4.1, wid: 2.25, max: 15, acc: 8, grip: 12, turn: 2.4, mass: 2.6, offroad: true },
   velo: { id: 'velo', name: 'Velo', len: 1.9, wid: .75, max: 9.5, acc: 5.5, grip: 11, turn: 3.4, mass: .3, bike: true, silent: true },
+  goldvelo: { id: 'velo', name: 'Goldenes Redaktionsvelo', len: 1.9, wid: .75, max: 19, acc: 11, grip: 11, turn: 3.4, mass: .3, bike: true, silent: true },
   motorrad: { id: 'motorrad', name: 'Motorrad', len: 2.3, wid: .9, max: 47, acc: 19, grip: 8.6, turn: 3.2, mass: .5, bike: true },
   panzer: { id: 'panzer', name: 'Panzer', len: 7.2, wid: 3.5, max: 13.5, acc: 5.5, grip: 14, turn: 1.25, mass: 30, offroad: true, tank: true },
   polizei: { id: 'polizei', name: 'Polizeiauto', len: 4.7, wid: 1.9, max: 43, acc: 17, grip: 9.5, turn: 2.8, mass: 1.5 },
@@ -149,6 +150,7 @@ const Ent = (() => {
       const c = Math.cos(v.a), s = Math.sin(v.a), h = v.type.len * .35 * Math.sign(forwardSpeed(v) || 1);
       if (World.isWater(v.x + c * h, v.y + s * h, v.type.tank) && !World.isWater(px, py, v.type.tank)) {
         splash(v.x + c * h, v.y + s * h);
+        if (api.onSplash) api.onSplash(v);
         v.x = px; v.y = py;
         impact = Math.max(impact, speedOf(v) * .6);
         v.vx *= -.35; v.vy *= -.35;
@@ -189,8 +191,9 @@ const Ent = (() => {
     if (a.type.tank !== b.type.tank) {
       const tank = a.type.tank ? a : b, other = tank === a ? b : a;
       if (overlaps(tank, other)) {
-        if (!other.crushed && speedOf(tank) > .8) {
+        if (other === api.keepSafe && !other.crushed) { /* bump, don't flatten */ } else if (!other.crushed && speedOf(tank) > .8) {
           other.crushed = other.dead = true; other.hp = 0; other.burn = 0; other.ai = null; other.siren = false; other.driver = false;
+          if (api.onCrush) api.onCrush(other);
           debris(other.x, other.y, ['#222', other.colour, '#999'], 16); sparks(other.x, other.y, 8);
           if (typeof Sound !== 'undefined') Sound.crash(18);
           return 0;
@@ -413,7 +416,7 @@ const Ent = (() => {
 
   function clear() { vehicles.length = 0; peds.length = 0; particles.length = 0; skids.length = 0; rebuild(); }
 
-  const api = { SMALL, ruins, demolish, onDemolish: null, vehicles, peds, particles, skids, makeVehicle, makePed, drive, collideStatic, collidePair, damage, speedOf, forwardSpeed,
+  const api = { SMALL, ruins, demolish, onDemolish: null, onCrush: null, onSplash: null, keepSafe: null, vehicles, peds, particles, skids, makeVehicle, makePed, drive, collideStatic, collidePair, damage, speedOf, forwardSpeed,
     updatePed, updateEffects, explode, skidMarks, sparks, splash, smoke, fire, particle, train, walkable, clear };
   return api;
 })();

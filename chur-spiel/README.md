@@ -1,6 +1,6 @@
-# Churfahrt
+# Redaktionsschluss
 
-Freie Fahrt aus der Vogelperspektive auf dem Stadtplan von Chur, vom Rossboden bis in die Altstadt.
+Fahrspiel aus der Vogelperspektive auf dem Stadtplan von Chur: zehn Aufträge als Volontär:in bis zum Redaktionsschluss, dazu Freie Fahrt.
 Eine Datei: **`index.html` im Browser öffnen**, oder online:
 <https://julirai90-glitch.github.io/claude_code_git_workspace/chur-spiel/>
 
@@ -26,3 +26,14 @@ python3 build/fetch_height.py chur                               # Gelände
 python3 build/bundle.py chur                                     # -> ../chur-spiel/index.html
 node test/chur.js                                                # Prüfungen
 ```
+
+## Medienhaus und Easter Eggs (nicht weitersagen)
+
+Das Medienhaus (Sommeraustrasse 32; Adresse laut [Impressum der «Südostschweiz»](https://www.suedostschweiz.ch/impressum/), Websuche vom 29.11.2026)
+trägt ein eigenes Dachschild und ist Start vieler Aufträge.
+
+- Im Fahrzeug davor dreimal hupen (H oder Knopf «Hupe»): ein «Extrablatt» über die eigenen Taten.
+- Alle 20 Nusstorten finden, dann vorbeigehen: das goldene Redaktionsvelo steht bereit.
+- Mit dem Panzer vorfahren: ein Zettel an der Tür.
+
+Figuren (Ladina, Gian, Reto, Flurina) und Ereignisse sind erfunden. Marke und Name «Somedia» bzw. Medienhaus: Einverständnis des Hauses einholen.

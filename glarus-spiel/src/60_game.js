@@ -1,7 +1,7 @@
 // ---------- game state and rules ----------
 const Game = (() => {
   const SAVE_KEY = TOWN.saveKey;
-  const defaults = () => ({ money: 0, story: 0, collected: [], best: {}, sound: true, radio: 1, ghost: null });
+  const defaults = () => ({ money: 0, story: 0, collected: [], best: {}, sound: true, radio: 1, ghost: null, deeds: {} });
   let save = defaults();
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* private mode / file:// */ }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* ignore */ } };
@@ -39,6 +39,9 @@ const Game = (() => {
       : { x: player.x, y: player.y, vx: 0, vy: 0, speed: 0, vehicle: null };
   };
 
+  // what you have been up to (feeds the Extrablatt)
+  function deed(name) { save.deeds = save.deeds || {}; save.deeds[name] = (save.deeds[name] || 0) + 1; persist(); }
+
   function money(amount, why) {
     save.money = Math.max(0, save.money + Math.round(amount));
     if (why) UI.popup((amount >= 0 ? '+' : '−') + ' CHF ' + Math.abs(Math.round(amount)) + '  ' + why, amount >= 0 ? '#8fe37a' : '#ff8a7a');
@@ -48,7 +51,7 @@ const Game = (() => {
   // ----- reset / start -----
   function reset(at = Places.start) {
     Ent.clear(); AI.reset();
-    S.heat = 0; S.evade = 0; S.bust = 0; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
+    S.heat = 0; S.evade = 0; S.bust = 0; S.atHouse = false; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
     player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
     UI.objective(''); UI.timer(null); UI.say(null); UI.clearHud();
@@ -105,7 +108,8 @@ const Game = (() => {
     if (player.down > 0) return;
     const c = nearestCar();
     if (!c) return;
-    if (c.type.tank) { crime(140, 'Panzer entwendet'); UI.popup('Grossfahndung!', '#ff8a7a'); }
+    if (c.type.tank) { crime(140, 'Panzer entwendet'); UI.popup('Grossfahndung!', '#ff8a7a'); deed('tank'); }
+    else if (c.ai) deed('carjack');
     if (c.type.bike) c.rider = player.shirt;
     if (c.ai) {
       const out = Ent.makePed(c.x + Math.sin(c.a) * 2, c.y - Math.cos(c.a) * 2);
@@ -192,6 +196,7 @@ const Game = (() => {
   }
 
   function busted() {
+    deed('busted');
     const fine = 100 * stars();
     const had = !!S.job;
     const retry = S.job && S.job.type === 'story' ? S.job.index : null;
@@ -230,13 +235,14 @@ const Game = (() => {
     S.job = job; S.waypoint = null; S.todTarget = m.tod;
     // Missions that start far away begin with a ride to the giver's spot.
     const first = m.steps[0];
+    if (m.from && dist(focus().x, focus().y, Places[m.from].x, Places[m.from].y) > 80) teleport(Places[m.from].x, Places[m.from].y);
     const where = first.k === 'enter' ? target(first.spawn.near) : first.k === 'race' ? target(first.cps[0]) : null;
     // on foot, nobody should have to jog across town before a job can start
     if (where && first.k === 'enter' && dist(where.x, where.y, focus().x, focus().y) > (player.vehicle ? 350 : 60)) teleport(where.x, where.y);
     else if (first.k === 'race') teleport(where.x, where.y);
-    else if (first.k === 'multi' && dist(focus().x, focus().y, Places.rathaus.x, Places.rathaus.y) > 900) teleport(Places.rathaus.x, Places.rathaus.y);
+    else if (!m.from && first.k === 'multi' && dist(focus().x, focus().y, Places.rathaus.x, Places.rathaus.y) > 900) teleport(Places.rathaus.x, Places.rathaus.y);
     // jobs that begin with driving: never leave someone standing on foot without wheels
-    if ((first.k === 'go' || first.k === 'multi') && !player.vehicle && !Ent.vehicles.some(v => !v.ai && !v.dead && dist(v.x, v.y, player.x, player.y) < 9)) {
+    if ((first.k === 'go' || first.k === 'multi' || first.k === 'follow') && !player.vehicle && !Ent.vehicles.some(v => !v.ai && !v.dead && dist(v.x, v.y, player.x, player.y) < 9)) {
       const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
       car.keep = true;
     }
@@ -268,7 +274,7 @@ const Game = (() => {
     job.i++;
     if (job.i >= job.steps.length) return endJob(true);
     const st = job.steps[job.i];
-    job.step = st; job.clock = null; job.stepTarget = null; job.list = null;
+    job.step = st; job.clock = null; job.stepTarget = null; job.list = null; job.hold = 0;
     if (st.k === 'enter') {
       job.car = spawnNear(st.spawn.near, st.spawn.type, st.spawn.colour, 'mission');
       if (dist(job.car.x, job.car.y, player.x, player.y) < 3 && !player.vehicle) { player.x += 3.5; }
@@ -294,6 +300,8 @@ const Game = (() => {
         job.clock = timeFor(order, st.time * 1.08);
       }
     } else if (st.k === 'race') setupRace(job, st);
+    else if (st.k === 'photo') job.stepTarget = target(st.to);
+    else if (st.k === 'follow') setupFollow(job, st);
     else if (st.k === 'escape') { S.heat = st.stars * 25 + 10; startChase(4); Sound.alarm(); }
     S.routeTimer = 0;
     UI.objective(st.text);
@@ -333,6 +341,34 @@ const Game = (() => {
     job.cps = st.cps.slice(1).map(target);
     job.cp = 0; job.count = 3.2; job.raceT = 0; job.ghostRec = []; job.place = 0;
     Render.cam.x = mine.x; Render.cam.y = mine.y;
+  }
+
+  // a runaway tank drives across town; watch it from a sensible distance
+  function setupFollow(job, st) {
+    const a = target(st.from), b = target(st.to);
+    const path = World.route(World.nearestNode(a.x, a.y), World.nearestNode(b.x, b.y));
+    const n0 = World.nodes[path[Math.min(4, path.length - 1)]], n1 = World.nodes[path[Math.min(6, path.length - 1)]];
+    const v = Ent.makeVehicle('panzer', n0.x, n0.y, Math.atan2(n1.y - n0.y, n1.x - n0.x));
+    for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
+      const o = Ent.vehicles[i];
+      if (o !== v && o !== player.vehicle && dist(o.x, o.y, n0.x, n0.y) < 10) { if (o.slot) o.slot.used = true; Ent.vehicles.splice(i, 1); }
+    }
+    AI.attachRival(v, path.slice(5), 6.5);
+    job.rivals = [v]; job.hold = 0; job.lost = 0; job.wait = 4;
+  }
+  function updateFollow(dt, job, st) {
+    const tank = job.rivals[0], f = focus(), d = dist(f.x, f.y, tank.x, tank.y);
+    AI.updateRival(tank, dt, (job.wait -= dt) <= 0);
+    job.stepTarget = { x: tank.x, y: tank.y, name: 'Panzer' };
+    const close = d < 13, good = !close && d < 55;
+    job.hold = clamp(job.hold + (good ? dt : close ? -dt * 2 : 0), 0, st.need);
+    job.lost = d > 110 ? job.lost + dt : 0;
+    if (job.wait <= 0 && Math.floor(job.hold / 6) > (job.shots || 0)) { job.shots = Math.floor(job.hold / 6); Sound.shutter(); UI.flash(); }
+    UI.objective(`${st.text} – Bilder ${Math.round(job.hold / st.need * 100)}%` + (close ? ' · <b>Zu nah!</b>' : good ? ' · guter Abstand' : ' · zu weit'));
+    UI.timer(null);
+    if (job.hold >= st.need) { Sound.pickup(); nextStep(); }
+    else if (job.lost > 12) endJob(false, 'Du hast den Panzer aus den Augen verloren.');
+    else if (tank.ai.done) endJob(false, 'Der Panzer ist angekommen, bevor genug Bilder im Kasten waren.');
   }
 
   function endJob(success, reason, silent) {
@@ -467,6 +503,7 @@ const Game = (() => {
     }
     const st = job.step;
     if (st.k === 'race') return updateRace(dt, job);
+    if (st.k === 'follow') return updateFollow(dt, job, st);
     if (job.clock !== null && job.clock !== undefined) {
       job.clock -= dt;
       UI.timer(job.clock, true);
@@ -495,11 +532,18 @@ const Game = (() => {
       for (const t of job.list) {
         if (t.done || dist(f.x, f.y, t.x, t.y) > 9 || f.speed > 7 || !player.vehicle) continue;
         t.done = true; S.routeTimer = 0; burst(t.x, t.y);
-        Sound.pickup(); UI.popup('Geliefert: ' + t.name, '#8fe37a');
+        // a quote or finding for this stop, in the order the stops are listed
+        if (st.notes) UI.say(t.name, st.notes[job.list.indexOf(t)]);
+        Sound.pickup(); UI.popup((st.notes ? 'Befragt: ' : 'Geliefert: ') + t.name, '#8fe37a');
       }
       const left = job.list.filter(t => !t.done);
       if (!left.length) nextStep();
       else UI.objective(`${st.text} – noch ${left.length}: ${left.map(t => t.name).join(' · ')}`);
+    } else if (st.k === 'photo') {
+      const t = job.stepTarget, inside = dist(f.x, f.y, t.x, t.y) < 9, still = f.speed < 1;
+      job.hold = inside && still ? job.hold + dt : 0;
+      UI.objective(inside ? `${st.text} ${'●'.repeat(Math.min(5, Math.ceil(job.hold * 2)))}` : st.text);
+      if (job.hold >= 2.5) { Sound.shutter(); UI.flash(); nextStep(); }
     } else if (st.k === 'escape') {
       if (stars() === 0) nextStep();
     }
@@ -550,7 +594,7 @@ const Game = (() => {
   }
 
   // Where the next story job waits while roaming freely.
-  const storyMarker = () => !S.job && save.story < STORY.length ? Places.gemeindehaus : null;
+  const storyMarker = () => !S.job && save.story < STORY.length ? Places[TOWN.offerPlace] : null;
 
   // ----- targets for radar, arrows and GPS -----
   function targets() {
@@ -620,6 +664,7 @@ const Game = (() => {
       player.x = v.x + Math.sin(v.a) * 1.4; player.y = v.y - Math.cos(v.a) * 1.4;
       if (World.insideBuilding(player.x, player.y)) { player.x = v.x; player.y = v.y; }
       UI.popup('Abgeworfen! Nichts passiert.', '#ffd35a');
+      deed('thrown');
     }
     if (other && other.ai) {
       if (other.type.id === 'polizei' && impact > 7) crime(stars() ? 14 : 27, 'Polizei gerammt');
@@ -704,13 +749,38 @@ const Game = (() => {
     if (!World.insideBuilding(nx, ny)) { player.x = nx; player.y = ny; }
   }
 
-  Ent.onDemolish = () => { UI.popupOnce('Durchgebrochen! (Niemand verletzt.)', '#ffd35a'); };
+  Ent.onDemolish = () => { deed('demolished'); UI.popupOnce('Durchgebrochen! (Niemand verletzt.)', '#ffd35a'); };
+  Ent.onCrush = () => deed('crushed');
+  Ent.onSplash = v => { if (v === player.vehicle) deed('splash'); };
+
+  // ----- the Medienhaus: three honks, a golden bike and a note for tank crews -----
+  let honks = [], wasHonking = false;
+  function medienhaus(input) {
+    if (!TOWN.medienhaus) return;
+    const f = focus(), near = dist(f.x, f.y, ...TOWN.medienhaus) < 55, v = player.vehicle;
+    const honking = !!(v && input.horn);
+    if (honking && !wasHonking && near) {
+      honks = honks.filter(t => S.t - t < 4).concat(S.t);
+      if (honks.length >= 3) { honks = []; Input.release(); Sound.success(); UI.extrablatt(save.deeds || {}); }
+    }
+    wasHonking = honking;
+    if (!near) { S.atHouse = false; return; }
+    if (S.atHouse) return;
+    S.atHouse = true;
+    if (v && v.type.tank) UI.popup('Zettel an der Tür: «Leserbriefe bitte schriftlich.»', '#fff2c0');
+    else if (save.collected.length >= collectibles.length && !Ent.vehicles.some(o => o.type === TYPES.goldvelo)) {
+      const bike = spawnNear('medienhaus', 'goldvelo', '#e9b923', '');
+      bike.keep = true;
+      UI.popup('Das goldene Redaktionsvelo steht bereit!', '#ffd23a');
+    }
+  }
 
   // ----- simulation step -----
   const nearVehicles = [];
   function update(dt, input) {
     S.t += dt;
     const v = player.vehicle;
+    Ent.keepSafe = v && !v.type.tank ? v : null;
     // time of day
     if (S.todTarget !== null && S.todTarget !== undefined) S.tod += clamp(S.todTarget - S.tod, -dt * .25, dt * .25);
     else { S.freeClock += dt; const c = (S.freeClock % 600) / 600; const want = c < .55 ? 0 : c < .68 ? (c - .55) / .13 : c < .9 ? 1 : 1 - (c - .9) / .1; S.tod += clamp(want - S.tod, -dt * .1, dt * .1); }
@@ -859,7 +929,7 @@ const Game = (() => {
         if (d >= v.r + .35 || d < .01) continue;
         p.x += (p.x - ox) / d * (v.r + .35 - d); p.y += (p.y - oy) / d * (v.r + .35 - d);
         if (Ent.speedOf(v) > 4.5 && !p.fixed) {
-          p.down = 2.2; p.a = v.a;
+          p.down = 2.2; p.a = v.a; deed('knocked');
           UI.popup(pick(['«Autsch!»', '«Spinnst du?!»', '«Mein Znüni!»', '«Hesch Tomate uf de Auge?»']), '#fff');
           Sound.crash(3);
           crime(27, 'Fussgänger umgefahren');
@@ -868,6 +938,7 @@ const Game = (() => {
       }
     }
 
+    medienhaus(input);
     updateJob(dt, input);
     updatePolice(dt);
     interact();

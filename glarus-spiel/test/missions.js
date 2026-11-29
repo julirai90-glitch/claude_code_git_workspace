@@ -20,14 +20,14 @@ const { open } = require('./lib');
     tries++;
     r = await page.evaluate(i => {
       const g = window.__game;
-      g.Game.reset(); g.UI.resume(); g.Game.startStory(i);
+      g.Game.reset(); g.UI.resume(); window.__trail = []; window.__still = false; g.Game.startStory(i);
       // race: slow the rivals so the run checks gates and the win condition, not the difficulty
       for (const v of (g.Game.S.job.rivals || [])) v.ai.pace = 7;
       window.__ap.cruise = 16;
       return window.__play(900);
     }, i);
-    } while (i === 7 && !/Geschafft/.test(r.title) && tries < 3);
-    const ok = !r.open && /Geschafft|Landsgemeinde/.test(r.title);
+    } while (!process.env.TOWN && i === 7 && !/Geschafft/.test(r.title) && tries < 3);
+    const ok = !r.open && /Geschafft|Landsgemeinde|Druck/.test(r.title);
     if (!ok) failed++;
     console.log(ok ? 'PASS' : 'FAIL', 'mission', i + 1, tries > 1 ? `(try ${tries})` : '', `${r.seconds}s game, ${((Date.now() - started) / 1000).toFixed(0)}s wall`, r.title, ok ? '' : JSON.stringify(r));
   }

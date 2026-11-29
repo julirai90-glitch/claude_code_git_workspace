@@ -23,9 +23,23 @@ const { open } = require('./lib');
     };
     window.__hold = (thr, seconds, each) => { const old = g.Input.car; g.Input.car = () => ({ thr, steer: 0, hand: false }); for (let t = 0; t < seconds * 10; t++) { g.advance(.1); if (each) each(); } g.Input.car = old; };
   });
-  await check('menu offers free ride only', () => {
+  await check('menu offers the story and free ride, no side modes', () => {
     const t = [...document.querySelectorAll('#modalbox button')].map(b => b.childNodes[0].textContent);
-    return { ok: t.includes('Freie Fahrt') && !t.some(x => /Kurier|Stadtrunde|Strassen|geht/.test(x)), buttons: t };
+    return { ok: t.includes('Freie Fahrt') && t.some(x => /geht/.test(x)) && !t.some(x => /Kurier|Stadtrunde|Strassen/.test(x)), buttons: t };
+  });
+  await check('three honks at the Medienhaus print an Extrablatt about your deeds', () => {
+    const g = window.__game; g.Game.reset(); g.UI.resume();
+    g.Game.save.deeds = { demolished: 3, knocked: 1 };
+    const [x, y] = [1809, 2440];
+    const n = g.World.nodes[g.World.nearestNode(x, y)];
+    const v = g.Ent.makeVehicle('limo', n.x, n.y, 0, '#888'); v.keep = true; v.driver = true; g.Game.player.vehicle = v;
+    const honk = on => { if (on) g.Input.keys.add('KeyH'); else g.Input.keys.delete('KeyH'); g.advance(.25); };
+    const far = Math.hypot(n.x - x, n.y - y);
+    honk(true); honk(false); honk(true); honk(false);
+    const early = g.UI.mode;
+    honk(true); g.Input.keys.delete('KeyH');
+    const h = document.querySelector('.paper h3');
+    return { ok: early === 'play' && g.UI.mode === 'dialog' && !!h && /Kleinbauten/.test(h.textContent) && !/erfunden/i.test(document.querySelector('.paper').textContent), metresToRoad: Math.round(far), headline: h && h.textContent };
   });
   await check('tanks wait on the military grounds', () => {
     const g = window.__game, W = g.World, t = g.AI.slots.filter(s => s.type === 'panzer');
@@ -171,6 +185,17 @@ const { open } = require('./lib');
     return { ok: Object.values(out).every(p => p < 20), stoppedPct: out };
   });
   await check('progress is stored apart from Glarus', () => { const g = window.__game; g.Game.save.money = 5; g.Game.persist(); return { ok: !!localStorage.getItem('churfahrt-v1') && !localStorage.getItem('zigerkurier-v1') }; });
+  await check('all Nusstorten unlock the golden bike; a tank finds a note at the door', () => {
+    const g = window.__game; g.Game.reset(); g.UI.resume();
+    g.Game.save.collected = g.Game.collectibles.map(c => c.id);
+    g.Game.player.x = 1809; g.Game.player.y = 2440; g.advance(.3);
+    const gold = g.Ent.vehicles.some(v => v.type.name === 'Goldenes Redaktionsvelo');
+    g.Game.reset(); g.UI.resume();
+    const t = g.Ent.makeVehicle('panzer', 1809, 2440, 0); t.keep = true; t.driver = true; g.Game.player.vehicle = t; g.advance(.1);
+    const note = [...document.querySelectorAll('#popups div')].some(d => /Leserbriefe/.test(d.textContent));
+    g.Game.save.collected = [];
+    return { ok: gold && note, gold, note };
+  });
   // full screen needs a real click
   await page.evaluate(() => { const g = window.__game; g.Game.reset(); g.UI.resume(); window.__manual = false; });
   await page.click('#fsbtn'); await page.waitForTimeout(500);
