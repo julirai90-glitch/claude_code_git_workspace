@@ -18,8 +18,7 @@ scp julian@<serveradresse>:claude_code_git_workspace/glarus-spiel/index.html .
 
 Nach «Los geht's»: Pfeile oder WASD fahren, E ein/aus, Leertaste Drift, Shift Turbo, M Karte.
 
-**Aufs Handy** braucht es eine Webadresse; eine Datei aus Drive oder dem Mailanhang führt auf dem Handy meist kein Spiel aus.
-Dafür müsste gepusht werden (Ihr Entscheid, siehe unten).
+**Online und auf dem Handy:** <https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-spiel/>
 
 **Einsatzideen (Vorschlag, nicht entschieden):**
 - Online-Beitrag zur Landsgemeinde 2027 bei der «Südostschweiz», eingebettet als iframe (das CMS entfernt Skripte).
@@ -93,18 +92,7 @@ habe ich vor ihrem Termin gelöscht.
 
 ## Veröffentlichungsstatus
 
-**Nicht gepusht, nichts veröffentlicht, nichts versendet.** Der Versuch, Ihnen Spiel und Bilder direkt in dieser
-Sitzung zu schicken, ist gescheitert («this session is not on a project thread»). Alle Commits liegen lokal auf `gh-pages` im Klon `~/claude_code_git_workspace`
-(`git log --oneline origin/gh-pages..HEAD`).
+**Am 29.11.2026 auf Julians Wunsch nach `gh-pages` gepusht** (Ordner `glarus-spiel/`, öffentliches Repo).
+Spiel: <https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-spiel/>
 
-Achtung: Der Klon liegt auch hinter dem Remote zurück (dort sind neue `verkehr`-Archivcommits), und Sie haben
-uncommittete Änderungen in `.gitignore` und `EMBEDS.md`. Falls Sie veröffentlichen wollen:
-
-```sh
-cd ~/claude_code_git_workspace
-git fetch origin && git log --oneline HEAD..origin/gh-pages   # was ist neu?
-git pull --rebase --autostash && git push origin gh-pages
-```
-
-**Annahme:** GitHub Pages liefert den Branch `gh-pages` aus; dann läge das Spiel unter
-`https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-spiel/`. Das Repo ist öffentlich.
+Die uncommitteten Änderungen in `.gitignore` und `EMBEDS.md` blieben lokal und unverändert.
