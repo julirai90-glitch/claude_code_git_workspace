@@ -57,7 +57,8 @@ const AI = (() => {
     const sharp = Math.abs(diff);
     const goal = want * clamp(1 - sharp * .62, .28, 1);
     let sp = Ent.forwardSpeed(v);
-    sp += clamp(goal - sp, -22 * dt, v.type.acc * .65 * dt);
+    const pursuit = v.ai && v.ai.kind === 'police';
+    sp += clamp(goal - sp, -22 * dt, v.type.acc * (pursuit && !v.ai.soft ? 1.15 : .65) * dt);
     const rate = v.type.turn * 1.25 * clamp(Math.abs(sp) / 5, .25, 1);
     v.a += clamp(diff, -rate * dt, rate * dt);
     const blend = Math.min(1, 9 * dt);
@@ -129,7 +130,7 @@ const AI = (() => {
     v.ai = { kind: 'police', path: null, i: 0, repath: 0, stuck: 0, back: 0, knock: 0, careful: 0 };
     v.driver = true; v.siren = true;
   }
-  function updatePolice(v, dt, target, stars) {
+  function updatePolice(v, dt, target, stars, soft) {
     const ai = v.ai;
     if (stars === 0) { // off duty: drive away like normal traffic
       v.siren = false;
@@ -137,7 +138,10 @@ const AI = (() => {
       attachTraffic(v, n, nextNode(n, n));
       return;
     }
-    const top = 21 + stars * 3;
+    // they keep pace with a fleeing car (sports cars and the turbo can still pull away on a straight)
+    const fleeing = target.vehicle ? target.speed : 0;
+    // in the story's escape job they stay as mild as they used to be, so it remains winnable
+    const top = soft ? 21 + stars * 3 : Math.max(22 + stars * 3, Math.min(fleeing + 3 + stars, 38 + stars * 2));
     if (ai.back > 0) {
       ai.back -= dt;
       Ent.drive(v, { thr: -1, steer: ai.turn, hand: false }, dt);
@@ -149,13 +153,15 @@ const AI = (() => {
     // straight at the target only if both flanks of the car have a clear line too
     const ox = -(target.y - v.y) / (d || 1) * 1.1, oy = (target.x - v.x) / (d || 1) * 1.1;
     if (d < 55 && !(ai.careful > 0) && World.lineOfSight(v.x + ox, v.y + oy, target.x, target.y) && World.lineOfSight(v.x - ox, v.y - oy, target.x, target.y)) {
-      const lead = clamp(d / 40, 0, .8);
+      const lead = soft ? clamp(d / 40, 0, .8) : clamp(d / 30, .15, 1.1); // aim where the car will be, which makes them ram it
       tx = target.x + (target.vx || 0) * lead; ty = target.y + (target.vy || 0) * lead;
       ai.path = null;
     } else {
       ai.repath -= dt;
       if (!ai.path || ai.repath <= 0) {
-        ai.path = World.routeFrom(v.x, v.y, World.nearestNode(target.x, target.y));
+        // head for where the car is going, not where it was (from two stars on)
+        const ahead = !soft && stars >= 2 && target.vehicle ? clamp(d / 25, 0, 2.5) : 0;
+        ai.path = World.routeFrom(v.x, v.y, World.nearestNode(target.x + (target.vx || 0) * ahead, target.y + (target.vy || 0) * ahead));
         ai.i = 0; ai.repath = 1.3 + R() * .5;
       }
       if (ai.path) {
@@ -351,7 +357,8 @@ const AI = (() => {
     }
     const walkers = Ent.peds.filter(p => !p.fixed).length;
     // in and near a crowded quarter there are more people, placed mostly inside it and closer by
-    const crowd = TOWN.crowds.find(c => dist(c.x, c.y, focus.x, focus.y) < c.r + 60);
+    // the busiest zone within reach decides
+    const crowd = TOWN.crowds.filter(c => dist(c.x, c.y, focus.x, focus.y) < c.r + 60).sort((a, b) => b.factor - a.factor)[0];
     const people = Math.round(settings.peds * (crowd ? crowd.factor : 1) * (Render.quality.low ? .6 : 1));
     const inCrowd = crowd ? around.filter(n => dist(n.x, n.y, crowd.x, crowd.y) < crowd.r) : [];
     budget = initial ? 260 : crowd ? 8 : 3;
@@ -365,6 +372,7 @@ const AI = (() => {
         const e = pick(opts);
         const p = Ent.makePed(n.x, n.y);
         p.from = n.i; p.to = e.to;
+        if (crowd && dist(n.x, n.y, crowd.x, crowd.y) < crowd.r) p.zone = crowd;
         const to = nodes[e.to], t = R(), off = e.r.k <= 4 ? p.side * (e.r.w / 2 + .8) : 0, l = e.len || 1;
         p.x = lerp(n.x, to.x, t) - (to.y - n.y) / l * off; p.y = lerp(n.y, to.y, t) + (to.x - n.x) / l * off;
         if (World.insideBuilding(p.x, p.y)) Ent.peds.pop();

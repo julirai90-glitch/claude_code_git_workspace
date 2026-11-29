@@ -229,8 +229,8 @@ const Game = (() => {
       const ring = World.nodeGrid.query(f.x - 180, f.y - 180, f.x + 180, f.y + 180, [])
         .filter(nd => World.isTrafficNode(nd) && !AI.onScreen(nd.x, nd.y, 3) && dist(nd.x, nd.y, f.x, f.y) > 45);
       let around = ring.filter(nd => dist(nd.x, nd.y, f.x, f.y) < 110);
-      // only serious chases get cut off from the front
-      if (f.speed > 6 && n >= 3) { const ahead = around.filter(nd => (nd.x - f.x) * f.vx + (nd.y - f.y) * f.vy > 0); if (ahead.length) around = ahead; }
+      // from two stars on, new cars come from the front
+      if (f.speed > 6 && n >= (S.job && S.job.step && S.job.step.k === 'escape' ? 3 : 2)) { const ahead = around.filter(nd => (nd.x - f.x) * f.vx + (nd.y - f.y) * f.vy > 0); if (ahead.length) around = ahead; }
       if (!around.length) around = ring.filter(nd => dist(nd.x, nd.y, f.x, f.y) < 180);
       if (around.length) {
         // of a few candidates take the one with the shortest drive
@@ -245,7 +245,7 @@ const Game = (() => {
     for (const v of cops) {
       const d = dist(v.x, v.y, f.x, f.y);
       if (d < 30 || (d < 85 && World.lineOfSight(v.x, v.y, f.x, f.y))) seen = true;
-      if (!player.ride && !(player.vehicle && player.vehicle.type.tank) && f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
+      if (!player.ride && !(player.vehicle && player.vehicle.type.tank) && f.speed < (player.vehicle && !(S.job && S.job.step && S.job.step.k === 'escape') ? 4.5 : 2.5) && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
     }
     S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
     if (S.bust > 2.6) return busted();
@@ -1032,7 +1032,7 @@ const Game = (() => {
       const px = o.x, py = o.y;
       if (kind === 'traffic') AI.updateTraffic(o, dt, obstacles);
       else if (kind === 'linie') Transit.drive(o, dt, obstacles);
-      else if (kind === 'police') AI.updatePolice(o, dt, f, stars());
+      else if (kind === 'police') { o.ai.soft = !!(S.job && S.job.step && S.job.step.k === 'escape'); AI.updatePolice(o, dt, f, stars(), o.ai.soft); }
       else if (!kind) {
         if (Math.abs(o.vx) + Math.abs(o.vy) < .05 && Math.abs(o.w) < .05) continue;
         o.surf = 'road';

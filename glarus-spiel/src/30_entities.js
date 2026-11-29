@@ -335,6 +335,11 @@ const Ent = (() => {
       const n = World.nodes[p.to];
       let opts = n.e.filter(e => walkable(e) && e.to !== p.from);
       if (!opts.length) opts = n.e;
+      // people in a busy quarter mostly stroll on inside it
+      if (p.zone && R() < .85) {
+        const stay = opts.filter(e => dist(World.nodes[e.to].x, World.nodes[e.to].y, p.zone.x, p.zone.y) < p.zone.r);
+        if (stay.length) opts = stay; else if (R() < .7) opts = n.e.filter(e => e.to === p.from).concat(opts).slice(0, 1);
+      }
       p.from = p.to; p.to = pick(opts).to;
       return;
     }
