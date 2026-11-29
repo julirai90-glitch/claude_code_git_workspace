@@ -23,7 +23,7 @@ const STORY = !TOWN.story ? [] : [
     steps: [{ k: 'multi', to: ['bahnhof', 'volksgarten', 'spital'], time: 1.0, text: 'Liefere die Zigerbrötli aus',
       say: 'Drei Säcke, und wehe, du isst einen selber.' }] },
   { title: 'Die Pastete', who: 'Sepp', reward: 320, tod: .1,
-    brief: '«Eine Glarner Pastete für Netstal. Eine einzige. Wenn du irgendwo dagegen fährst, ist sie Kompott.»',
+    brief: '«Eine Glarner Pastete für Netstal. Eine einzige. Wenn du irgendwo dagegen fährst, ist sie Matsch.»',
     done: '«Kein Krümel verrutscht. Respekt.»',
     steps: [
       { k: 'go', to: 'rathaus', text: 'Hol die Pastete am Rathausplatz' },

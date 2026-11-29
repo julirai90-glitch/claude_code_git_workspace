@@ -611,7 +611,7 @@ const Game = (() => {
     const st = job && job.step;
     if (st && st.fragile && impact > 3.5) {
       job.cargo = Math.max(0, job.cargo - (impact - 3) * 2.6);
-      if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Kompott.');
+      if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.');
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
     if (v.type.bike && impact > (v.type.id === 'velo' ? 5.5 : 9.5)) {
