@@ -1,6 +1,6 @@
 # Einbetten (iframe)
 
-Im CMS: Block «Kasten» → «Individuelles HTML». Höhe im `style`-Attribut (Purple Hub entfernt Skripte und Styles).
+Die Höhe steht im `style`-Attribut des iframes.
 
 **Chur**
 
