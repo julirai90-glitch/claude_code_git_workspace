@@ -1,7 +1,7 @@
 // ---------- AI: traffic, parked cars, pedestrians, police, race rivals ----------
 const AI = (() => {
   const { nodes } = World;
-  const settings = { traffic: Render.touchDevice ? 14 : 24, peds: Render.touchDevice ? 22 : 38 };
+  const settings = { traffic: Render.touchDevice ? 30 : 50, peds: Render.touchDevice ? 22 : 38 };
 
   function laneOffset(e) { return (e.r.f & 2) ? 0 : clamp(e.r.w / 4, .9, 2); }
   function lanePoint(from, to) {
@@ -326,18 +326,19 @@ const AI = (() => {
     const traffic = Ent.vehicles.filter(v => v.ai && v.ai.kind === 'traffic').length;
     const around = World.nodeGrid.query(focus.x - 180, focus.y - 180, focus.x + 180, focus.y + 180, []);
     if (!around.length) return;
-    let budget = initial ? 60 : 2;
-    for (let k = traffic; k < settings.traffic && budget > 0; k++, budget--) {
+    let budget = initial ? 120 : 4;
+    const wanted = Math.round(settings.traffic * (Render.quality.low ? .6 : 1));
+    for (let k = traffic; k < wanted && budget > 0; k++, budget--) {
       for (let tries = 0; tries < 8; tries++) {
         const n = pick(around);
         const d = dist(n.x, n.y, focus.x, focus.y);
-        if (d > 175 || d < (initial ? 25 : 60) || (!initial && onScreen(n.x, n.y))) continue;
+        if (d > 165 || d < (initial ? 14 : 45) || (!initial && onScreen(n.x, n.y))) continue;
         const e = pick(n.e);
         if (!World.trafficEdge(e) || ((e.r.f & 2) && !e.fwd) || deadEnd[e.to]) continue;
         const to = nodes[e.to];
         const a = Math.atan2(to.y - n.y, to.x - n.x), off = laneOffset(e);
         const x = n.x - Math.sin(a) * off, y = n.y + Math.cos(a) * off;
-        if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 11)) continue;
+        if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 9)) continue;
         const r = R();
         const patrols = Ent.vehicles.filter(v => v.type.id === 'polizei' && v.ai).length;
         const type = patrols < 2 && R() < .3 ? 'polizei' : r < .27 ? 'klein' : r < .55 ? 'limo' : r < .65 ? 'transporter' : r < .71 ? 'sport' : r < .76 ? 'taxi' : r < .81 ? 'bus' : r < .86 ? 'traktor' : r < .93 ? 'velo' : 'motorrad';

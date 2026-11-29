@@ -593,6 +593,23 @@ const Game = (() => {
     return ahead + 1;
   }
 
+  function welcome() {
+    if (!TOWN.startRide) return;
+    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
+    car.keep = true;
+    for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3], [4, 3], [-4, -3], [6, 0], [0, 6]]) {
+      const x = player.x + dx, y = player.y + dy;
+      if (World.insideBuilding(x, y) || World.isWater(x, y) || dist(x, y, car.x, car.y) < 3.5) continue;
+      for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
+        const o = Ent.vehicles[i];
+        if (o !== car && dist(o.x, o.y, x, y) < 3) { if (o.slot) o.slot.v = null; Ent.vehicles.splice(i, 1); }
+      }
+      Ent.makeVehicle('velo', x, y, car.a, '#2f5fae').keep = true;
+      break;
+    }
+    if (dist(car.x, car.y, player.x, player.y) < 2.6) player.y += 3;
+  }
+
   // Where the next story job waits while roaming freely.
   const storyMarker = () => !S.job && save.story < STORY.length ? Places[TOWN.offerPlace] : null;
 
@@ -949,6 +966,6 @@ const Game = (() => {
   }
 
   return { save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
-    endJob, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
+    endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); } };
 })();

@@ -41,6 +41,17 @@ const { open } = require('./lib');
     const h = document.querySelector('.paper h3');
     return { ok: early === 'play' && g.UI.mode === 'dialog' && !!h && /Kleinbauten/.test(h.textContent) && !/erfunden/i.test(document.querySelector('.paper').textContent), metresToRoad: Math.round(far), headline: h && h.textContent };
   });
+  await check('free ride starts with a car and a bike within reach (both starts)', () => {
+    const g = window.__game, out = [];
+    for (const label of ['Freie Fahrt', 'Start beim Rossboden']) {
+      g.UI.title();
+      [...document.querySelectorAll('#modalbox button')].find(b => b.childNodes[0].textContent === label).click();
+      g.advance(.5);
+      const p = g.Game.player, near = t => Math.min(999, ...g.Ent.vehicles.filter(v => !v.ai && !v.dead && v.type.id === t).map(v => Math.hypot(v.x - p.x, v.y - p.y)));
+      out.push([Math.round(near('klein')), Math.round(near('velo'))]);
+    }
+    return { ok: out.every(([c, b]) => c < 14 && b < 9), carAndBikeMetres: out };
+  });
   await check('tanks wait on the military grounds', () => {
     const g = window.__game, W = g.World, t = g.AI.slots.filter(s => s.type === 'panzer');
     const inside = t.filter(s => W.areas.some(a => a.l === 'military' && a.rings[0] && (() => { let i = false; const p = a.rings[0]; for (let k = 0, j = p.length - 2; k < p.length; j = k, k += 2) if ((p[k + 1] > s.y) !== (p[j + 1] > s.y) && s.x < (p[j] - p[k]) * (s.y - p[k + 1]) / (p[j + 1] - p[k + 1]) + p[k]) i = !i; return i; })()));

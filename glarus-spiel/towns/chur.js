@@ -3,6 +3,7 @@ const TOWN = {
   id: 'chur',
   logo: ['REDAKTIONS', 'SCHLUSS'],
   longLogo: true,
+  startRide: true,
   tagline: 'Erster Tag im Volontariat. Um Mitternacht geht die Zeitung in den Druck.',
   saveKey: 'churfahrt-v1',
   story: true,

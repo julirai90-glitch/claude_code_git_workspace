@@ -6,6 +6,7 @@ const TOWN = {
   saveKey: 'zigerkurier-v1',
   story: true,
   sideModes: true,
+  startRide: false,
   offerPlace: 'gemeindehaus',
   medienhaus: null,
   finale: { title: 'Die Landsgemeinde ist eröffnet', extra: 'Danach gibt es traditionell Kalberwurst, Kartoffelstock und Dörrzwetschgen.' },

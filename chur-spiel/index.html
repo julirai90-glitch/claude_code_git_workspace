@@ -207,6 +207,7 @@ const TOWN = {
   id: 'chur',
   logo: ['REDAKTIONS', 'SCHLUSS'],
   longLogo: true,
+  startRide: true,
   tagline: 'Erster Tag im Volontariat. Um Mitternacht geht die Zeitung in den Druck.',
   saveKey: 'churfahrt-v1',
   story: true,
@@ -1895,7 +1896,7 @@ const Ent = (() => {
 // ---------- AI: traffic, parked cars, pedestrians, police, race rivals ----------
 const AI = (() => {
   const { nodes } = World;
-  const settings = { traffic: Render.touchDevice ? 14 : 24, peds: Render.touchDevice ? 22 : 38 };
+  const settings = { traffic: Render.touchDevice ? 30 : 50, peds: Render.touchDevice ? 22 : 38 };
 
   function laneOffset(e) { return (e.r.f & 2) ? 0 : clamp(e.r.w / 4, .9, 2); }
   function lanePoint(from, to) {
@@ -2220,18 +2221,19 @@ const AI = (() => {
     const traffic = Ent.vehicles.filter(v => v.ai && v.ai.kind === 'traffic').length;
     const around = World.nodeGrid.query(focus.x - 180, focus.y - 180, focus.x + 180, focus.y + 180, []);
     if (!around.length) return;
-    let budget = initial ? 60 : 2;
-    for (let k = traffic; k < settings.traffic && budget > 0; k++, budget--) {
+    let budget = initial ? 120 : 4;
+    const wanted = Math.round(settings.traffic * (Render.quality.low ? .6 : 1));
+    for (let k = traffic; k < wanted && budget > 0; k++, budget--) {
       for (let tries = 0; tries < 8; tries++) {
         const n = pick(around);
         const d = dist(n.x, n.y, focus.x, focus.y);
-        if (d > 175 || d < (initial ? 25 : 60) || (!initial && onScreen(n.x, n.y))) continue;
+        if (d > 165 || d < (initial ? 14 : 45) || (!initial && onScreen(n.x, n.y))) continue;
         const e = pick(n.e);
         if (!World.trafficEdge(e) || ((e.r.f & 2) && !e.fwd) || deadEnd[e.to]) continue;
         const to = nodes[e.to];
         const a = Math.atan2(to.y - n.y, to.x - n.x), off = laneOffset(e);
         const x = n.x - Math.sin(a) * off, y = n.y + Math.cos(a) * off;
-        if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 11)) continue;
+        if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 9)) continue;
         const r = R();
         const patrols = Ent.vehicles.filter(v => v.type.id === 'polizei' && v.ai).length;
         const type = patrols < 2 && R() < .3 ? 'polizei' : r < .27 ? 'klein' : r < .55 ? 'limo' : r < .65 ? 'transporter' : r < .71 ? 'sport' : r < .76 ? 'taxi' : r < .81 ? 'bus' : r < .86 ? 'traktor' : r < .93 ? 'velo' : 'motorrad';
@@ -2948,6 +2950,23 @@ const Game = (() => {
     return ahead + 1;
   }
 
+  function welcome() {
+    if (!TOWN.startRide) return;
+    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
+    car.keep = true;
+    for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3], [4, 3], [-4, -3], [6, 0], [0, 6]]) {
+      const x = player.x + dx, y = player.y + dy;
+      if (World.insideBuilding(x, y) || World.isWater(x, y) || dist(x, y, car.x, car.y) < 3.5) continue;
+      for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
+        const o = Ent.vehicles[i];
+        if (o !== car && dist(o.x, o.y, x, y) < 3) { if (o.slot) o.slot.v = null; Ent.vehicles.splice(i, 1); }
+      }
+      Ent.makeVehicle('velo', x, y, car.a, '#2f5fae').keep = true;
+      break;
+    }
+    if (dist(car.x, car.y, player.x, player.y) < 2.6) player.y += 3;
+  }
+
   // Where the next story job waits while roaming freely.
   const storyMarker = () => !S.job && save.story < STORY.length ? Places[TOWN.offerPlace] : null;
 
@@ -3304,7 +3323,7 @@ const Game = (() => {
   }
 
   return { save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
-    endJob, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
+    endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); } };
 })();
 
@@ -3792,7 +3811,7 @@ const UI = (() => {
     const s = Game.save, done = s.story >= STORY.length;
     const play = fn => () => { resume(); fn(); };
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : 'Autos nehmen, Stadt erkunden, Stöckli suchen',
-      fn: play(() => { Game.reset(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
+      fn: play(() => { Game.reset(); Game.welcome(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     let buttons = TOWN.story ? [
       { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
         fn: () => { Game.reset(); brief(done ? 0 : s.story); } },
@@ -3805,7 +3824,7 @@ const UI = (() => {
       { label: 'Start beim Rossboden', sub: 'Direkt zum Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) },
     ];
     if (TOWN.story && !TOWN.sideModes) buttons = [buttons[0], free,
-      { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }];
+      { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); Game.welcome(); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }];
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(title) });
     const fs = fullscreenButton(title);
     // Embedded on a phone, swipes would fight with the article's scrolling: offer the own tab first.
