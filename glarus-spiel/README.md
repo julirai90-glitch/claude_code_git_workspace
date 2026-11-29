@@ -57,3 +57,17 @@ Hauptschleife), `test/` die automatischen Prüfungen. Nach Änderungen an `src/`
 
 Wird `data/map.json` mitveröffentlicht (abgeleitete Datenbank), gilt dafür die ODbL; der Hinweis
 «© OpenStreetMap-Mitwirkende» ist im Spiel eingebaut und muss bleiben.
+
+## Linienbusse
+
+Busse, Haltestellen und Abfahrtstafel stammen aus dem Fahrplan von [opentransportdata.swiss](https://opentransportdata.swiss)
+(GTFS, Datenstand 25.11.2026: Fahrplan 2026 bis 12.12.2026 und Fahrplan 2027 ab 13.12.2026; die Quellenangabe ist Bedingung der Nutzung).
+Die Busse fahren zur Uhrzeit des Geräts. Je ein Referenz-Dienstag, -Samstag und -Sonntag steht für alle Werktage, Samstage
+und Sonntage: **Feiertage, Ferienfahrpläne und Freitagnacht-Kurse können abweichen.** Der Datensatz enthält keine
+Linienverläufe; die Strecke zwischen zwei Haltestellen berechnet das Spiel auf dem Strassennetz.
+
+Neu einlesen (die ZIP-Dateien sind gross und werden nicht eingecheckt):
+
+```sh
+python3 -I build/build_bus.py fahrplan2026.zip fahrplan2027.zip && python3 build/bundle.py
+```

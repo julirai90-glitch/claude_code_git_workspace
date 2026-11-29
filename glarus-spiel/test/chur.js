@@ -207,6 +207,41 @@ const { open } = require('./lib');
     g.Game.save.collected = [];
     return { ok: gold && note, gold, note };
   });
+  await check('line buses run to the timetable and keep moving', () => {
+    const g = window.__game, T = g.Transit;
+    const at = new Date(2026, 11, 1, 12, 10, 0);
+    let now = at.getTime();
+    T.setClock(() => new Date(now));
+    g.AI.settings.traffic = 30; g.AI.settings.peds = 20;
+    g.Game.reset(g.Places.bahnhof); g.UI.resume(); g.Game.teleport(g.Places.bahnhof.x, g.Places.bahnhof.y);
+    const running = T.running().length, seen = new Set(), lines = new Set();
+    let maxLive = 0, moved = 0;
+    const start = new Map();
+    for (let s = 0; s < 90; s++) {
+      now += 1000; g.advance(1);
+      maxLive = Math.max(maxLive, T.live.size);
+      for (const [id, v] of T.live) {
+        seen.add(id); lines.add(v.ai.line);
+        if (!start.has(id)) start.set(id, [v.x, v.y]);
+        else if (Math.hypot(v.x - start.get(id)[0], v.y - start.get(id)[1]) > 60) moved++;
+      }
+    }
+    const lag = [...T.live.values()].map(v => Math.round(T.scheduled(v.ai.g, v.ai.since) - v.ai.d)).sort((a, b) => a - b);
+    return { ok: running > 10 && maxLive >= 2 && moved > 0 && lines.size >= 2 && lag.length && lag[lag.length >> 1] < 60, running, maxLive, lines: [...lines], medianLagMetres: lag[lag.length >> 1] };
+  });
+  await check('the 2027 timetable takes over on 13 December', () => {
+    const T = window.__game.Transit;
+    const a = T.feedFor(new Date(2026, 11, 12, 12)).from, b = T.feedFor(new Date(2026, 11, 13, 12)).from;
+    return { ok: a === '20251214' && b === '20261213', before: a, after: b };
+  });
+  await check('a stop shows the next departures', () => {
+    const g = window.__game, T = g.Transit;
+    T.setClock(() => new Date(2026, 11, 1, 12, 10, 0));
+    const stop = T.stops().find(s => /Bahnhof/.test(s.name));
+    g.Game.reset(); g.UI.resume(); g.Game.player.x = stop.x; g.Game.player.y = stop.y;
+    const list = T.departures(stop.name);
+    return { ok: list.length === 4 && list.every(d => d.line && d.to && d.wait >= -20) && list[0].wait <= list[3].wait, stop: stop.name, first: list.slice(0, 2).map(d => d.time + ' ' + d.line + ' ' + d.to) };
+  });
   // full screen needs a real click
   await page.evaluate(() => { const g = window.__game; g.Game.reset(); g.UI.resume(); window.__manual = false; });
   await page.click('#fsbtn'); await page.waitForTimeout(500);

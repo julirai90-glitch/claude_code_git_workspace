@@ -50,13 +50,14 @@ const Game = (() => {
 
   // ----- reset / start -----
   function reset(at = Places.start) {
-    Ent.clear(); AI.reset();
+    Ent.clear(); AI.reset(); Transit.reset();
     S.heat = 0; S.evade = 0; S.bust = 0; S.atHouse = false; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
     player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
     UI.objective(''); UI.timer(null); UI.say(null); UI.clearHud();
     Render.cam.x = at.x; Render.cam.y = at.y;
     AI.populate(1, focus(), true);
+    Transit.update(1, focus(), true);
   }
 
   function spawnNear(placeKey, type, colour, tag) {
@@ -111,6 +112,7 @@ const Game = (() => {
     if (c.type.tank) { crime(140, 'Panzer entwendet'); UI.popup('Grossfahndung!', '#ff8a7a'); deed('tank'); }
     else if (c.ai) deed('carjack');
     if (c.type.bike) c.rider = player.shirt;
+    if (c.ai && c.ai.kind === 'linie') UI.popup(`Linie ${c.ai.line} übernommen`, '#c8ff4a');
     if (c.ai) {
       const out = Ent.makePed(c.x + Math.sin(c.a) * 2, c.y - Math.cos(c.a) * 2);
       out.a = c.a - Math.PI / 2; out.jumpT = .5; out.jx = Math.sin(c.a) * 4; out.jy = -Math.cos(c.a) * 4;
@@ -899,6 +901,7 @@ const Game = (() => {
       if (o.dead) { o.vx *= .95; o.vy *= .95; o.x += o.vx * dt; o.y += o.vy * dt; if (o.ai) { o.ai = null; o.siren = false; } continue; }
       const px = o.x, py = o.y;
       if (kind === 'traffic') AI.updateTraffic(o, dt, obstacles);
+      else if (kind === 'linie') Transit.drive(o, dt, obstacles);
       else if (kind === 'police') AI.updatePolice(o, dt, f, stars());
       else if (!kind) {
         if (Math.abs(o.vx) + Math.abs(o.vy) < .05 && Math.abs(o.w) < .05) continue;
@@ -962,6 +965,7 @@ const Game = (() => {
     stunts(dt);
     updateRoute(dt);
     AI.populate(dt, focus(), false);
+    Transit.update(dt, focus(), false);
     Ent.updateEffects(dt);
   }
 

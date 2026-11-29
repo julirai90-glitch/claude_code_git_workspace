@@ -126,6 +126,39 @@
     ctx.restore();
   }
 
+  // bus stops on the street, line numbers on the buses
+  function drawStops(x0, y0, x1, y1) {
+    if (!Transit.available) return;
+    for (const s of Transit.stops()) {
+      if (s.x < x0 - 3 || s.x > x1 + 3 || s.y < y0 - 3 || s.y > y1 + 3) continue;
+      ctx.fillStyle = '#f2d11b'; ctx.beginPath(); ctx.arc(s.x, s.y, 1.15, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#2f6b33'; ctx.lineWidth = .3; ctx.stroke();
+      ctx.fillStyle = '#1f4d24'; ctx.fillRect(s.x - .55, s.y - .65, .24, 1.3); ctx.fillRect(s.x + .31, s.y - .65, .24, 1.3); ctx.fillRect(s.x - .4, s.y - .12, .8, .24);
+    }
+  }
+  function drawBusLabels() {
+    const f = Game.focus();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tag = (text, x, y, bg, fg, size) => {
+      ctx.font = `800 ${size}px system-ui`;
+      const w = ctx.measureText(text).width + 10;
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x - w / 2, y - size * .75, w, size * 1.5, 4); ctx.fill();
+      ctx.fillStyle = fg; ctx.fillText(text, x, y + .5);
+    };
+    for (const v of Ent.vehicles) {
+      if (!v.ai || v.ai.kind !== 'linie') continue;
+      const x = (v.x - cam.x) * cam.s + Render.vw / 2, y = (v.y - cam.y) * cam.s + Render.vh / 2;
+      if (x < -60 || x > Render.vw + 60 || y < -40 || y > Render.vh + 40) continue;
+      const near = dist(v.x, v.y, f.x, f.y) < 28;
+      tag(near ? `${v.ai.line}  ${v.ai.to}` : v.ai.line, x, y - 2.4 * cam.s, '#12351a', '#fff', 12);
+    }
+    if (Transit.available) for (const s of Transit.stops()) {
+      if (dist(s.x, s.y, f.x, f.y) > 45) continue;
+      tag(s.name, (s.x - cam.x) * cam.s + Render.vw / 2, (s.y - cam.y) * cam.s + Render.vh / 2 + 2.2 * cam.s, 'rgba(15,25,18,.75)', '#e9ffb0', 11);
+    }
+    ctx.textBaseline = 'alphabetic';
+  }
+
   function drawGroundMarkers() {
     for (const g of Game.garages) {
       if (Math.abs(g.x - cam.x) > 200 || Math.abs(g.y - cam.y) > 200) continue;
@@ -237,6 +270,7 @@
     const playing = UI.mode !== 'title';
     if (playing) {
       drawLandmarks();
+      drawBusLabels();
       const sx = x => (x - cam.x) * cam.s + vw / 2, sy = y => (y - cam.y) * cam.s + vh / 2;
       // arrows to targets outside the screen
       const f = Game.focus();
@@ -303,6 +337,7 @@
     for (const m of Ent.skids) if (m.x0 > x0 - 4 && m.x0 < x1 + 4 && m.y0 > y0 - 4 && m.y0 < y1 + 4) { ctx.moveTo(m.x0, m.y0); ctx.lineTo(m.x1, m.y1); }
     ctx.stroke();
     drawStreetNames(x0, y0, x1, y1);
+    drawStops(x0, y0, x1, y1);
     drawRingBenches();
     if (UI.mode !== 'title') { drawRoute(); drawGroundMarkers(); }
     const inView = (o, p = 8) => o.x > x0 - p && o.x < x1 + p && o.y > y0 - p && o.y < y1 + p;
@@ -390,7 +425,7 @@
     AI.populate(1, { x: cam.x, y: cam.y }, true);
     UI.title();
     $('loading').remove();
-    window.__game = { arrows, Game, World, Ent, AI, UI, Render, Input, Places, STORY,
+    window.__game = { Transit, arrows, Game, World, Ent, AI, UI, Render, Input, Places, STORY,
       // deterministic stepping for automated tests
       advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); present(); } };
     requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });

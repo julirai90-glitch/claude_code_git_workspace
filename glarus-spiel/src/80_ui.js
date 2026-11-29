@@ -250,6 +250,10 @@ const UI = (() => {
     if (view.z > .36) for (const [n, x, y] of LANDMARKS) if (!TOWN.waterLabels.includes(n)) label(n, sx(x), sy(y), 12, '#fff4c9');
     if (view.z > 1.1) for (const z of World.zones) if (z.a < 2e5) label(z.n, sx(z.x), sy(z.y), 10, '#e9d0c4');
     const mark = (x, y, col, r = 7) => { g.beginPath(); g.arc(sx(x), sy(y), r, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke(); };
+    if (Transit.available && view.z > .5) for (const t of Transit.stops()) {
+      mark(t.x, t.y, '#c8ff4a', 4);
+      if (view.z > 1.1) label(t.name, sx(t.x), sy(t.y) + 16, 10, '#e9ffb0');
+    }
     for (const t of Game.garages) { mark(t.x, t.y, '#5ab8ff', 6); if (view.z > .3) label('Werkstatt', sx(t.x), sy(t.y) - 10, 11, '#9fd6ff'); }
     for (const t of Game.targets()) if (!t.garage) {
       mark(t.x, t.y, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a', 9);
@@ -366,7 +370,7 @@ const UI = (() => {
        <p class="tag">${TOWN.tagline}</p>`, buttons, 'title');
     const foot = document.createElement('p');
     foot.className = 'foot';
-    foot.innerHTML = `CHF ${s.money} · ${TOWN.collect.name} ${s.collected.length}/20 · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende` + (TOWN.heightNote ? ' · ' + TOWN.heightNote : '');
+    foot.innerHTML = `CHF ${s.money} · ${TOWN.collect.name} ${s.collected.length}/20 · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende` + (Transit.available ? ' · Fahrplan: <a href="https://opentransportdata.swiss" target="_blank" rel="noopener">opentransportdata.swiss</a>' : '') + (TOWN.heightNote ? ' · ' + TOWN.heightNote : '');
     $('modalbox').appendChild(foot);
   }
 
@@ -412,6 +416,7 @@ const UI = (() => {
       ${story}
       <p><b>${TOWN.turbo}:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Fahrzeug holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Fahrzeuge darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
+      ${Transit.available ? `<p><b>Busse:</b> Die Linienbusse fahren nach dem echten Fahrplan zur Uhrzeit dieses Geräts (Datenstand ${Transit.version}, Quelle opentransportdata.swiss). Die Strecke zwischen den Haltestellen berechnet das Spiel und kann vom echten Weg abweichen. Feiertage kennt es nicht. Wer zu Fuss an einer Haltestelle steht, sieht die nächsten Abfahrten.</p>` : ''}
       <p class="small">${TOWN.tanks ? 'Figuren, Aufträge und Radiosender sind erfunden; die Panzerstandorte auch.' : 'Figuren, Aufträge und Radiosender sind erfunden.'} Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. ${TOWN.heightNote} Gebäudehöhen sind meist geschätzt.${TOWN.ring ? ' Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.' : ''}</p>`,
       [{ label: 'Zurück', primary: true, fn: back }, { label: 'Spielstand löschen', sub: 'Geld, Sammelstücke und Bestzeiten', fn: () => confirmReset(back) }], 'wide');
   }
@@ -534,6 +539,22 @@ const UI = (() => {
     el.hidden = false; sayT = 3 + text.length * .06;
   }
 
+  // standing at a bus stop shows the next real departures
+  let boardT = 0;
+  function departureBoard(f, v) {
+    if (performance.now() - boardT < 500) return;
+    boardT = performance.now();
+    const el = $('board');
+    let stop = null, best = 16;
+    if (Transit.available && !v) for (const s of Transit.stops()) { const d = dist(s.x, s.y, f.x, f.y); if (d < best) { best = d; stop = s; } }
+    if (!stop) { el.hidden = true; return; }
+    const list = Transit.departures(stop.name);
+    el.innerHTML = `<b>H ${stop.name.replace(new RegExp('^(' + TOWN.towns.join('|') + '), '), '')}</b>` + (list.length
+      ? list.map(d => `<div><i>${d.line}</i><span>${d.to.replace(new RegExp('^(' + TOWN.towns.join('|') + '), '), '')}</span><em>${d.wait < 60 ? 'jetzt' : d.wait < 600 ? Math.floor(d.wait / 60) + ' Min' : d.time}</em></div>`).join('')
+      : '<div>Zurzeit keine Abfahrten</div>') + '<small>Fahrplan: opentransportdata.swiss</small>';
+    el.hidden = false;
+  }
+
   let hudT = 0, cache = {};
   const set = (id, prop, val) => { const k = id + prop; if (cache[k] !== val) { cache[k] = val; $(id)[prop] = val; } };
   function frame(dt) {
@@ -558,8 +579,9 @@ const UI = (() => {
       $('cargobar').firstElementChild.style.width = S.job.cargo + '%';
     }
     set('bust', 'hidden', !(S.bust > .2));
+    departureBoard(f, v);
     const near = !v && Game.player.down <= 0 ? Game.nearestCar() : null;
-    set('hint', 'textContent', near ? (Render.touchDevice ? 'Einsteigen: Knopf rechts' : 'E – einsteigen') + ' · ' + near.type.name : '');
+    set('hint', 'textContent', near ? (Render.touchDevice ? 'Einsteigen' : 'E – einsteigen') + ' · ' + near.type.name : '');
     document.body.classList.toggle('onfoot', !v);
     if (hudT <= 0) {
       hudT = .08;

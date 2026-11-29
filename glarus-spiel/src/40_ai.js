@@ -341,7 +341,8 @@ const AI = (() => {
         if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 9)) continue;
         const r = R();
         const patrols = Ent.vehicles.filter(v => v.type.id === 'polizei' && v.ai).length;
-        const type = patrols < 2 && R() < .3 ? 'polizei' : r < .27 ? 'klein' : r < .55 ? 'limo' : r < .65 ? 'transporter' : r < .71 ? 'sport' : r < .76 ? 'taxi' : r < .81 ? 'bus' : r < .86 ? 'traktor' : r < .93 ? 'velo' : 'motorrad';
+        let type = patrols < 2 && R() < .3 ? 'polizei' : r < .27 ? 'klein' : r < .55 ? 'limo' : r < .65 ? 'transporter' : r < .71 ? 'sport' : r < .76 ? 'taxi' : r < .81 ? 'bus' : r < .86 ? 'traktor' : r < .93 ? 'velo' : 'motorrad';
+        if (type === 'bus' && MAP.bus) type = 'limo';
         const v = Ent.makeVehicle(type, x, y, a);
         attachTraffic(v, n.i, e.to);
         v.vx = Math.cos(a) * 6; v.vy = Math.sin(a) * 6;
@@ -370,5 +371,5 @@ const AI = (() => {
 
   function reset() { for (const s of slots) { s.v = null; s.used = false; } slotTimer = popTimer = 0; }
 
-  return { settings, slots, attachTraffic, attachPolice, attachRival, updateTraffic, updatePolice, updateRival, populate, reset, onScreen, follow };
+  return { blocked, settings, slots, attachTraffic, attachPolice, attachRival, updateTraffic, updatePolice, updateRival, populate, reset, onScreen, follow };
 })();

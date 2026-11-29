@@ -17,6 +17,9 @@ for town in sys.argv[1:] or list(FOLDERS):
     height = root / "data/height.json"
     if height.exists():
         data["height"] = json.loads(height.read_text())
+    bus = root / "data/bus.json"
+    if bus.exists():
+        data["bus"] = json.loads(bus.read_text())
     code = (ENGINE / f"towns/{town}.js").read_text() + "\n".join(p.read_text() for p in sorted((ENGINE / "src").glob("*.js")))
     payload = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     html = (ENGINE / "src/template.html").read_text()
