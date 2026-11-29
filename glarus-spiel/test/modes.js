@@ -74,6 +74,41 @@ const { open } = require('./lib');
     while (g.UI.mode === 'play' && t < 90) { g.advance(1); t++; }
     return { ok: stars === 2 && g.UI.mode === 'dialog' && g.Game.save.money === 800 && g.Game.stars() === 0, stars, seconds: t, money: g.Game.save.money };
   });
+  await check('carjacking gives a star, an empty parked car does not', () => {
+    const g = window.__game;
+    const take = occupied => {
+      g.Game.reset(); g.UI.resume(); g.Ent.vehicles.length = 0;
+      const v = g.Game.spawnNear('rathaus', 'klein', '#fff', '');
+      if (occupied) { const n = g.World.nearestNode(v.x, v.y, g.World.isTrafficNode); g.AI.attachTraffic(v, n, g.World.nodes[n].e[0].to); v.vx = v.vy = 0; }
+      g.Game.player.x = v.x + Math.sin(v.a) * 2; g.Game.player.y = v.y - Math.cos(v.a) * 2; g.Game.enterExit();
+      return g.Game.stars();
+    };
+    const r = [take(true), take(false)];
+    return { ok: r[0] === 1 && r[1] === 0, stars: r };
+  });
+  await check('police reach a standing suspect quickly (6 places)', () => {
+    const g = window.__game, times = [];
+    for (const place of ['rathaus', 'bahnhof', 'netstal', 'ennenda', 'spital', 'volksgarten']) {
+      g.Game.reset(); g.UI.resume();
+      const v = g.Game.spawnNear(place, 'limo', '#888', ''); g.Game.player.vehicle = v; v.driver = true; v.hp = 1e9;
+      g.Game.crime(27, 'Test');
+      let t = 0;
+      while (t < 40 && g.UI.mode === 'play' && !g.Ent.vehicles.some(c => c.ai && c.ai.kind === 'police' && Math.hypot(c.x - v.x, c.y - v.y) < 40)) { g.advance(.5); t += .5; }
+      times.push(t);
+    }
+    const sorted = times.slice().sort((a, b) => a - b);
+    return { ok: sorted[3] <= 9 && sorted[5] < 40, seconds: times };
+  });
+  await check('a patrol car books a fender bender it sees', () => {
+    const g = window.__game; g.Game.reset(); g.UI.resume(); g.Ent.vehicles.length = 0;
+    const v = g.Game.spawnNear('rathaus', 'limo', '#888', ''); g.Game.player.vehicle = v; g.advance(.1);
+    g.Ent.vehicles.splice(0, g.Ent.vehicles.length, v);
+    g.Game.crime(8, 'Unfall'); const alone = g.Game.stars(); g.Game.S.heat = 0;
+    const p = g.Ent.makeVehicle('polizei', v.x + Math.cos(v.a) * 8, v.y + Math.sin(v.a) * 8, v.a);
+    const n = g.World.nearestNode(p.x, p.y, g.World.isTrafficNode); g.AI.attachTraffic(p, n, g.World.nodes[n].e[0].to);
+    g.Game.crime(8, 'Unfall');
+    return { ok: alone === 0 && g.Game.stars() === 1, alone, watched: g.Game.stars() };
+  });
   await check('workshop clears the wanted level and repairs', () => {
     const g = window.__game; g.Game.reset(); g.UI.resume(); g.Game.save.money = 500;
     const w = g.Game.garages[0];

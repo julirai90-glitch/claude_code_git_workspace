@@ -172,6 +172,7 @@ const UI = (() => {
     const dot = (x, y, r, col) => { g.beginPath(); g.arc(x, y, r / scale, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 1.2 / scale; g.strokeStyle = '#111'; g.stroke(); };
     for (const w of Game.garages) dot(w.x, w.y, 3.5, '#5ab8ff');
     for (const s of Game.collectibles) if (!Game.save.collected.includes(s.id) && dist(s.x, s.y, f.x, f.y) < 190) dot(s.x, s.y, 3.2, '#a9d65c');
+    for (const v of Ent.vehicles) if (v.type.id === 'polizei' && v.ai && v.ai.kind === 'traffic') dot(v.x, v.y, 3.2, '#9db4ff'); // patrols
     for (const v of Ent.vehicles) if (v.ai && v.ai.kind === 'police') dot(v.x, v.y, 4, (Game.S.t * 4 | 0) % 2 ? '#3f7bff' : '#ff5a5a');
     if (Game.S.job && Game.S.job.rivals) for (const v of Game.S.job.rivals) dot(v.x, v.y, 3.5, v.colour);
     for (const t of Game.targets()) {
@@ -358,7 +359,7 @@ const UI = (() => {
       <tr><th>Gamepad</th><td>Stick lenkt, Trigger Gas/Bremse, A Drift, B Turbo, Y Einsteigen</td></tr>
       </table>
       <p><b>Ziger-Turbo:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken. Mehrere Kunststücke hintereinander zählen doppelt bis fünffach.</p>
-      <p><b>Polizei:</b> Wer Leute umfährt, Autos klaut oder die Polizei rammt, wird gesucht (★). Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
+      <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Auto holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Autos darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
       <p class="small">Figuren, Aufträge und Radiosender sind erfunden. Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. Gebäudehöhen sind meist geschätzt. Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.</p>`,
       [{ label: 'Zurück', primary: true, fn: back }, { label: 'Spielstand löschen', sub: 'Geld, Aufträge, Stöckli und Bestzeiten', fn: () => confirmReset(back) }], 'wide');
   }

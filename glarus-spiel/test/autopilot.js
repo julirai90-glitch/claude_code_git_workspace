@@ -16,6 +16,15 @@
       if (Math.hypot(p[0] - route[0][0], p[1] - route[0][1]) > 8) route = [p, ...route];
     }
     const sp = v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a);
+    const job = g.Game.S.job;
+    if (job && job.step && job.step.k === 'escape') {
+      const w = g.Game.garages.find(w => Math.hypot(w.x - v.x, w.y - v.y) < 22 && g.World.lineOfSight(v.x, v.y, w.x, w.y));
+      if (w) {
+        const d = Math.hypot(w.x - v.x, w.y - v.y), a = Math.atan2(w.y - v.y, w.x - v.x), s = d < 3 ? 0 : Math.min(12, d);
+        v.a = a; v.vx = Math.cos(a) * s; v.vy = Math.sin(a) * s;
+        return { thr: 0, steer: 0, hand: false };
+      }
+    }
     if (st.back > 0) { st.back -= 1 / 60; return { thr: -1, steer: st.turn, hand: false }; }
     if (!route || route.length < 2) return { thr: 0, steer: 0, hand: true };
     // closest route segment, then look ahead from there

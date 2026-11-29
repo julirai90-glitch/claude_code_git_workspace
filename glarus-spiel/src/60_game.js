@@ -9,7 +9,7 @@ const Game = (() => {
   const player = { x: 0, y: 0, a: 0, vehicle: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
   const S = {
     running: false, paused: false, t: 0, heat: 0, evade: 0, bust: 0, policeTimer: 0, job: null, waypoint: null,
-    route: null, routeTimer: 0, boost: .35, boosting: false, combo: 0, comboT: 0, tod: 0, todTarget: null, freeClock: 0, drift: 0, driftT: 0, nearMiss: new Map(), hurtT: 0,
+    route: null, routeTimer: 0, contact: false, chaseT: 0, boost: .35, boosting: false, combo: 0, comboT: 0, tod: 0, todTarget: null, freeClock: 0, drift: 0, driftT: 0, nearMiss: new Map(), hurtT: 0,
     stats: { jumps: 0 },
   };
   const stars = () => S.heat < 25 ? 0 : Math.min(5, Math.floor(S.heat / 25));
@@ -109,8 +109,7 @@ const Game = (() => {
       const out = Ent.makePed(c.x + Math.sin(c.a) * 2, c.y - Math.cos(c.a) * 2);
       out.a = c.a - Math.PI / 2; out.jumpT = .5; out.jx = Math.sin(c.a) * 4; out.jy = -Math.cos(c.a) * 4;
       const n = World.nearestNode(out.x, out.y); out.from = n; out.to = (World.nodes[n].e[0] || {}).to ?? n;
-      const watched = Ent.vehicles.some(p => p !== c && p.ai && p.ai.kind === 'police' && dist(p.x, p.y, c.x, c.y) < 70);
-      crime(c.type.id === 'polizei' ? 55 : watched ? 30 : 9, c.type.id === 'polizei' ? 'Polizeiauto entwendet' : 'Auto entwendet');
+      crime(c.type.id === 'polizei' ? 55 : 27, c.type.id === 'polizei' ? 'Polizeiauto entwendet' : 'Auto entwendet');
       UI.popup(pick(['«He! Das ist meins!»', '«Gopf! Mein Auto!»', '«Das melde ich!»']), '#fff');
     }
     c.ai = null; c.siren = false; c.driver = true; c.keep = true;
@@ -122,10 +121,20 @@ const Game = (() => {
   }
 
   // ----- wanted level -----
+  const isPatrol = v => v.type.id === 'polizei' && v.ai && v.ai.kind === 'traffic' && !v.dead;
+  function witnessed() {
+    const f = focus();
+    return Ent.vehicles.some(v => isPatrol(v) && dist(v.x, v.y, f.x, f.y) < 60 && World.lineOfSight(v.x, v.y, f.x, f.y));
+  }
+  // a new chase: the first car sets off at once, and escaping only counts after contact
+  function startChase(delay) { S.policeTimer = delay; S.contact = false; S.chaseT = 0; S.evade = 0; S.lastSeen = null; }
+
   function crime(points, label) {
     const before = stars();
+    if (!before && witnessed()) points = Math.max(points, 27 - S.heat);
     S.heat = Math.min(140, S.heat + points);
     S.evade = 0; S.lastSeen = null;
+    if (!before && stars()) startChase(.4);
     if (stars() > before) {
       UI.popup('Fahndung: ' + label, '#ff8a7a'); Sound.alarm();
       if (!S.wantedExplained) { S.wantedExplained = true; UI.popup('Abhängen – oder in eine blaue Werkstatt', '#9fd6ff'); }
@@ -135,17 +144,25 @@ const Game = (() => {
   function updatePolice(dt) {
     const f = focus(), n = stars();
     const cops = Ent.vehicles.filter(v => v.ai && v.ai.kind === 'police' && !v.dead);
+    if (n > 0) for (const v of Ent.vehicles) {
+      if (cops.length >= Math.min(4, n)) break;
+      if (isPatrol(v) && dist(v.x, v.y, f.x, f.y) < 110) { AI.attachPolice(v); cops.push(v); }
+    }
     if (n === 0) {
       S.evade = 0; S.bust = 0;
       if (S.heat > 0) S.heat = Math.max(0, S.heat - .6 * dt);
     } else if ((S.policeTimer -= dt) <= 0 && cops.length < Math.min(4, n)) {
-      S.policeTimer = 3.2 - n * .35;
-      const around = World.nodeGrid.query(f.x - 170, f.y - 170, f.x + 170, f.y + 170, []).filter(nd => {
-        const d = dist(nd.x, nd.y, f.x, f.y);
-        return d > 75 && d < 170 && World.isTrafficNode(nd) && !AI.onScreen(nd.x, nd.y);
-      });
+      S.policeTimer = 2.6 - n * .3;
+      const ring = World.nodeGrid.query(f.x - 180, f.y - 180, f.x + 180, f.y + 180, [])
+        .filter(nd => World.isTrafficNode(nd) && !AI.onScreen(nd.x, nd.y, 3) && dist(nd.x, nd.y, f.x, f.y) > 45);
+      let around = ring.filter(nd => dist(nd.x, nd.y, f.x, f.y) < 110);
+      // only serious chases get cut off from the front
+      if (f.speed > 6 && n >= 3) { const ahead = around.filter(nd => (nd.x - f.x) * f.vx + (nd.y - f.y) * f.vy > 0); if (ahead.length) around = ahead; }
+      if (!around.length) around = ring.filter(nd => dist(nd.x, nd.y, f.x, f.y) < 180);
       if (around.length) {
-        const nd = pick(around);
+        // of a few candidates take the one with the shortest drive
+        const nd = Array.from({ length: Math.min(6, around.length) }, () => pick(around))
+          .map(c => [World.driveDistance(c.x, c.y, f.x, f.y), c]).sort((a, b) => a[0] - b[0])[0][1];
         const v = Ent.makeVehicle('polizei', nd.x, nd.y, Math.atan2(f.y - nd.y, f.x - nd.x));
         AI.attachPolice(v);
       }
@@ -158,12 +175,14 @@ const Game = (() => {
       if (f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
     }
     S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
-    if (S.bust > 2) return busted();
+    if (S.bust > 2.6) return busted();
     // Waiting near the spot where you were last seen counts far less than getting away from it.
     if (seen || !S.lastSeen) S.lastSeen = { x: f.x, y: f.y };
     const away = dist(f.x, f.y, S.lastSeen.x, S.lastSeen.y) > 45;
-    S.evade = seen ? 0 : S.evade + dt * (away ? 1 : .3);
-    if (S.evade > 9 + n * 2) {
+    S.chaseT += dt;
+    if (cops.some(v => dist(v.x, v.y, f.x, f.y) < 35)) S.contact = true;
+    S.evade = seen || !(S.contact || S.chaseT > 35) ? 0 : S.evade + dt * (away ? 1 : .3);
+    if (S.evade > 15 + n * 3) {
       S.heat = 0; S.evade = 0;
       money(40 * n, 'Abgehängt!'); Sound.success();
       for (const v of cops) v.siren = false;
@@ -273,7 +292,7 @@ const Game = (() => {
         job.clock = timeFor(order, st.time * 1.08);
       }
     } else if (st.k === 'race') setupRace(job, st);
-    else if (st.k === 'escape') { S.heat = st.stars * 25 + 10; S.policeTimer = 2; Sound.alarm(); }
+    else if (st.k === 'escape') { S.heat = st.stars * 25 + 10; startChase(4); Sound.alarm(); }
     S.routeTimer = 0;
     UI.objective(st.text);
     UI.say(st.say ? job.def.who : null, st.say);
@@ -594,7 +613,7 @@ const Game = (() => {
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
     if (other && other.ai) {
-      if (other.ai.kind === 'police' && impact > 7) crime(14, 'Polizei gerammt');
+      if (other.type.id === 'polizei' && impact > 7) crime(stars() ? 14 : 27, 'Polizei gerammt');
       else if (impact > 10) crime(8, 'Unfall');
     }
   }

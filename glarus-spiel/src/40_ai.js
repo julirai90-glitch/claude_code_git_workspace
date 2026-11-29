@@ -136,7 +136,7 @@ const AI = (() => {
       attachTraffic(v, n, nextNode(n, n));
       return;
     }
-    const top = 17 + stars * 3.2;
+    const top = 21 + stars * 3;
     if (ai.back > 0) {
       ai.back -= dt;
       Ent.drive(v, { thr: -1, steer: ai.turn, hand: false }, dt);
@@ -303,7 +303,8 @@ const AI = (() => {
         const x = n.x - Math.sin(a) * off, y = n.y + Math.cos(a) * off;
         if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 11)) continue;
         const r = R();
-        const type = r < .34 ? 'klein' : r < .68 ? 'limo' : r < .78 ? 'transporter' : r < .84 ? 'sport' : r < .89 ? 'taxi' : r < .94 ? 'bus' : r < .97 ? 'traktor' : 'klein';
+        const patrols = Ent.vehicles.filter(v => v.type.id === 'polizei' && v.ai).length;
+        const type = patrols < 2 && R() < .3 ? 'polizei' : r < .34 ? 'klein' : r < .68 ? 'limo' : r < .78 ? 'transporter' : r < .84 ? 'sport' : r < .89 ? 'taxi' : r < .94 ? 'bus' : r < .97 ? 'traktor' : 'klein';
         const v = Ent.makeVehicle(type, x, y, a);
         attachTraffic(v, n.i, e.to);
         v.vx = Math.cos(a) * 6; v.vy = Math.sin(a) * 6;
