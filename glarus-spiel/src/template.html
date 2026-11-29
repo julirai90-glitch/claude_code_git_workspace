@@ -23,6 +23,8 @@ body.playing #hud{display:block}
 #say b{flex:none;width:36px;height:36px;border-radius:50%;background:#c8312b;color:#fff;display:grid;place-items:center;font-size:17px}
 #say em{display:block;font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
+#skip{font:600 13px system-ui;color:#fff;background:rgba(14,20,18,.82);border:1px solid rgba(255,255,255,.35);border-radius:9px;min-height:36px;padding:6px 12px;cursor:pointer}
+#objective small{color:#ffd23a;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 #timer{font:800 30px/1 ui-monospace,Menlo,Consolas,monospace;background:rgba(14,20,18,.82);border-radius:10px;padding:8px 14px}
 #timer.low{color:#ff6a55;animation:pulse .5s infinite alternate}
 @keyframes pulse{to{transform:scale(1.08)}}
@@ -189,6 +191,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <div id="topleft">
     <div id="objective" hidden></div>
     <div id="timer" hidden></div>
+    <button id="skip" hidden>Schritt überspringen ›</button>
     <div id="say" hidden></div>
     <div id="cargo" hidden><span id="cargolabel"></span><div class="bar" id="cargobar"><i></i></div></div>
   </div>

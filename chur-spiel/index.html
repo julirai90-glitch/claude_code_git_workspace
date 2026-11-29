@@ -23,6 +23,8 @@ body.playing #hud{display:block}
 #say b{flex:none;width:36px;height:36px;border-radius:50%;background:#c8312b;color:#fff;display:grid;place-items:center;font-size:17px}
 #say em{display:block;font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
+#skip{font:600 13px system-ui;color:#fff;background:rgba(14,20,18,.82);border:1px solid rgba(255,255,255,.35);border-radius:9px;min-height:36px;padding:6px 12px;cursor:pointer}
+#objective small{color:#ffd23a;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 #timer{font:800 30px/1 ui-monospace,Menlo,Consolas,monospace;background:rgba(14,20,18,.82);border-radius:10px;padding:8px 14px}
 #timer.low{color:#ff6a55;animation:pulse .5s infinite alternate}
 @keyframes pulse{to{transform:scale(1.08)}}
@@ -189,6 +191,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <div id="topleft">
     <div id="objective" hidden></div>
     <div id="timer" hidden></div>
+    <button id="skip" hidden>Schritt überspringen ›</button>
     <div id="say" hidden></div>
     <div id="cargo" hidden><span id="cargolabel"></span><div class="bar" id="cargobar"><i></i></div></div>
   </div>
@@ -2589,6 +2592,20 @@ const STORY = TOWN.jobs ? TOWN.jobs : !TOWN.story ? [] : [
     ] },
 ];
 
+// ---------- tutorial: learn by doing, one task at a time ----------
+const TUTORIAL = (() => {
+  const keys = (desk, touch) => () => Render.touchDevice ? touch : desk;
+  return [
+    { id: 'walk', text: keys('Geh ein paar Schritte: <b>Pfeile</b> oder <b>WASD</b>.', 'Geh ein paar Schritte: <b>Daumen links</b> auf dem Bildschirm schieben.') },
+    { id: 'enter', text: keys('Geh zum roten Auto und drück <b>E</b>.', 'Geh zum roten Auto und tippe <b>Ein/Aus</b>.') },
+    { id: 'drive', text: keys('Fahr zum <b>gelben Kreis</b> und halte dort an. <b>Pfeil hoch</b> gibt Gas, <b>runter</b> bremst.', 'Fahr zum <b>gelben Kreis</b> und halte dort. Schieb den Daumen <b>dorthin, wohin du willst</b>. <b>Bremse</b> stoppt.') },
+    { id: 'turbo', text: keys('Halte <b>Shift</b> für den Turbo.', 'Halte den grünen Knopf <b>Turbo</b>.') },
+    { id: 'drift', text: keys('Driften: in voller Fahrt lenken und die <b>Leertaste</b> halten.', 'Driften: in voller Fahrt lenken und <b>Drift</b> halten.') },
+    { id: 'map', text: keys('Drück <b>M</b> für die Karte und klicke ein Ziel an.', '<b>Tippe auf das runde Radar</b> und dann auf ein Ziel.') },
+    { id: 'exit', text: keys('Halte an und steig mit <b>E</b> wieder aus.', 'Halte an und tippe <b>Ein/Aus</b> zum Aussteigen.') },
+  ];
+})();
+
 // ---------- game state and rules ----------
 const Game = (() => {
   const SAVE_KEY = TOWN.saveKey;
@@ -2793,6 +2810,7 @@ const Game = (() => {
   function startChase(delay) { S.policeTimer = delay; S.contact = false; S.chaseT = 0; S.evade = 0; S.lastSeen = null; }
 
   function crime(points, label) {
+    if (S.job && S.job.type === 'tutorial') return;
     const before = stars();
     if (!before && witnessed()) points = Math.max(points, 27 - S.heat);
     S.heat = Math.min(140, S.heat + points);
@@ -3058,6 +3076,14 @@ const Game = (() => {
           { label: 'Frei herumfahren' },
         ]);
       }
+    } else if (job.type === 'tutorial') {
+      if (!success) return;
+      save.tutorialDone = true; persist(); Sound.success();
+      UI.dialog('Du kannst es!', `Noch gut zu wissen:<br><br><b>Polizei:</b> Wer Leute umfährt oder jemanden aus dem Auto holt, wird gesucht. Abhängen oder in einer blauen <b>Werkstatt</b> anhalten.`
+        + (Transit.available ? '<br><br><b>Bus:</b> Hält er, kannst du mitfahren. Ein Klick auf das H-Schild zeigt den Fahrplan.' : '')
+        + (TOWN.tanks ? '<br><br><b>Panzer:</b> stehen beim Rossboden.' : '')
+        + `<br><br><b>${TOWN.collect.name}:</b> 20 Stück sind versteckt.`,
+        [{ label: 'Hauptmenü', fn: () => UI.title() }, { label: 'Frei herumfahren' }]);
     } else if (job.type === 'courier') {
       const best = save.best.courier || 0;
       if (job.earned > best) { save.best.courier = job.earned; persist(); }
@@ -3081,6 +3107,54 @@ const Game = (() => {
       UI.dialog(record ? 'Neue Bestzeit!' : 'Runde beendet', `Deine Zeit: <b>${UI.fmt(time, true)}</b><br>Bestzeit: ${UI.fmt(record ? time : best, true)}<br>Die beste Runde fährt beim nächsten Mal als Geist mit.`,
         [{ label: 'Nochmal', fn: startLap }, { label: 'Frei herumfahren' }]);
     }
+  }
+
+  // ----- tutorial -----
+  function startTutorial() {
+    leaveBus(true);
+    if (S.job) endJob(false, null, true);
+    reset();
+    S.todTarget = 0;
+    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', 'mission');
+    if (dist(car.x, car.y, player.x, player.y) < 4) player.x += 4.5;
+    // the place to drive to: a short hop along the road
+    const spots = World.nodes.filter(n => n.comp === World.mainComp && World.isTrafficNode(n) && Math.abs(dist(n.x, n.y, car.x, car.y) - 110) < 15);
+    const goal = spots.map(n => [World.driveDistance(car.x, car.y, n.x, n.y), n]).sort((a, b) => a[0] - b[0])[0];
+    S.job = { type: 'tutorial', i: -1, car, goal: goal ? { x: goal[1].x, y: goal[1].y, name: 'Hier anhalten' } : { ...Places.start, name: 'Hier anhalten' } };
+    tutorialNext();
+  }
+  function tutorialNext() {
+    const job = S.job;
+    if (!job || job.type !== 'tutorial') return;
+    job.i++;
+    if (job.i >= TUTORIAL.length) return endJob(true);
+    const t = TUTORIAL[job.i];
+    job.step = { k: t.id === 'enter' ? 'enter' : t.id };
+    job.stepTarget = t.id === 'drive' ? job.goal : null;
+    job.from = { x: player.x, y: player.y }; job.held = 0;
+    S.waypoint = null; S.route = null; S.gps = null; S.routeTimer = 0;
+    if (t.id === 'turbo') S.boost = 1;
+    // steps behind the wheel need a car under you (after skipping, for instance)
+    if (['drive', 'turbo', 'drift', 'exit'].includes(t.id) && !player.vehicle) {
+      const c = job.car && Ent.vehicles.includes(job.car) ? job.car : spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', 'mission');
+      c.vx = c.vy = 0; c.driver = true; c.keep = true; player.vehicle = c;
+    }
+    UI.objective(`<small>Tutorial ${job.i + 1}/${TUTORIAL.length}</small><br>${t.text()}`);
+    if (job.i > 0) Sound.pickup();
+  }
+  function updateTutorial(dt, input, job) {
+    S.heat = 0; // a lesson is not a crime scene
+    const v = player.vehicle, sp = v ? Ent.speedOf(v) : 0, id = TUTORIAL[job.i].id;
+    if (v) { v.hp = 100; v.dead = false; }
+    let done = false;
+    if (id === 'walk') done = !!v || dist(player.x, player.y, job.from.x, job.from.y) > 5;
+    else if (id === 'enter') done = !!v;
+    else if (id === 'drive') done = !!v && sp < 2 && dist(v.x, v.y, job.goal.x, job.goal.y) < 10;
+    else if (id === 'turbo') { if (S.boosting) job.held += dt; else S.boost = 1; done = job.held > .6; }
+    else if (id === 'drift') { if (v && v.slip > 3 && sp > 6) job.held += dt; done = job.held > .35; }
+    else if (id === 'map') done = !!S.waypoint;
+    else if (id === 'exit') done = !v;
+    if (done) { burst(player.x, player.y); tutorialNext(); }
   }
 
   // ----- side modes -----
@@ -3148,6 +3222,7 @@ const Game = (() => {
   function updateJob(dt, input) {
     const job = S.job;
     if (!job) return;
+    if (job.type === 'tutorial') return updateTutorial(dt, input, job);
     const f = focus();
     if (job.type === 'streets') {
       job.total += dt;
@@ -3633,7 +3708,7 @@ const Game = (() => {
     Ent.updateEffects(dt);
   }
 
-  return { hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
+  return { startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
     endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); } };
 })();
@@ -4088,7 +4163,8 @@ const UI = (() => {
     $('zoomin').onclick = () => { view.z = clamp(view.z * 1.4, .15, 2.2); drawMap(); };
     $('zoomout').onclick = () => { view.z = clamp(view.z / 1.4, .15, 2.2); drawMap(); };
   }
-  function closeMap() { if (mode !== 'map') return; mode = 'play'; $('bigmap').hidden = true; }
+  let mapClosedAt = 0;
+  function closeMap() { if (mode !== 'map') return; mode = 'play'; mapClosedAt = performance.now(); $('bigmap').hidden = true; }
 
   // ----- menus -----
   const modal = $('modal');
@@ -4142,6 +4218,7 @@ const UI = (() => {
     ];
     if (TOWN.story && !TOWN.sideModes) buttons = [buttons[0], free,
       { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); Game.welcome(); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }];
+    buttons.splice(1, 0, { label: 'Tutorial', sub: s.tutorialDone ? 'Schon einmal geschafft' : 'Neu hier? Alle Handgriffe in sieben Schritten', fn: play(() => Game.startTutorial()) });
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(title) });
     const fs = fullscreenButton(title);
     // Embedded on a phone, swipes would fight with the article's scrolling: offer the own tab first.
@@ -4230,7 +4307,8 @@ const UI = (() => {
     const buttons = [{ label: 'Weiter', primary: true }, { label: 'Karte', fn: () => { resume(); openMap(); } }];
     if (job) {
       if (job.type === 'story') buttons.push({ label: 'Auftrag neu starten', fn: () => { resume(); Game.startStory(job.index); } });
-      buttons.push({ label: 'Auftrag abbrechen', fn: () => { Game.endJob(false, null, true); resume(); } });
+      if (job.type === 'tutorial') buttons.push({ label: 'Schritt überspringen', fn: () => { resume(); Game.tutorialNext(); } });
+      buttons.push({ label: job.type === 'tutorial' ? 'Tutorial beenden' : 'Auftrag abbrechen', fn: () => { Game.endJob(false, null, true); resume(); } });
     } else if (s.story < STORY.length) buttons.push({ label: 'Nächster Auftrag', sub: STORY[s.story].title, fn: () => brief(s.story) });
     buttons.push({ label: s.sound ? 'Ton: an' : 'Ton: aus', fn: () => { s.sound = !s.sound; Sound.setEnabled(s.sound); Game.persist(); pause(); } });
     buttons.push({ label: 'Radio: ' + Sound.STATIONS[Sound.station].name, fn: () => { action('radio', true); pause(); } });
@@ -4386,6 +4464,7 @@ const UI = (() => {
       set('cargolabel', 'textContent', S.job.step.fragile === 'Gast' ? 'Wohlbefinden Gast' : 'Pastete');
       $('cargobar').firstElementChild.style.width = S.job.cargo + '%';
     }
+    set('skip', 'hidden', !(S.job && S.job.type === 'tutorial'));
     set('bust', 'hidden', !(S.bust > .2));
     departureBoard(f);
     const ride = Game.player.ride;
@@ -4440,12 +4519,14 @@ const UI = (() => {
     mapEvents();
     stopTaps();
     $('pausebtn').onclick = () => action('pause');
+    $('skip').onclick = () => { if (mode === 'play') Game.tutorialNext(); $('skip').blur(); };
     $('fsbtn').onclick = () => toggleFullscreen();
     $('fsbtn').hidden = !canFullscreen() && !embedded;
     const fsChanged = () => { $('fsbtn').textContent = fsElement() ? '⤡' : '⛶'; setTimeout(Render.resize, 100); };
     document.addEventListener('fullscreenchange', fsChanged);
     document.addEventListener('webkitfullscreenchange', fsChanged);
-    $('radar').onclick = () => openMap();
+    // A tap that closed the map can still arrive as a click on the radar underneath: ignore it.
+    $('radar').onclick = () => { if (performance.now() - mapClosedAt > 600) openMap(); };
     addEventListener('resize', () => { if (mode === 'map') drawMap(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }

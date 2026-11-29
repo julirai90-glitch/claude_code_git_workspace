@@ -11,6 +11,7 @@ const { open } = require('./lib');
 
   await wait(800);
   await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown'); // story, tutorial, free ride
   ok('arrow keys move through the menu', await ev(() => /Freie Fahrt/.test(document.activeElement.textContent)));
   await page.keyboard.press('Enter');
   await wait(400);

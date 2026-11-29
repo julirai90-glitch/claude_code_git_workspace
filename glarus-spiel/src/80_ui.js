@@ -306,7 +306,8 @@ const UI = (() => {
     $('zoomin').onclick = () => { view.z = clamp(view.z * 1.4, .15, 2.2); drawMap(); };
     $('zoomout').onclick = () => { view.z = clamp(view.z / 1.4, .15, 2.2); drawMap(); };
   }
-  function closeMap() { if (mode !== 'map') return; mode = 'play'; $('bigmap').hidden = true; }
+  let mapClosedAt = 0;
+  function closeMap() { if (mode !== 'map') return; mode = 'play'; mapClosedAt = performance.now(); $('bigmap').hidden = true; }
 
   // ----- menus -----
   const modal = $('modal');
@@ -360,6 +361,7 @@ const UI = (() => {
     ];
     if (TOWN.story && !TOWN.sideModes) buttons = [buttons[0], free,
       { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); Game.welcome(); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }];
+    buttons.splice(1, 0, { label: 'Tutorial', sub: s.tutorialDone ? 'Schon einmal geschafft' : 'Neu hier? Alle Handgriffe in sieben Schritten', fn: play(() => Game.startTutorial()) });
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(title) });
     const fs = fullscreenButton(title);
     // Embedded on a phone, swipes would fight with the article's scrolling: offer the own tab first.
@@ -448,7 +450,8 @@ const UI = (() => {
     const buttons = [{ label: 'Weiter', primary: true }, { label: 'Karte', fn: () => { resume(); openMap(); } }];
     if (job) {
       if (job.type === 'story') buttons.push({ label: 'Auftrag neu starten', fn: () => { resume(); Game.startStory(job.index); } });
-      buttons.push({ label: 'Auftrag abbrechen', fn: () => { Game.endJob(false, null, true); resume(); } });
+      if (job.type === 'tutorial') buttons.push({ label: 'Schritt überspringen', fn: () => { resume(); Game.tutorialNext(); } });
+      buttons.push({ label: job.type === 'tutorial' ? 'Tutorial beenden' : 'Auftrag abbrechen', fn: () => { Game.endJob(false, null, true); resume(); } });
     } else if (s.story < STORY.length) buttons.push({ label: 'Nächster Auftrag', sub: STORY[s.story].title, fn: () => brief(s.story) });
     buttons.push({ label: s.sound ? 'Ton: an' : 'Ton: aus', fn: () => { s.sound = !s.sound; Sound.setEnabled(s.sound); Game.persist(); pause(); } });
     buttons.push({ label: 'Radio: ' + Sound.STATIONS[Sound.station].name, fn: () => { action('radio', true); pause(); } });
@@ -604,6 +607,7 @@ const UI = (() => {
       set('cargolabel', 'textContent', S.job.step.fragile === 'Gast' ? 'Wohlbefinden Gast' : 'Pastete');
       $('cargobar').firstElementChild.style.width = S.job.cargo + '%';
     }
+    set('skip', 'hidden', !(S.job && S.job.type === 'tutorial'));
     set('bust', 'hidden', !(S.bust > .2));
     departureBoard(f);
     const ride = Game.player.ride;
@@ -658,12 +662,14 @@ const UI = (() => {
     mapEvents();
     stopTaps();
     $('pausebtn').onclick = () => action('pause');
+    $('skip').onclick = () => { if (mode === 'play') Game.tutorialNext(); $('skip').blur(); };
     $('fsbtn').onclick = () => toggleFullscreen();
     $('fsbtn').hidden = !canFullscreen() && !embedded;
     const fsChanged = () => { $('fsbtn').textContent = fsElement() ? '⤡' : '⛶'; setTimeout(Render.resize, 100); };
     document.addEventListener('fullscreenchange', fsChanged);
     document.addEventListener('webkitfullscreenchange', fsChanged);
-    $('radar').onclick = () => openMap();
+    // A tap that closed the map can still arrive as a click on the radar underneath: ignore it.
+    $('radar').onclick = () => { if (performance.now() - mapClosedAt > 600) openMap(); };
     addEventListener('resize', () => { if (mode === 'map') drawMap(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }

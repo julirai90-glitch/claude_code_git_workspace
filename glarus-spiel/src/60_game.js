@@ -202,6 +202,7 @@ const Game = (() => {
   function startChase(delay) { S.policeTimer = delay; S.contact = false; S.chaseT = 0; S.evade = 0; S.lastSeen = null; }
 
   function crime(points, label) {
+    if (S.job && S.job.type === 'tutorial') return;
     const before = stars();
     if (!before && witnessed()) points = Math.max(points, 27 - S.heat);
     S.heat = Math.min(140, S.heat + points);
@@ -467,6 +468,14 @@ const Game = (() => {
           { label: 'Frei herumfahren' },
         ]);
       }
+    } else if (job.type === 'tutorial') {
+      if (!success) return;
+      save.tutorialDone = true; persist(); Sound.success();
+      UI.dialog('Du kannst es!', `Noch gut zu wissen:<br><br><b>Polizei:</b> Wer Leute umfährt oder jemanden aus dem Auto holt, wird gesucht. Abhängen oder in einer blauen <b>Werkstatt</b> anhalten.`
+        + (Transit.available ? '<br><br><b>Bus:</b> Hält er, kannst du mitfahren. Ein Klick auf das H-Schild zeigt den Fahrplan.' : '')
+        + (TOWN.tanks ? '<br><br><b>Panzer:</b> stehen beim Rossboden.' : '')
+        + `<br><br><b>${TOWN.collect.name}:</b> 20 Stück sind versteckt.`,
+        [{ label: 'Hauptmenü', fn: () => UI.title() }, { label: 'Frei herumfahren' }]);
     } else if (job.type === 'courier') {
       const best = save.best.courier || 0;
       if (job.earned > best) { save.best.courier = job.earned; persist(); }
@@ -490,6 +499,54 @@ const Game = (() => {
       UI.dialog(record ? 'Neue Bestzeit!' : 'Runde beendet', `Deine Zeit: <b>${UI.fmt(time, true)}</b><br>Bestzeit: ${UI.fmt(record ? time : best, true)}<br>Die beste Runde fährt beim nächsten Mal als Geist mit.`,
         [{ label: 'Nochmal', fn: startLap }, { label: 'Frei herumfahren' }]);
     }
+  }
+
+  // ----- tutorial -----
+  function startTutorial() {
+    leaveBus(true);
+    if (S.job) endJob(false, null, true);
+    reset();
+    S.todTarget = 0;
+    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', 'mission');
+    if (dist(car.x, car.y, player.x, player.y) < 4) player.x += 4.5;
+    // the place to drive to: a short hop along the road
+    const spots = World.nodes.filter(n => n.comp === World.mainComp && World.isTrafficNode(n) && Math.abs(dist(n.x, n.y, car.x, car.y) - 110) < 15);
+    const goal = spots.map(n => [World.driveDistance(car.x, car.y, n.x, n.y), n]).sort((a, b) => a[0] - b[0])[0];
+    S.job = { type: 'tutorial', i: -1, car, goal: goal ? { x: goal[1].x, y: goal[1].y, name: 'Hier anhalten' } : { ...Places.start, name: 'Hier anhalten' } };
+    tutorialNext();
+  }
+  function tutorialNext() {
+    const job = S.job;
+    if (!job || job.type !== 'tutorial') return;
+    job.i++;
+    if (job.i >= TUTORIAL.length) return endJob(true);
+    const t = TUTORIAL[job.i];
+    job.step = { k: t.id === 'enter' ? 'enter' : t.id };
+    job.stepTarget = t.id === 'drive' ? job.goal : null;
+    job.from = { x: player.x, y: player.y }; job.held = 0;
+    S.waypoint = null; S.route = null; S.gps = null; S.routeTimer = 0;
+    if (t.id === 'turbo') S.boost = 1;
+    // steps behind the wheel need a car under you (after skipping, for instance)
+    if (['drive', 'turbo', 'drift', 'exit'].includes(t.id) && !player.vehicle) {
+      const c = job.car && Ent.vehicles.includes(job.car) ? job.car : spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', 'mission');
+      c.vx = c.vy = 0; c.driver = true; c.keep = true; player.vehicle = c;
+    }
+    UI.objective(`<small>Tutorial ${job.i + 1}/${TUTORIAL.length}</small><br>${t.text()}`);
+    if (job.i > 0) Sound.pickup();
+  }
+  function updateTutorial(dt, input, job) {
+    S.heat = 0; // a lesson is not a crime scene
+    const v = player.vehicle, sp = v ? Ent.speedOf(v) : 0, id = TUTORIAL[job.i].id;
+    if (v) { v.hp = 100; v.dead = false; }
+    let done = false;
+    if (id === 'walk') done = !!v || dist(player.x, player.y, job.from.x, job.from.y) > 5;
+    else if (id === 'enter') done = !!v;
+    else if (id === 'drive') done = !!v && sp < 2 && dist(v.x, v.y, job.goal.x, job.goal.y) < 10;
+    else if (id === 'turbo') { if (S.boosting) job.held += dt; else S.boost = 1; done = job.held > .6; }
+    else if (id === 'drift') { if (v && v.slip > 3 && sp > 6) job.held += dt; done = job.held > .35; }
+    else if (id === 'map') done = !!S.waypoint;
+    else if (id === 'exit') done = !v;
+    if (done) { burst(player.x, player.y); tutorialNext(); }
   }
 
   // ----- side modes -----
@@ -557,6 +614,7 @@ const Game = (() => {
   function updateJob(dt, input) {
     const job = S.job;
     if (!job) return;
+    if (job.type === 'tutorial') return updateTutorial(dt, input, job);
     const f = focus();
     if (job.type === 'streets') {
       job.total += dt;
@@ -1042,7 +1100,7 @@ const Game = (() => {
     Ent.updateEffects(dt);
   }
 
-  return { hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
+  return { startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
     endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); } };
 })();
