@@ -21,6 +21,23 @@ const { open } = require('./lib');
     g.Game.enterExit(); const inside = g.Game.player.vehicle === v;
     g.Game.enterExit(); return { ok: inside && !g.Game.player.vehicle && !g.World.insideBuilding(g.Game.player.x, g.Game.player.y) };
   });
+  await check('on foot you cannot walk through other people', () => {
+    const g = window.__game; g.Game.reset(); g.UI.resume(); g.Ent.peds.length = 0; g.Ent.vehicles.length = 0;
+    const me = g.Game.player, old = g.Input.walk;
+    const res = [];
+    for (const fixed of [true, false]) {
+      g.Ent.peds.length = 0;
+      const x = me.x, y = me.y, p = g.Ent.makePed(x + 3, y);
+      p.fixed = fixed;
+      g.Input.walk = () => ({ x: 1, y: 0 });
+      let min = 99;
+      for (let i = 0; i < 90; i++) { g.Game.update(1 / 60, g.Input); min = Math.min(min, Math.hypot(p.x - me.x, p.y - me.y)); }
+      res.push(+min.toFixed(2));
+      me.x = x; me.y = y;
+    }
+    g.Input.walk = old;
+    return { ok: res.every(d => d > .85), closest: res };
+  });
   await check('courier shift: 4 deliveries, then time out', () => {
     const g = window.__game; window.__calm = true; g.AI.settings.traffic = 0; g.AI.settings.peds = 0;
     g.Game.reset(); g.UI.resume(); g.Game.spawnNear('rathaus', 'limo', '#888', ''); g.Game.startCourier();
