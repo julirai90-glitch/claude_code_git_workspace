@@ -251,7 +251,7 @@ const TOWN = {
   places: {
     start: [3952, 1851, 'Bahnhofplatz'], rathaus: [3952, 1851, 'Bahnhofplatz'], altstadt: [4066, 2327, 'Kornplatz'],
     rossboden: [2039, 2074, 'Rossboden'], kaserne: [2990, 2420, 'Kaserne'],
-    medienhaus: [1809, 2440, 'Medienhaus'], bahnhof: [3952, 1851, 'Bahnhofplatz'], kino: [2259, 2405, 'Kino'], feuerwehr: [2437, 2460, 'Feuerwehr'],
+    medienhaus: [1809, 2440, 'Medienhaus'], fh: [1792, 2446, 'Fachhochschule Graubünden'], mainstation: [1742, 2570, 'Mainstation 1901'], altekaserne: [1687, 2380, 'Alte Kaserne'], bahnhof: [3952, 1851, 'Bahnhofplatz'], kino: [2259, 2405, 'Kino'], feuerwehr: [2437, 2460, 'Feuerwehr'],
     tierpark: [2385, 1866, 'Tierpark'], obereau: [2124, 1252, 'Hallenbad Obere Au'], kunstmuseum: [4134, 2081, 'Kunstmuseum'],
     stadthalle: [3607, 2605, 'Stadthalle'], kathedrale: [4376, 2487, 'Kathedrale'], arcas: [4080, 2455, 'Arcas'],
     naturmuseum: [4287, 1753, 'Naturmuseum'], obertor: [3906, 2485, 'Obertor'], regierung: [4213, 2207, 'Regierungsplatz'],
@@ -279,11 +279,11 @@ const TOWN = {
 // The story: one day as a trainee. Characters and events are invented.
 TOWN.jobs = [
   { title: 'Frühzustellung', who: 'Ladina', reward: 150, tod: .45, from: 'medienhaus',
-    brief: '«Willkommen. Die Zustellerin ist krank, du bist jung. Drei Briefkästen, ein Velo, los.»',
+    brief: '«Willkommen. Die Zustellerin ist krank, du bist jung. Drei Adressen gleich um die Ecke, ein E-Bike, los.»',
     done: '«Niemand hat reklamiert. Das ist in diesem Beruf das höchste Lob.»',
     steps: [
-      { k: 'enter', spawn: { type: 'velo', near: 'medienhaus', colour: '#c8312b' }, text: 'Nimm das rote Velo vor dem Medienhaus (E)' },
-      { k: 'multi', to: ['kino', 'feuerwehr', 'tierpark'], time: 2.1, text: 'Trag die Zeitungen aus', say: 'Der Hund beim Tierpark ist harmlos. Sagt der Tierpark.' },
+      { k: 'enter', spawn: { type: 'ebike', near: 'medienhaus', colour: '#c8312b' }, text: 'Nimm das rote E-Bike vor dem Medienhaus (E)' },
+      { k: 'multi', to: ['fh', 'mainstation', 'altekaserne'], time: 2, text: 'Trag die Zeitungen aus', say: 'Mit Strom geht es den Hang hinauf fast von allein.' },
     ] },
   { title: 'Der Anruf', who: 'Ladina', reward: 200, tod: 1, from: 'medienhaus',
     brief: '«Ein Leser meldet nachts Licht beim Hallenbad Obere Au. Vielleicht nichts. Fahr hin und schau selbst.»',
@@ -1377,6 +1377,7 @@ const Render = (() => {
       wheel(-hl * .66, 0, moto ? .72 : .66, moto ? .24 : .1); wheel(hl * .66, 0, moto ? .68 : .66, moto ? .2 : .1);
       rr(-hl * .62, moto ? -.17 : -.05, hl * 1.2, moto ? .34 : .1, .1, colour);
       if (moto) { rr(-hl * .15, -.27, hl * .55, .54, .2, shade(colour, 1.15)); rr(-hl * .62, -.16, hl * .45, .32, .12, '#222'); }
+      if (type.id === 'ebike') rr(-hl * .3, -.16, hl * .5, .32, .08, '#2c2f36'); // battery
       rr(hl * .42, -type.wid / 2 + .04, .1, type.wid - .08, .05, '#333');
     } else if (type.tank) {
       for (const sy of [-hw, hw - .8]) {
@@ -1512,6 +1513,7 @@ const TYPES = {
   bus: { id: 'bus', name: 'Ortsbus', len: 10.4, wid: 2.55, max: 24, acc: 6.5, grip: 9, turn: 1.6, mass: 4.5 },
   traktor: { id: 'traktor', name: 'Traktor', len: 4.1, wid: 2.25, max: 15, acc: 8, grip: 12, turn: 2.4, mass: 2.6, offroad: true },
   velo: { id: 'velo', name: 'Velo', len: 1.9, wid: .75, max: 9.5, acc: 5.5, grip: 11, turn: 3.4, mass: .3, bike: true, silent: true },
+  ebike: { id: 'ebike', name: 'E-Bike', len: 1.9, wid: .75, max: 12.5, acc: 8.5, grip: 11, turn: 3.4, mass: .32, bike: true, silent: true },
   goldvelo: { id: 'velo', name: 'Goldenes Redaktionsvelo', len: 1.9, wid: .75, max: 19, acc: 11, grip: 11, turn: 3.4, mass: .3, bike: true, silent: true },
   motorrad: { id: 'motorrad', name: 'Motorrad', len: 2.3, wid: .9, max: 47, acc: 19, grip: 8.6, turn: 3.2, mass: .5, bike: true },
   panzer: { id: 'panzer', name: 'Panzer', len: 7.2, wid: 3.5, max: 13.5, acc: 5.5, grip: 14, turn: 1.25, mass: 30, offroad: true, tank: true },
@@ -2034,7 +2036,7 @@ const AI = (() => {
     }
     let want = [14, 12, 9, 5.5][wp.k] || 8;
     if (v.type.id === 'bus' || v.type.id === 'traktor') want *= .75;
-    want = Math.min(want, v.type.max * (v.type.id === 'velo' ? .65 : 1));
+    want = Math.min(want, v.type.max * (v.type.id === 'velo' || v.type.id === 'ebike' ? .65 : 1));
     const speed = Math.max(0, Ent.forwardSpeed(v));
     if (speed < .6) ai.stopped += dt; else if (speed > 2.5) ai.stopped = 0;
     if (ai.ghost > 0) ai.ghost -= dt;
@@ -2144,7 +2146,7 @@ const AI = (() => {
     const add = (x, y, a) => {
       if (!free(x, y, a)) return;
       const r = q();
-      const type = r < .36 ? 'klein' : r < .65 ? 'limo' : r < .74 ? 'transporter' : r < .80 ? 'sport' : r < .83 ? 'taxi' : r < .86 ? 'traktor' : r < .94 ? 'velo' : 'motorrad';
+      const type = r < .36 ? 'klein' : r < .65 ? 'limo' : r < .74 ? 'transporter' : r < .80 ? 'sport' : r < .83 ? 'taxi' : r < .86 ? 'traktor' : r < .90 ? 'velo' : r < .94 ? 'ebike' : 'motorrad';
       const s = { x, y, a, type, colour: null, v: null, used: false };
       slots.push(s); slotGrid.add(s, x, y, x, y);
     };
@@ -3412,7 +3414,7 @@ const Game = (() => {
       if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.');
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
-    if (v.type.bike && impact > (v.type.id === 'velo' ? 5.5 : 9.5)) {
+    if (v.type.bike && impact > (v.type.id === 'motorrad' ? 9.5 : 6)) {
       v.driver = false; v.vx *= .3; v.vy *= .3; v.w = 4; v.keep = false;
       player.vehicle = null; player.down = 1.3; player.a = v.a;
       player.x = v.x + Math.sin(v.a) * 1.4; player.y = v.y - Math.cos(v.a) * 1.4;

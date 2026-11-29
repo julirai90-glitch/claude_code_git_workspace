@@ -58,6 +58,7 @@
     let want = st.cruise * Math.max(.32, 1 - bend * .42 - Math.abs(diff) * .5);
     const end = route[route.length - 1];
     if (Math.hypot(end[0] - v.x, end[1] - v.y) < 25) want = Math.min(want, 6);
+    want = Math.min(want, v.type.max * .95); // no faster than the vehicle could go
     // Path following with the same grip model the traffic uses: the test checks mission logic and
     // time limits at a moderate pace, not driving skill.
     if (g.Game.S.job && g.Game.S.job.step && g.Game.S.job.step.k === 'race' && g.Game.S.job.count > 0) want = 0; // countdown

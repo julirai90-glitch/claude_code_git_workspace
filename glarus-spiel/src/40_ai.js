@@ -107,7 +107,7 @@ const AI = (() => {
     }
     let want = [14, 12, 9, 5.5][wp.k] || 8;
     if (v.type.id === 'bus' || v.type.id === 'traktor') want *= .75;
-    want = Math.min(want, v.type.max * (v.type.id === 'velo' ? .65 : 1));
+    want = Math.min(want, v.type.max * (v.type.id === 'velo' || v.type.id === 'ebike' ? .65 : 1));
     const speed = Math.max(0, Ent.forwardSpeed(v));
     if (speed < .6) ai.stopped += dt; else if (speed > 2.5) ai.stopped = 0;
     if (ai.ghost > 0) ai.ghost -= dt;
@@ -217,7 +217,7 @@ const AI = (() => {
     const add = (x, y, a) => {
       if (!free(x, y, a)) return;
       const r = q();
-      const type = r < .36 ? 'klein' : r < .65 ? 'limo' : r < .74 ? 'transporter' : r < .80 ? 'sport' : r < .83 ? 'taxi' : r < .86 ? 'traktor' : r < .94 ? 'velo' : 'motorrad';
+      const type = r < .36 ? 'klein' : r < .65 ? 'limo' : r < .74 ? 'transporter' : r < .80 ? 'sport' : r < .83 ? 'taxi' : r < .86 ? 'traktor' : r < .90 ? 'velo' : r < .94 ? 'ebike' : 'motorrad';
       const s = { x, y, a, type, colour: null, v: null, used: false };
       slots.push(s); slotGrid.add(s, x, y, x, y);
     };

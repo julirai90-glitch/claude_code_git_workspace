@@ -606,6 +606,7 @@ const Render = (() => {
       wheel(-hl * .66, 0, moto ? .72 : .66, moto ? .24 : .1); wheel(hl * .66, 0, moto ? .68 : .66, moto ? .2 : .1);
       rr(-hl * .62, moto ? -.17 : -.05, hl * 1.2, moto ? .34 : .1, .1, colour);
       if (moto) { rr(-hl * .15, -.27, hl * .55, .54, .2, shade(colour, 1.15)); rr(-hl * .62, -.16, hl * .45, .32, .12, '#222'); }
+      if (type.id === 'ebike') rr(-hl * .3, -.16, hl * .5, .32, .08, '#2c2f36'); // battery
       rr(hl * .42, -type.wid / 2 + .04, .1, type.wid - .08, .05, '#333');
     } else if (type.tank) {
       for (const sy of [-hw, hw - .8]) {

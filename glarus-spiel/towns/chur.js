@@ -17,7 +17,7 @@ const TOWN = {
   places: {
     start: [3952, 1851, 'Bahnhofplatz'], rathaus: [3952, 1851, 'Bahnhofplatz'], altstadt: [4066, 2327, 'Kornplatz'],
     rossboden: [2039, 2074, 'Rossboden'], kaserne: [2990, 2420, 'Kaserne'],
-    medienhaus: [1809, 2440, 'Medienhaus'], bahnhof: [3952, 1851, 'Bahnhofplatz'], kino: [2259, 2405, 'Kino'], feuerwehr: [2437, 2460, 'Feuerwehr'],
+    medienhaus: [1809, 2440, 'Medienhaus'], fh: [1792, 2446, 'Fachhochschule Graubünden'], mainstation: [1742, 2570, 'Mainstation 1901'], altekaserne: [1687, 2380, 'Alte Kaserne'], bahnhof: [3952, 1851, 'Bahnhofplatz'], kino: [2259, 2405, 'Kino'], feuerwehr: [2437, 2460, 'Feuerwehr'],
     tierpark: [2385, 1866, 'Tierpark'], obereau: [2124, 1252, 'Hallenbad Obere Au'], kunstmuseum: [4134, 2081, 'Kunstmuseum'],
     stadthalle: [3607, 2605, 'Stadthalle'], kathedrale: [4376, 2487, 'Kathedrale'], arcas: [4080, 2455, 'Arcas'],
     naturmuseum: [4287, 1753, 'Naturmuseum'], obertor: [3906, 2485, 'Obertor'], regierung: [4213, 2207, 'Regierungsplatz'],
@@ -45,11 +45,11 @@ const TOWN = {
 // The story: one day as a trainee. Characters and events are invented.
 TOWN.jobs = [
   { title: 'Frühzustellung', who: 'Ladina', reward: 150, tod: .45, from: 'medienhaus',
-    brief: '«Willkommen. Die Zustellerin ist krank, du bist jung. Drei Briefkästen, ein Velo, los.»',
+    brief: '«Willkommen. Die Zustellerin ist krank, du bist jung. Drei Adressen gleich um die Ecke, ein E-Bike, los.»',
     done: '«Niemand hat reklamiert. Das ist in diesem Beruf das höchste Lob.»',
     steps: [
-      { k: 'enter', spawn: { type: 'velo', near: 'medienhaus', colour: '#c8312b' }, text: 'Nimm das rote Velo vor dem Medienhaus (E)' },
-      { k: 'multi', to: ['kino', 'feuerwehr', 'tierpark'], time: 2.1, text: 'Trag die Zeitungen aus', say: 'Der Hund beim Tierpark ist harmlos. Sagt der Tierpark.' },
+      { k: 'enter', spawn: { type: 'ebike', near: 'medienhaus', colour: '#c8312b' }, text: 'Nimm das rote E-Bike vor dem Medienhaus (E)' },
+      { k: 'multi', to: ['fh', 'mainstation', 'altekaserne'], time: 2, text: 'Trag die Zeitungen aus', say: 'Mit Strom geht es den Hang hinauf fast von allein.' },
     ] },
   { title: 'Der Anruf', who: 'Ladina', reward: 200, tod: 1, from: 'medienhaus',
     brief: '«Ein Leser meldet nachts Licht beim Hallenbad Obere Au. Vielleicht nichts. Fahr hin und schau selbst.»',

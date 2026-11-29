@@ -804,7 +804,7 @@ const Game = (() => {
       if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.');
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
-    if (v.type.bike && impact > (v.type.id === 'velo' ? 5.5 : 9.5)) {
+    if (v.type.bike && impact > (v.type.id === 'motorrad' ? 9.5 : 6)) {
       v.driver = false; v.vx *= .3; v.vy *= .3; v.w = 4; v.keep = false;
       player.vehicle = null; player.down = 1.3; player.a = v.a;
       player.x = v.x + Math.sin(v.a) * 1.4; player.y = v.y - Math.cos(v.a) * 1.4;
