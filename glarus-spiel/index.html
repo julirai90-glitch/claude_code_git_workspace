@@ -1303,7 +1303,7 @@ const Ent = (() => {
 
   function damage(v, impact) {
     if (impact < 5 || v.dead) return;
-    v.hp -= (impact - 5) * 1.7 / Math.sqrt(v.type.mass);
+    v.hp -= (impact - 5) * .85 / Math.sqrt(v.type.mass); // forgiving on purpose: wrecks should be rare
     if (v.hp <= 0) { v.hp = 0; v.dead = true; v.burn = 6; }
   }
 
