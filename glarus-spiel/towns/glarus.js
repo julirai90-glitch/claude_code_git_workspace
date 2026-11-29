@@ -7,6 +7,7 @@ const TOWN = {
   story: true,
   sideModes: true,
   startRide: false,
+  crowds: [],
   offerPlace: 'gemeindehaus',
   medienhaus: null,
   finale: { title: 'Die Landsgemeinde ist eröffnet', extra: 'Danach gibt es traditionell Kalberwurst, Kartoffelstock und Dörrzwetschgen.' },

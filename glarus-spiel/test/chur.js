@@ -52,6 +52,15 @@ const { open } = require('./lib');
     }
     return { ok: out.every(([c, b]) => c < 14 && b < 9), carAndBikeMetres: out };
   });
+  await check('the old town is busier on foot than other streets', () => {
+    const g = window.__game;
+    const count = (x, y) => {
+      g.Game.reset(); g.UI.resume(); g.Game.teleport(x, y); for (let i = 0; i < 20; i++) g.advance(1);
+      return g.Ent.peds.filter(p => Math.hypot(p.x - g.Game.player.x, p.y - g.Game.player.y) < 60).length;
+    };
+    const old = count(4080, 2340), elsewhere = count(g.Places.bahnhof.x, g.Places.bahnhof.y);
+    return { ok: old > elsewhere * 1.8 && old >= 30, within60mOldTown: old, within60mStation: elsewhere };
+  });
   await check('tanks wait on the military grounds', () => {
     const g = window.__game, W = g.World, t = g.AI.slots.filter(s => s.type === 'panzer');
     const inside = t.filter(s => W.areas.some(a => a.l === 'military' && a.rings[0] && (() => { let i = false; const p = a.rings[0]; for (let k = 0, j = p.length - 2; k < p.length; j = k, k += 2) if ((p[k + 1] > s.y) !== (p[j + 1] > s.y) && s.x < (p[j] - p[k]) * (s.y - p[k + 1]) / (p[j + 1] - p[k + 1]) + p[k]) i = !i; return i; })()));

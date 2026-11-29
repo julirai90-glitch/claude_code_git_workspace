@@ -350,12 +350,16 @@ const AI = (() => {
       }
     }
     const walkers = Ent.peds.filter(p => !p.fixed).length;
-    budget = initial ? 80 : 3;
-    for (let k = walkers; k < settings.peds && budget > 0; k++, budget--) {
-      for (let tries = 0; tries < 8; tries++) {
-        const n = pick(around);
+    // in and near a crowded quarter there are more people, placed mostly inside it and closer by
+    const crowd = TOWN.crowds.find(c => dist(c.x, c.y, focus.x, focus.y) < c.r + 60);
+    const people = Math.round(settings.peds * (crowd ? crowd.factor : 1) * (Render.quality.low ? .6 : 1));
+    const inCrowd = crowd ? around.filter(n => dist(n.x, n.y, crowd.x, crowd.y) < crowd.r) : [];
+    budget = initial ? 260 : crowd ? 8 : 3;
+    for (let k = walkers; k < people && budget > 0; k++, budget--) {
+      for (let tries = 0; tries < 10; tries++) {
+        const n = pick(inCrowd.length && R() < .85 ? inCrowd : around);
         const d = dist(n.x, n.y, focus.x, focus.y);
-        if (d > 120 || d < 12 || (!initial && onScreen(n.x, n.y, 2))) continue;
+        if (d > (crowd ? 90 : 120) || d < (crowd ? 6 : 12) || (!initial && onScreen(n.x, n.y, 2))) continue;
         const opts = n.e.filter(Ent.walkable);
         if (!opts.length) continue;
         const e = pick(opts);
