@@ -340,7 +340,7 @@ const UI = (() => {
     const s = Game.save, done = s.story >= STORY.length;
     const play = fn => () => { resume(); fn(); };
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : 'Autos nehmen, Stadt erkunden, Stöckli suchen',
-      fn: play(() => { Game.reset(); objective(''); popup('E: ein- und aussteigen · M: Karte', '#fff'); }) };
+      fn: play(() => { Game.reset(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     const buttons = TOWN.story ? [
       { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
         fn: () => { Game.reset(); brief(done ? 0 : s.story); } },

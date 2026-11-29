@@ -119,7 +119,7 @@ const Ent = (() => {
       }
       for (const o of Render.props.query(cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2, qp)) {
         if (o.dead) continue;
-        const rad = o.kind === 'fountain' ? 1.5 : .45;
+        const rad = o.kind === 'fountain' ? 1.8 : .45;
         if (v.type.tank && o.kind === 'tree' && speedOf(v) > 1) {
           if (dist(o.x, o.y, cx, cy) < r + rad) { o.dead = true; fallen.push(o); debris(o.x, o.y, ['#3f6237', '#6b4a2a', '#577f47'], 14); }
           continue;

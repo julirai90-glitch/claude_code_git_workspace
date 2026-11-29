@@ -1167,7 +1167,7 @@ const Render = (() => {
   // ----- free-standing trees and fountains -----
   const props = new Grid(16), visP = [];
   (function placeProps() {
-    const add = (x, y, kind, r, tone) => props.add({ x, y, kind, r, tone }, x - r, y - r, x + r, y + r);
+    const add = (x, y, kind, r, tone, n) => props.add({ x, y, kind, r, tone, n }, x - r, y - r, x + r, y + r);
     for (const t of MAP.trees) if (!World.roadAt(t[0] / 10, t[1] / 10, .4)) add(t[0] / 10, t[1] / 10, 'tree', 2.3, 2);
     for (const a of World.areas) {
       if (a.l !== 'park' && a.l !== 'cemetery' && a.l !== 'garden') continue;
@@ -1178,19 +1178,47 @@ const Render = (() => {
         if (inRing(x, y, a.rings[0]) && !World.roadAt(x, y, 2) && !World.insideBuilding(x, y)) add(x, y, 'tree', 1.4 + q() * 1.4, q() < .5 ? 0 : 2);
       }
     }
-    for (const p of World.pois) if (p.t === 'fountain' && !World.insideBuilding(p.x, p.y) && !World.roadAt(p.x, p.y, .8)) add(p.x, p.y, 'fountain', 1.5, 0);
+    for (const p of World.pois) if (p.t === 'fountain' && !World.insideBuilding(p.x, p.y) && !World.roadAt(p.x, p.y, .8)) add(p.x, p.y, 'fountain', 1.8, 0, p.n);
   })();
+
+  // Stone basin with a rim, water, a central column and four jets.
+  function fountain(o, t) {
+    const { x, y } = o;
+    const octagon = (r, dx = 0, dy = 0) => {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = (i + .5) * TAU / 8; ctx[i ? 'lineTo' : 'moveTo'](x + dx + Math.cos(a) * r, y + dy + Math.sin(a) * r); }
+      ctx.closePath();
+    };
+    ctx.fillStyle = 'rgba(15,20,35,.3)'; octagon(2.05, .55, .65); ctx.fill();
+    ctx.fillStyle = '#8f887a'; octagon(2.05); ctx.fill();
+    ctx.fillStyle = '#ddd6c4'; octagon(1.92, -.08, -.1); ctx.fill();
+    ctx.fillStyle = '#2f7f9f'; octagon(1.45); ctx.fill();
+    ctx.fillStyle = '#4aa8c8'; octagon(1.3, -.1, -.1); ctx.fill();
+    ctx.lineWidth = .1;
+    for (let i = 0; i < 2; i++) { // ripples
+      const p = (t * .55 + i * .5) % 1;
+      ctx.strokeStyle = `rgba(235,250,255,${.75 * (1 - p)})`; ctx.beginPath(); ctx.arc(x, y, .45 + p * .8, 0, TAU); ctx.stroke();
+    }
+    const h = 3.2 * LEAN, tx = x + (x - cam.x) * h, ty = y + (y - cam.y) * h;
+    ctx.strokeStyle = '#b9b19d'; ctx.lineWidth = .5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = '#e8e2d2'; ctx.beginPath(); ctx.arc(tx, ty, .42, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8f887a'; ctx.beginPath(); ctx.arc(tx, ty, .18, 0, TAU); ctx.fill();
+    for (let i = 0; i < 4; i++) { // water jets falling into the basin
+      const a = i * TAU / 4 + .4, ex = tx + Math.cos(a) * .95, ey = ty + Math.sin(a) * .95;
+      ctx.strokeStyle = 'rgba(220,245,255,.9)'; ctx.lineWidth = .14;
+      ctx.beginPath(); ctx.moveTo(tx + Math.cos(a) * .32, ty + Math.sin(a) * .32); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.fillStyle = 'rgba(240,252,255,.95)'; ctx.beginPath(); ctx.arc(ex, ey, .12 + .06 * Math.sin(t * 9 + i * 2), 0, TAU); ctx.fill();
+    }
+    ctx.lineCap = 'butt';
+  }
 
   function drawProps(x0, y0, x1, y1, t) {
     props.query(x0 - 5, y0 - 5, x1 + 5, y1 + 5, visP);
     for (const o of visP) {
       if (o.dead) continue;
       if (o.kind === 'fountain') {
-        ctx.fillStyle = '#c9c4b6'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.5, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#58b2cf'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.1, 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = .14;
-        ctx.beginPath(); ctx.arc(o.x, o.y, .3 + (t * .7 % .8), 0, TAU); ctx.stroke();
-        ctx.fillStyle = '#d8d2c2'; ctx.beginPath(); ctx.arc(o.x, o.y, .28, 0, TAU); ctx.fill();
+        fountain(o, t);
       } else {
         const h = o.r * 2.2 * LEAN;
         tree(ctx, o.x + (o.x - cam.x) * h, o.y + (o.y - cam.y) * h, o.r, o.tone);
@@ -1464,7 +1492,7 @@ const Ent = (() => {
       }
       for (const o of Render.props.query(cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2, qp)) {
         if (o.dead) continue;
-        const rad = o.kind === 'fountain' ? 1.5 : .45;
+        const rad = o.kind === 'fountain' ? 1.8 : .45;
         if (v.type.tank && o.kind === 'tree' && speedOf(v) > 1) {
           if (dist(o.x, o.y, cx, cy) < r + rad) { o.dead = true; fallen.push(o); debris(o.x, o.y, ['#3f6237', '#6b4a2a', '#577f47'], 14); }
           continue;
@@ -3591,7 +3619,7 @@ const UI = (() => {
     const s = Game.save, done = s.story >= STORY.length;
     const play = fn => () => { resume(); fn(); };
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : 'Autos nehmen, Stadt erkunden, Stöckli suchen',
-      fn: play(() => { Game.reset(); objective(''); popup('E: ein- und aussteigen · M: Karte', '#fff'); }) };
+      fn: play(() => { Game.reset(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     const buttons = TOWN.story ? [
       { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
         fn: () => { Game.reset(); brief(done ? 0 : s.story); } },
@@ -4046,7 +4074,23 @@ const UI = (() => {
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // Areas taken by controls and read-outs; direction arrows must stay clear of them.
+  const UI_IDS = ['tenter', 'tdrift', 'tbrake', 'thorn', 'tboost', 'stickbase', 'radar', 'speedbox', 'topright', 'topleft'];
+  let uiRects = [], uiAge = 0;
+  const arrows = [];
+  function controlRects() {
+    if (uiAge-- > 0) return uiRects;
+    uiAge = 20;
+    uiRects = UI_IDS.map(id => document.getElementById(id).getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+    return uiRects;
+  }
+  // the arrow plus its distance label underneath
+  // ... and of other arrows already placed this frame
+  const blocked = (x, y) => controlRects().some(r => x + 26 > r.left && x - 26 < r.right && y + 34 > r.top && y - 18 < r.bottom)
+    || arrows.some(([ax, ay]) => Math.abs(ax - x) < 50 && Math.abs(ay - y) < 48);
+
   function drawScreenSpace() {
+    arrows.length = 0;
     const vw = Render.vw, vh = Render.vh;
     ctx.setTransform(Render.dpr, 0, 0, Render.dpr, 0, 0);
     const playing = UI.mode !== 'title';
@@ -4067,7 +4111,15 @@ const UI = (() => {
         const a = Math.atan2(y - vh / 2, x - vw / 2);
         const rx = vw / 2 - 46, ry = Math.max(60, vh / 2 - (Render.touchDevice && vh > vw ? 175 : 110));
         const k = Math.min(rx / Math.abs(Math.cos(a) || 1e-6), ry / Math.abs(Math.sin(a) || 1e-6));
-        const px = vw / 2 + Math.cos(a) * k, py = vh / 2 + Math.sin(a) * k;
+        let px = vw / 2 + Math.cos(a) * k, py = vh / 2 + Math.sin(a) * k;
+        if (blocked(px, py)) {
+          // stay at the edge and dodge up or down; only if that fails, move towards the middle
+          let free = null;
+          for (let d = 8; d <= 160 && free === null; d += 8) for (const y of [py - d, py + d]) if (free === null && y > 40 && y < vh - 40 && !blocked(px, y)) free = y;
+          if (free !== null) py = free;
+          else for (let q = k - 8; q > 70 && blocked(px, py); q -= 8) { px = vw / 2 + Math.cos(a) * q; py = vh / 2 + Math.sin(a) * q; }
+        }
+        arrows.push([px, py]);
         ctx.save(); ctx.translate(px, py);
         ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
         const label = Math.round(dist(f.x, f.y, t.x, t.y) / 10) * 10 + ' m';
@@ -4076,6 +4128,13 @@ const UI = (() => {
         ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath();
         ctx.fillStyle = t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#151515'; ctx.stroke();
         ctx.restore();
+      }
+      // name the fountain you are standing at
+      for (const o of Render.props.query(f.x - 9, f.y - 9, f.x + 9, f.y + 9, [])) {
+        if (o.kind !== 'fountain' || dist(o.x, o.y, f.x, f.y) > 9) continue;
+        ctx.font = '700 12px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+        const name = o.n || 'Brunnen';
+        ctx.strokeText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10); ctx.fillStyle = '#d6f1ff'; ctx.fillText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10);
       }
       // marker above the walking player so he is never lost
       if (!Game.player.vehicle) {
@@ -4189,7 +4248,7 @@ const UI = (() => {
     AI.populate(1, { x: cam.x, y: cam.y }, true);
     UI.title();
     $('loading').remove();
-    window.__game = { Game, World, Ent, AI, UI, Render, Input, Places, STORY,
+    window.__game = { arrows, Game, World, Ent, AI, UI, Render, Input, Places, STORY,
       // deterministic stepping for automated tests
       advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); present(); } };
     requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });

@@ -513,7 +513,7 @@ const Render = (() => {
   // ----- free-standing trees and fountains -----
   const props = new Grid(16), visP = [];
   (function placeProps() {
-    const add = (x, y, kind, r, tone) => props.add({ x, y, kind, r, tone }, x - r, y - r, x + r, y + r);
+    const add = (x, y, kind, r, tone, n) => props.add({ x, y, kind, r, tone, n }, x - r, y - r, x + r, y + r);
     for (const t of MAP.trees) if (!World.roadAt(t[0] / 10, t[1] / 10, .4)) add(t[0] / 10, t[1] / 10, 'tree', 2.3, 2);
     for (const a of World.areas) {
       if (a.l !== 'park' && a.l !== 'cemetery' && a.l !== 'garden') continue;
@@ -524,19 +524,47 @@ const Render = (() => {
         if (inRing(x, y, a.rings[0]) && !World.roadAt(x, y, 2) && !World.insideBuilding(x, y)) add(x, y, 'tree', 1.4 + q() * 1.4, q() < .5 ? 0 : 2);
       }
     }
-    for (const p of World.pois) if (p.t === 'fountain' && !World.insideBuilding(p.x, p.y) && !World.roadAt(p.x, p.y, .8)) add(p.x, p.y, 'fountain', 1.5, 0);
+    for (const p of World.pois) if (p.t === 'fountain' && !World.insideBuilding(p.x, p.y) && !World.roadAt(p.x, p.y, .8)) add(p.x, p.y, 'fountain', 1.8, 0, p.n);
   })();
+
+  // Stone basin with a rim, water, a central column and four jets.
+  function fountain(o, t) {
+    const { x, y } = o;
+    const octagon = (r, dx = 0, dy = 0) => {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = (i + .5) * TAU / 8; ctx[i ? 'lineTo' : 'moveTo'](x + dx + Math.cos(a) * r, y + dy + Math.sin(a) * r); }
+      ctx.closePath();
+    };
+    ctx.fillStyle = 'rgba(15,20,35,.3)'; octagon(2.05, .55, .65); ctx.fill();
+    ctx.fillStyle = '#8f887a'; octagon(2.05); ctx.fill();
+    ctx.fillStyle = '#ddd6c4'; octagon(1.92, -.08, -.1); ctx.fill();
+    ctx.fillStyle = '#2f7f9f'; octagon(1.45); ctx.fill();
+    ctx.fillStyle = '#4aa8c8'; octagon(1.3, -.1, -.1); ctx.fill();
+    ctx.lineWidth = .1;
+    for (let i = 0; i < 2; i++) { // ripples
+      const p = (t * .55 + i * .5) % 1;
+      ctx.strokeStyle = `rgba(235,250,255,${.75 * (1 - p)})`; ctx.beginPath(); ctx.arc(x, y, .45 + p * .8, 0, TAU); ctx.stroke();
+    }
+    const h = 3.2 * LEAN, tx = x + (x - cam.x) * h, ty = y + (y - cam.y) * h;
+    ctx.strokeStyle = '#b9b19d'; ctx.lineWidth = .5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = '#e8e2d2'; ctx.beginPath(); ctx.arc(tx, ty, .42, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8f887a'; ctx.beginPath(); ctx.arc(tx, ty, .18, 0, TAU); ctx.fill();
+    for (let i = 0; i < 4; i++) { // water jets falling into the basin
+      const a = i * TAU / 4 + .4, ex = tx + Math.cos(a) * .95, ey = ty + Math.sin(a) * .95;
+      ctx.strokeStyle = 'rgba(220,245,255,.9)'; ctx.lineWidth = .14;
+      ctx.beginPath(); ctx.moveTo(tx + Math.cos(a) * .32, ty + Math.sin(a) * .32); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.fillStyle = 'rgba(240,252,255,.95)'; ctx.beginPath(); ctx.arc(ex, ey, .12 + .06 * Math.sin(t * 9 + i * 2), 0, TAU); ctx.fill();
+    }
+    ctx.lineCap = 'butt';
+  }
 
   function drawProps(x0, y0, x1, y1, t) {
     props.query(x0 - 5, y0 - 5, x1 + 5, y1 + 5, visP);
     for (const o of visP) {
       if (o.dead) continue;
       if (o.kind === 'fountain') {
-        ctx.fillStyle = '#c9c4b6'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.5, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#58b2cf'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.1, 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = .14;
-        ctx.beginPath(); ctx.arc(o.x, o.y, .3 + (t * .7 % .8), 0, TAU); ctx.stroke();
-        ctx.fillStyle = '#d8d2c2'; ctx.beginPath(); ctx.arc(o.x, o.y, .28, 0, TAU); ctx.fill();
+        fountain(o, t);
       } else {
         const h = o.r * 2.2 * LEAN;
         tree(ctx, o.x + (o.x - cam.x) * h, o.y + (o.y - cam.y) * h, o.r, o.tone);

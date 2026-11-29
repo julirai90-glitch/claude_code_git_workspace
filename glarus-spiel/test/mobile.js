@@ -60,6 +60,17 @@ const { open } = require('./lib');
       return out;
     });
     ok('controls do not overlap', !overlaps.length, overlaps);
+    const covered = [];
+    for (let i = 0; i < 16; i++) {
+      await page.evaluate(i => { const g = __game, f = g.Game.focus(), a = i / 16 * Math.PI * 2; g.Game.S.waypoint = { x: f.x + Math.cos(a) * 600, y: f.y + Math.sin(a) * 600 }; g.Game.S.routeTimer = 99; }, i);
+      await page.waitForTimeout(450);
+      covered.push(...await page.evaluate(i => {
+        const ids = ['tenter', 'tdrift', 'tbrake', 'thorn', 'tboost', 'stickbase', 'radar', 'speedbox', 'pausebtn', 'money'];
+        return __game.arrows.flatMap(([x, y]) => ids.filter(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width && x + 15 > r.left && x - 15 < r.right && y + 30 > r.top && y - 12 < r.bottom; }).map(id => i + ':' + id));
+      }, i));
+    }
+    await page.evaluate(() => { __game.Game.S.waypoint = null; });
+    ok('direction arrows never sit on a control (16 directions)', !covered.length, covered.slice(0, 6));
     await page.locator('#radar').tap();
     await page.waitForTimeout(300);
     ok('radar tap opens the map', await page.evaluate(() => __game.UI.mode === 'map'));

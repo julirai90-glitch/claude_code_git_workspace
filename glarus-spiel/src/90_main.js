@@ -214,7 +214,23 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // Areas taken by controls and read-outs; direction arrows must stay clear of them.
+  const UI_IDS = ['tenter', 'tdrift', 'tbrake', 'thorn', 'tboost', 'stickbase', 'radar', 'speedbox', 'topright', 'topleft'];
+  let uiRects = [], uiAge = 0;
+  const arrows = [];
+  function controlRects() {
+    if (uiAge-- > 0) return uiRects;
+    uiAge = 20;
+    uiRects = UI_IDS.map(id => document.getElementById(id).getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+    return uiRects;
+  }
+  // the arrow plus its distance label underneath
+  // ... and of other arrows already placed this frame
+  const blocked = (x, y) => controlRects().some(r => x + 26 > r.left && x - 26 < r.right && y + 34 > r.top && y - 18 < r.bottom)
+    || arrows.some(([ax, ay]) => Math.abs(ax - x) < 50 && Math.abs(ay - y) < 48);
+
   function drawScreenSpace() {
+    arrows.length = 0;
     const vw = Render.vw, vh = Render.vh;
     ctx.setTransform(Render.dpr, 0, 0, Render.dpr, 0, 0);
     const playing = UI.mode !== 'title';
@@ -235,7 +251,15 @@
         const a = Math.atan2(y - vh / 2, x - vw / 2);
         const rx = vw / 2 - 46, ry = Math.max(60, vh / 2 - (Render.touchDevice && vh > vw ? 175 : 110));
         const k = Math.min(rx / Math.abs(Math.cos(a) || 1e-6), ry / Math.abs(Math.sin(a) || 1e-6));
-        const px = vw / 2 + Math.cos(a) * k, py = vh / 2 + Math.sin(a) * k;
+        let px = vw / 2 + Math.cos(a) * k, py = vh / 2 + Math.sin(a) * k;
+        if (blocked(px, py)) {
+          // stay at the edge and dodge up or down; only if that fails, move towards the middle
+          let free = null;
+          for (let d = 8; d <= 160 && free === null; d += 8) for (const y of [py - d, py + d]) if (free === null && y > 40 && y < vh - 40 && !blocked(px, y)) free = y;
+          if (free !== null) py = free;
+          else for (let q = k - 8; q > 70 && blocked(px, py); q -= 8) { px = vw / 2 + Math.cos(a) * q; py = vh / 2 + Math.sin(a) * q; }
+        }
+        arrows.push([px, py]);
         ctx.save(); ctx.translate(px, py);
         ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
         const label = Math.round(dist(f.x, f.y, t.x, t.y) / 10) * 10 + ' m';
@@ -244,6 +268,13 @@
         ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath();
         ctx.fillStyle = t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#151515'; ctx.stroke();
         ctx.restore();
+      }
+      // name the fountain you are standing at
+      for (const o of Render.props.query(f.x - 9, f.y - 9, f.x + 9, f.y + 9, [])) {
+        if (o.kind !== 'fountain' || dist(o.x, o.y, f.x, f.y) > 9) continue;
+        ctx.font = '700 12px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+        const name = o.n || 'Brunnen';
+        ctx.strokeText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10); ctx.fillStyle = '#d6f1ff'; ctx.fillText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10);
       }
       // marker above the walking player so he is never lost
       if (!Game.player.vehicle) {
@@ -357,7 +388,7 @@
     AI.populate(1, { x: cam.x, y: cam.y }, true);
     UI.title();
     $('loading').remove();
-    window.__game = { Game, World, Ent, AI, UI, Render, Input, Places, STORY,
+    window.__game = { arrows, Game, World, Ent, AI, UI, Render, Input, Places, STORY,
       // deterministic stepping for automated tests
       advance(seconds) { for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60); present(); } };
     requestAnimationFrame(t => { last = t; requestAnimationFrame(loop); });
