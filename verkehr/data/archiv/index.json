@@ -759,6 +759,11 @@
    "date": "2026-11-27",
    "dt": "fr",
    "partial": true
+  },
+  {
+   "date": "2026-11-28",
+   "dt": "sa",
+   "partial": false
   }
  ]
 }
