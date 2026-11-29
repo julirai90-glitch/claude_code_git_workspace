@@ -4,8 +4,10 @@ Fahrspiel aus der Vogelperspektive auf dem Stadtplan von Chur: zehn Aufträge al
 Eine Datei: **`index.html` im Browser öffnen**, oder online:
 <https://julirai90-glitch.github.io/claude_code_git_workspace/chur-spiel/>
 
-Autos, Bus, Traktor, Velo, Motorrad und Panzer; 20 versteckte Nusstorten; Polizei. Vollbild mit `V` oder dem Knopf oben rechts.
+Autos, Linienbusse nach Fahrplan, Traktor, Velo, E-Bike, Motorrad und Panzer; Tutorial; 20 versteckte Nusstorten; Polizei. Vollbild mit `V` oder dem Knopf oben rechts.
 Einbetten: siehe `EMBED.md`.
+
+**Stand, Entscheide und offene Punkte:** im README des gemeinsamen Spielkerns, `../glarus-spiel/README.md` (Abschnitt «Stand»).
 
 ## Was echt ist und was nicht
 

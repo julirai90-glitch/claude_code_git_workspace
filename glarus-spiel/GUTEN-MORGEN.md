@@ -1,3 +1,5 @@
+> Historisch: Übergabe des Nachtauftrags vom 28./29.11.2026. Der aktuelle Stand steht in `README.md`.
+
 # Guten Morgen
 
 ## Was gebaut wurde
