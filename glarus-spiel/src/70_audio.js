@@ -92,12 +92,12 @@ const Sound = (() => {
   function frame(vehicle, sirenDist, playing) {
     if (!ac) return;
     const t = ac.currentTime;
-    if (vehicle && playing && !vehicle.dead) {
+    if (vehicle && playing && !vehicle.dead && !vehicle.type.silent) {
       const sp = Ent.speedOf(vehicle) / vehicle.type.max;
       gear = sp < .22 ? 0 : sp < .45 ? 1 : sp < .7 ? 2 : 3;
       const lo = [0, .18, .4, .64][gear], hi = [.24, .48, .73, 1.05][gear];
       const rev = clamp((sp - lo) / (hi - lo), 0, 1);
-      const base = vehicle.type.mass > 1.8 ? 30 : vehicle.type.id === 'sport' ? 52 : 42;
+      const base = vehicle.type.tank ? 21 : vehicle.type.mass > 1.8 ? 30 : vehicle.type.id === 'motorrad' ? 64 : vehicle.type.id === 'sport' ? 52 : 42;
       const f = base + rev * base * 1.5 + gear * 7;
       engine[0].frequency.setTargetAtTime(f, t, .05);
       engine[1].frequency.setTargetAtTime(f * .503, t, .05);

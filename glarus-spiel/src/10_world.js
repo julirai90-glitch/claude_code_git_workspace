@@ -71,7 +71,7 @@ const World = (() => {
   for (const w of water) {
     if (w.k !== 'river' && w.k !== 'canal') continue;
     for (let i = 0; i + 2 < w.p.length; i += 2) {
-      const s = { ax: w.p[i], ay: w.p[i + 1], bx: w.p[i + 2], by: w.p[i + 3], r: w.w / 2 };
+      const s = { ax: w.p[i], ay: w.p[i + 1], bx: w.p[i + 2], by: w.p[i + 3], r: w.w / 2, n: w.n };
       waterGrid.add(s, Math.min(s.ax, s.bx) - s.r, Math.min(s.ay, s.by) - s.r, Math.max(s.ax, s.bx) + s.r, Math.max(s.ay, s.by) + s.r);
     }
   }
@@ -105,8 +105,13 @@ const World = (() => {
     }
     return found;
   }
-  function isWater(x, y) {
+  // `ford`: a tank may wade through the rivers listed in TOWN.fordable
+  function isWater(x, y, ford) {
     if (roadAt(x, y, 0.6)) return false; // bridges and fords along roads
+    if (ford && TOWN.fordable.length) {
+      for (const s of waterGrid.query(x - 25, y - 25, x + 25, y + 25, tmpW))
+        if (TOWN.fordable.includes(s.n) && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r + 14) ** 2) return false;
+    }
     for (const s of waterGrid.query(x, y, x, y, tmpW))
       if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < s.r * s.r * 0.8) return true;
     const a = areaAt(x, y);
@@ -123,13 +128,13 @@ const World = (() => {
   const tmpB = [];
   function insideBuilding(x, y) {
     for (const b of bGrid.query(x, y, x, y, tmpB))
-      if (b.c !== 3 && x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && inRing(x, y, b.p)) return b;
+      if (b.c !== 3 && !b.dead && x >= b.bb[0] && x <= b.bb[2] && y >= b.bb[1] && y <= b.bb[3] && inRing(x, y, b.p)) return b;
     return null;
   }
   const tmpE = [];
   function lineOfSight(ax, ay, bx, by) {
     for (const e of edgeGrid.query(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), tmpE))
-      if (segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
+      if (!e.b.dead && segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
     return true;
   }
 
@@ -214,7 +219,7 @@ const World = (() => {
     const goal = nodes[b], open = new Heap();
     for (const [n, c] of sources) { gScore[n] = c; came[n] = -1; seen[n] = run; open.push(n, c); }
     let guard = 0;
-    while (open.size && guard++ < 40000) {
+    while (open.size && guard++ < 200000) {
       const u = open.pop();
       if (u === b) {
         const path = [];
@@ -292,7 +297,30 @@ const World = (() => {
     return best;
   }
 
-  return { pinched, passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
+  // ---------- terrain (only where height data exists) ----------
+  let hills = null;
+  if (D.height) {
+    const bin = atob(D.height.h), h = new Int16Array(bin.length / 2);
+    for (let i = 0; i < h.length; i++) h[i] = (bin.charCodeAt(2 * i) | bin.charCodeAt(2 * i + 1) << 8) << 16 >> 16;
+    hills = { h, cols: D.height.cols, rows: D.height.rows, step: D.height.step };
+  }
+  function elevation(x, y) {
+    if (!hills) return 0;
+    const fx = clamp(x / hills.step, 0, hills.cols - 1.001), fy = clamp(y / hills.step, 0, hills.rows - 1.001);
+    const i = fx | 0, j = fy | 0, tx = fx - i, ty = fy - j, a = j * hills.cols + i, b = a + hills.cols;
+    return lerp(lerp(hills.h[a], hills.h[a + 1], tx), lerp(hills.h[b], hills.h[b + 1], tx), ty);
+  }
+  // gradient in metres per metre; points uphill
+  function slope(x, y, out = { x: 0, y: 0 }) {
+    if (!hills) { out.x = out.y = 0; return out; }
+    out.x = (elevation(x + 10, y) - elevation(x - 10, y)) / 20;
+    out.y = (elevation(x, y + 10) - elevation(x, y - 10)) / 20;
+    return out;
+  }
+
+  const zones = (D.zones || []).map(z => ({ n: z.n, x: z.x / 10, y: z.y / 10, a: z.a }));
+
+  return { zones, hills, elevation, slope, pinched, passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
     nodes, nodeGrid, mainComp, nearestNode, trafficEdge, isTrafficNode, route, routeFrom, pathLength, driveDistance, snap, poi,
     roadAt, areaAt, isWater, surface, insideBuilding, lineOfSight, streetName, district, names: D.names, osm: D.osm };
 })();

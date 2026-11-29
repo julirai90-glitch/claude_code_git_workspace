@@ -10,7 +10,8 @@ function load() {
 }
 const pw = load();
 const exe = process.env.CHROMIUM_PATH || path.join(os.homedir(), '.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell');
-const URL = 'file://' + path.join(__dirname, '..', 'index.html');
+// TOWN=chur tests the Chur build
+const URL = 'file://' + path.join(__dirname, '..', process.env.TOWN === 'chur' ? '../chur-spiel' : '.', 'index.html');
 
 async function open(device = 'desktop') {
   const browser = await pw.chromium.launch({ executablePath: fs.existsSync(exe) ? exe : undefined, args: ['--disk-cache-dir=/dev/shm/glspiel/cache'] });

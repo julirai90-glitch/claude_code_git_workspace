@@ -28,7 +28,7 @@ const Render = (() => {
   const AREA_COL = {
     resid: '#8f9a76', industry: '#8d8b84', farm: '#9aa35c', meadow: '#7c9c4f', forest: '#3f6237', scrub: '#587643',
     rock: '#8a8880', grass: '#79a052', park: '#6f9c4c', cemetery: '#76905e', garden: '#7f9a55', play: '#c2a878',
-    pitch: '#4f9a6a', parking: '#73747a', plaza: '#b4aa98', pool: '#4fb4d6', water: '#3b7f9e',
+    pitch: '#4f9a6a', parking: '#73747a', plaza: '#b4aa98', pool: '#4fb4d6', water: '#3b7f9e', military: '#8d8f62', gravel: '#b3ab95',
   };
   const ROAD_COL = ['#55575e', '#585a60', '#5e6066', '#6a6b70', '#aea48f', '#97815d', '#b3ab9a', '#a49c90', '#b9b6ae'];
 
@@ -101,6 +101,15 @@ const Render = (() => {
         for (let y = y0; y < y1; y += 1.2) { g.moveTo(x0, y); g.lineTo(x1, y); }
         g.stroke(); g.restore();
       }
+    }
+    hillShade(g, x0, y0);
+    contours(g, x0, y0);
+    // military ground: fence line as mapped
+    for (const a of areas) {
+      if (a.l !== 'military') continue;
+      g.beginPath();
+      for (const ring of a.rings) { poly(g, ring); g.closePath(); }
+      g.lineWidth = .7; g.strokeStyle = 'rgba(90,40,30,.85)'; g.setLineDash([2.4, 1.4]); g.stroke(); g.setLineDash([]);
     }
     // waterways
     g.lineJoin = g.lineCap = 'round';
@@ -189,7 +198,7 @@ const Render = (() => {
     const blds = World.bGrid.query(x0 - 14, y0 - 14, x1 + 14, y1 + 14, []);
     g.fillStyle = 'rgba(20,24,45,.25)';
     for (const b of blds) {
-      if (b.c === 3) continue;
+      if (b.c === 3 || b.dead) continue;
       const d = Math.min(b.h * .38, 7), p = b.p;
       g.beginPath();
       for (let k = 0; k < p.length; k += 2) {
@@ -200,6 +209,7 @@ const Render = (() => {
     }
     for (const b of blds) {
       if (b.c === 3) continue;
+      if (b.dead) { rubble(g, b); continue; }
       g.beginPath(); poly(g, b.p); g.closePath();
       g.fillStyle = '#5b5650'; g.fill();
       g.lineWidth = .7; g.strokeStyle = 'rgba(30,30,30,.25)'; g.stroke();
@@ -218,7 +228,100 @@ const Render = (() => {
         if (inside && !World.roadAt(tx, ty, 3)) stampTree(g, tx, ty, a.l === 'forest' ? 2.4 + q() * 1.8 : 1 + q(), q() < .55 ? 1 : 0);
       }
     }
+    mapEdge(g, x0, y0, segs);
     return c;
+  }
+
+  // relief: light from the north-west, computed on a coarse grid and smoothly scaled up
+  function hillShade(g, x0, y0) {
+    if (!World.hills) return;
+    const cell = 8, n = CHUNK / cell + 2, c = document.createElement('canvas');
+    c.width = c.height = n;
+    const h = c.getContext('2d'), img = h.createImageData(n, n), grad = { x: 0, y: 0 };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      World.slope(x0 + (i - .5) * cell, y0 + (j - .5) * cell, grad);
+      const steep = Math.hypot(grad.x, grad.y), light = (grad.x + grad.y) * .75, o = (j * n + i) * 4;
+      const dark = light < 0;
+      img.data[o] = dark ? 12 : 255; img.data[o + 1] = dark ? 18 : 245; img.data[o + 2] = dark ? 45 : 205;
+      img.data[o + 3] = Math.min(150, Math.abs(light) * (dark ? 200 : 130) + Math.max(0, steep - .55) * 90);
+    }
+    h.putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(c, x0 - cell, y0 - cell, n * cell, n * cell);
+  }
+  // contour lines every 20 m of height
+  function contours(g, x0, y0) {
+    if (!World.hills) return;
+    const cell = 8;
+    g.beginPath();
+    for (let y = y0; y < y0 + CHUNK; y += cell) for (let x = x0; x < x0 + CHUNK; x += cell) {
+      const v = [World.elevation(x, y), World.elevation(x + cell, y), World.elevation(x + cell, y + cell), World.elevation(x, y + cell)];
+      const lo = Math.min(...v), hi = Math.max(...v);
+      if (hi - lo < .6) continue;
+      for (let level = Math.ceil(lo / 20) * 20; level <= hi; level += 20) {
+        const pts = [];
+        const corner = [[x, y], [x + cell, y], [x + cell, y + cell], [x, y + cell]];
+        for (let k = 0; k < 4; k++) {
+          const a = v[k], b = v[(k + 1) % 4];
+          if ((a < level) === (b < level)) continue;
+          const t = (level - a) / (b - a), p = corner[k], q = corner[(k + 1) % 4];
+          pts.push([lerp(p[0], q[0], t), lerp(p[1], q[1], t)]);
+        }
+        if (pts.length >= 2) { g.moveTo(...pts[0]); g.lineTo(...pts[1]); }
+      }
+    }
+    g.lineWidth = .35; g.strokeStyle = 'rgba(70,50,20,.22)'; g.stroke();
+  }
+
+  function rubble(g, b) {
+    g.beginPath(); poly(g, b.p); g.closePath(); g.fillStyle = '#6d6259'; g.fill();
+    const q = rng(b.s + 3);
+    for (let i = 0; i < Math.min(60, b.area / 1.5); i++) {
+      const x = lerp(b.bb[0], b.bb[2], q()), y = lerp(b.bb[1], b.bb[3], q());
+      if (!inRing(x, y, b.p)) continue;
+      g.save(); g.translate(x, y); g.rotate(q() * 6);
+      g.fillStyle = ['#a4503c', '#d9cdb4', '#8a837b', '#5b4636'][i % 4];
+      g.fillRect(-.6, -.2, .5 + q() * 1.2, .25 + q() * .5);
+      g.restore();
+    }
+  }
+
+  // the end of the map: darkness beyond it and barriers on the roads leading out
+  function mapEdge(g, x0, y0, roadSegs) {
+    if (!TOWN.edgeMarkers) return;
+    const x1 = x0 + CHUNK, y1 = y0 + CHUNK, W = World.W, H = World.H, F = 45;
+    if (x0 > F && y0 > F && x1 < W - F && y1 < H - F) return;
+    const fade = (ax, ay, bx, by, rx, ry, rw, rh) => {
+      const gr = g.createLinearGradient(ax, ay, bx, by);
+      gr.addColorStop(0, 'rgba(8,14,11,.92)'); gr.addColorStop(1, 'rgba(8,14,11,0)');
+      g.fillStyle = gr; g.fillRect(rx, ry, rw, rh);
+    };
+    g.fillStyle = 'rgba(8,14,11,.92)';
+    if (x0 < 0) g.fillRect(x0, y0, -x0, CHUNK);
+    if (y0 < 0) g.fillRect(x0, y0, CHUNK, -y0);
+    if (x1 > W) g.fillRect(W, y0, x1 - W, CHUNK);
+    if (y1 > H) g.fillRect(x0, H, CHUNK, y1 - H);
+    if (x0 < F) fade(0, 0, F, 0, 0, y0, F, CHUNK);
+    if (y0 < F) fade(0, 0, 0, F, x0, 0, CHUNK, F);
+    if (x1 > W - F) fade(W, 0, W - F, 0, W - F, y0, F, CHUNK);
+    if (y1 > H - F) fade(0, H, 0, H - F, x0, H - F, CHUNK, F);
+    const M = 9;
+    for (const s of roadSegs) {
+      if (s.r.k > 4) continue;
+      for (const [axis, line] of [[0, M], [0, W - M], [1, M], [1, H - M]]) {
+        const a = axis ? s.ay : s.ax, b = axis ? s.by : s.bx;
+        if ((a < line) === (b < line)) continue;
+        const t = (line - a) / (b - a), x = lerp(s.ax, s.bx, t), y = lerp(s.ay, s.by, t);
+        g.save(); g.translate(x, y); g.rotate(axis ? 0 : Math.PI / 2);
+        for (let i = -s.r.w / 2; i < s.r.w / 2; i += 1) { g.fillStyle = (Math.floor(i + 20) % 2) ? '#e8e8e8' : '#d2342a'; g.fillRect(i, -.5, 1, 1); }
+        g.restore();
+      }
+    }
+  }
+
+  function invalidate(x0, y0, x1, y1) {
+    for (let i = Math.floor((x0 - 14) / CHUNK); i <= Math.floor((x1 + 14) / CHUNK); i++)
+      for (let j = Math.floor((y0 - 14) / CHUNK); j <= Math.floor((y1 + 14) / CHUNK); j++) chunks.delete(i + ',' + j);
   }
 
   let builtThisFrame = 0, prevX = 0, prevY = 0;
@@ -291,7 +394,7 @@ const Render = (() => {
     const detail = cam.s > 4.5 && !quality.low;
     for (const b of vis) {
       const p = b.p, n = p.length;
-      if (n > roofBuf.length) continue;
+      if (b.dead || n > roofBuf.length) continue;
       const k = b.h * LEAN, [roof, wall] = colours(b);
       for (let i = 0; i < n; i += 2) {
         roofBuf[i] = p[i] + (p[i] - cam.x) * k;
@@ -377,9 +480,9 @@ const Render = (() => {
 
   // The twin towers of the Stadtkirche (built 1863-66 by Ferdinand Stadler). Position from the two corner
   // bays of the footprint; shape and height are schematic.
-  const TOWERS = [[1716.8, 3729.6], [1725.4, 3747.2]], TOWER_A = -.46, TOWER_H = 34, SPIRE_H = 46;
+  const TOWERS = TOWN.towers || [], TOWER_A = -.46, TOWER_H = 34, SPIRE_H = 46;
   function drawTowers() {
-    if (Math.abs(cam.x - 1720) > 220 || Math.abs(cam.y - 3740) > 220) return;
+    if (!TOWERS.length || Math.abs(cam.x - TOWERS[0][0]) > 220 || Math.abs(cam.y - TOWERS[0][1]) > 220) return;
     const lift = (x, y, h) => [x + (x - cam.x) * h * LEAN * .7, y + (y - cam.y) * h * LEAN * .7];
     const order = TOWERS.slice().sort((a, b) => dist(b[0], b[1], cam.x, cam.y) - dist(a[0], a[1], cam.x, cam.y));
     for (const [tx, ty] of order) {
@@ -427,6 +530,7 @@ const Render = (() => {
   function drawProps(x0, y0, x1, y1, t) {
     props.query(x0 - 5, y0 - 5, x1 + 5, y1 + 5, visP);
     for (const o of visP) {
+      if (o.dead) continue;
       if (o.kind === 'fountain') {
         ctx.fillStyle = '#c9c4b6'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.5, 0, TAU); ctx.fill();
         ctx.fillStyle = '#58b2cf'; ctx.beginPath(); ctx.arc(o.x, o.y, 1.1, 0, TAU); ctx.fill();
@@ -442,19 +546,42 @@ const Render = (() => {
 
   // ----- vehicle sprites -----
   const sprites = new Map();
+  const padOf = type => type.tank ? 5 : 1; // the gun barrel reaches beyond the hull
   function sprite(type, colour) {
     const key = type.id + colour;
     let c = sprites.get(key);
     if (c) return c;
-    const S = 16, L = type.len, Wd = type.wid;
+    const S = 16, L = type.len, Wd = type.wid, pad = padOf(type);
     c = document.createElement('canvas');
-    c.width = Math.ceil((L + 1) * S); c.height = Math.ceil((Wd + 1) * S);
+    c.width = Math.ceil((L + pad) * S); c.height = Math.ceil((Wd + 1) * S);
     const g = c.getContext('2d');
-    g.scale(S, S); g.translate((L + 1) / 2, (Wd + 1) / 2);
+    g.scale(S, S); g.translate((L + pad) / 2, (Wd + 1) / 2);
     const rr = (x, y, w, h, r, f) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = f; g.fill(); };
     const wheel = (x, y, l, w) => rr(x - l / 2, y - w / 2, l, w, w * .3, '#17181b');
     const hl = L / 2, hw = Wd / 2;
-    if (type.id === 'traktor') {
+    if (type.bike) {
+      const moto = type.id === 'motorrad';
+      wheel(-hl * .66, 0, moto ? .72 : .66, moto ? .24 : .1); wheel(hl * .66, 0, moto ? .68 : .66, moto ? .2 : .1);
+      rr(-hl * .62, moto ? -.17 : -.05, hl * 1.2, moto ? .34 : .1, .1, colour);
+      if (moto) { rr(-hl * .15, -.27, hl * .55, .54, .2, shade(colour, 1.15)); rr(-hl * .62, -.16, hl * .45, .32, .12, '#222'); }
+      rr(hl * .42, -type.wid / 2 + .04, .1, type.wid - .08, .05, '#333');
+    } else if (type.tank) {
+      for (const sy of [-hw, hw - .8]) {
+        rr(-hl, sy, L - .2, .8, .3, '#2b2d25');
+        for (let x = -hl + .2; x < hl - .4; x += .42) rr(x, sy + .06, .18, .68, .04, '#44473a');
+      }
+      rr(-hl + .25, -hw + .62, L - .75, Wd - 1.24, .45, colour);
+      rr(hl - .9, -hw + .75, .6, Wd - 1.5, .2, shade(colour, .82));
+      for (let i = 0; i < 4; i++) rr(-hl + .45 + i * .3, -.7, .15, 1.4, .05, shade(colour, .7));
+      rr(.5, -.27, hl + 1.5, .54, .1, '#23261c');
+      rr(.5, -.17, hl + 1.45, .34, .08, shade(colour, 1.05));
+      rr(hl + 1.6, -.32, .55, .64, .1, '#23261c');
+      rr(-1.75, -1.32, 3.15, 2.64, .9, '#262a1d');
+      rr(-1.6, -1.18, 2.85, 2.36, .8, shade(colour, 1.32));
+      rr(-1.05, -.62, .95, .95, .48, '#2f3324');
+      rr(-.9, -.47, .65, .65, .33, shade(colour, .95));
+      rr(.2, -.85, .6, .5, .12, shade(colour, .9));
+    } else if (type.id === 'traktor') {
       wheel(-hl * .5, -hw, 1.6, .55); wheel(-hl * .5, hw, 1.6, .55); wheel(hl * .65, -hw * .8, .9, .36); wheel(hl * .65, hw * .8, .9, .36);
       rr(-hl * .1, -hw * .42, hl * 1.08, hw * .84, .25, colour);
       rr(-hl * .85, -hw * .66, hl * .85, hw * 1.32, .25, shade(colour, .82));
@@ -462,7 +589,7 @@ const Render = (() => {
       rr(-hl * .68, -hw * .44, hl * .52, hw * .88, .1, '#e9e4d4');
       rr(hl * .5, -.08, .16, .16, .08, '#222');
       rr(hl * .92, -hw * .34, .1, hw * .68, .03, '#222');
-    } else {
+    } else if (!type.bike && !type.tank) {
       for (const sx of [-hl * .62, hl * .62]) for (const sy of [-hw * .93, hw * .93]) wheel(sx, sy, .85, .34);
       rr(-hl, -hw, L, Wd, type.id === 'sport' ? .75 : .45, shade(colour, .7));
       rr(-hl + .12, -hw + .1, L - .24, Wd - .2, type.id === 'sport' ? .65 : .4, colour);
@@ -496,7 +623,14 @@ const Render = (() => {
   }
 
   function drawVehicle(v, t) {
-    const c = sprite(v.type, v.colour), L = v.type.len, Wd = v.type.wid;
+    const c = sprite(v.type, v.colour), L = v.type.len, Wd = v.type.wid, pad = padOf(v.type);
+    if (v.crushed) { // flattened by the tank
+      ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(v.a); ctx.scale(1.08, 1.2); ctx.globalAlpha = .75;
+      ctx.drawImage(c, -(L + pad) / 2, -(Wd + 1) / 2, L + pad, Wd + 1);
+      ctx.fillStyle = 'rgba(25,22,20,.55)'; ctx.fillRect(-L / 2, -Wd * .3, L, Wd * .22); ctx.fillRect(-L / 2, Wd * .1, L, Wd * .22);
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.translate(v.x + .45, v.y + .55); ctx.rotate(v.a);
     ctx.fillStyle = 'rgba(10,12,25,.32)';
@@ -504,7 +638,13 @@ const Render = (() => {
     ctx.restore();
     ctx.save();
     ctx.translate(v.x, v.y); ctx.rotate(v.a);
-    ctx.drawImage(c, -(L + 1) / 2, -(Wd + 1) / 2, L + 1, Wd + 1);
+    ctx.drawImage(c, -(L + pad) / 2, -(Wd + 1) / 2, L + pad, Wd + 1);
+    if (v.type.bike && (v.driver || v.ai)) { // the rider
+      ctx.fillStyle = v.rider || '#f2c230'; ctx.beginPath(); ctx.ellipse(-.05, 0, .3, .46, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = v.type.id === 'motorrad' ? '#1d1f24' : '#e8e4da'; ctx.beginPath(); ctx.arc(.14, 0, .27, 0, TAU); ctx.fill();
+      ctx.strokeStyle = v.rider || '#f2c230'; ctx.lineWidth = .13;
+      ctx.beginPath(); ctx.moveTo(-.05, -.32); ctx.lineTo(L * .24, -.3); ctx.moveTo(-.05, .32); ctx.lineTo(L * .24, .3); ctx.stroke();
+    }
     if (v.hp < 55) {
       ctx.fillStyle = 'rgba(20,18,16,.5)';
       ctx.beginPath(); ctx.ellipse(L * .32, -Wd * .15, .7, .5, .5, 0, TAU); ctx.fill();
@@ -544,7 +684,7 @@ const Render = (() => {
     ctx.restore();
   }
 
-  return { canvas, ctx, cam, resize, adapt, quality, baseScale, drawGround, drawTowers, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
+  return { invalidate, canvas, ctx, cam, resize, adapt, quality, baseScale, drawGround, drawTowers, drawBuildings, drawProps, drawVehicle, drawPerson, props, shade,
     touchDevice, LEAN, tree,
     get vw() { return vw; }, get vh() { return vh; }, get dpr() { return dpr; }, get chunkCount() { return chunks.size; } };
 })();

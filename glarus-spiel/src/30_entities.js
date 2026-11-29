@@ -7,6 +7,9 @@ const TYPES = {
   transporter: { id: 'transporter', name: 'Lieferwagen', len: 5.4, wid: 2.15, max: 31, acc: 9.5, grip: 8, turn: 2.2, mass: 1.9 },
   bus: { id: 'bus', name: 'Ortsbus', len: 10.4, wid: 2.55, max: 24, acc: 6.5, grip: 9, turn: 1.6, mass: 4.5 },
   traktor: { id: 'traktor', name: 'Traktor', len: 4.1, wid: 2.25, max: 15, acc: 8, grip: 12, turn: 2.4, mass: 2.6, offroad: true },
+  velo: { id: 'velo', name: 'Velo', len: 1.9, wid: .75, max: 9.5, acc: 5.5, grip: 11, turn: 3.4, mass: .3, bike: true, silent: true },
+  motorrad: { id: 'motorrad', name: 'Motorrad', len: 2.3, wid: .9, max: 47, acc: 19, grip: 8.6, turn: 3.2, mass: .5, bike: true },
+  panzer: { id: 'panzer', name: 'Panzer', len: 7.2, wid: 3.5, max: 13.5, acc: 5.5, grip: 14, turn: 1.25, mass: 30, offroad: true, tank: true },
   polizei: { id: 'polizei', name: 'Polizeiauto', len: 4.7, wid: 1.9, max: 43, acc: 17, grip: 9.5, turn: 2.8, mass: 1.5 },
 };
 const PAINT = ['#c8312b', '#2f5fae', '#e8e8e4', '#2b2d33', '#8d9399', '#3c7d4f', '#d8932b', '#6e3c8c', '#1f8a96', '#b9bec6'];
@@ -24,7 +27,7 @@ const Ent = (() => {
     const v = {
       id: nextId++, type: t, x, y, a, vx: 0, vy: 0, w: 0, r, offs, hp: 100,
       colour: colour || (type === 'taxi' ? '#e9e7df' : type === 'polizei' ? '#e9ebee' : type === 'bus' ? '#e9b51f'
-        : type === 'traktor' ? pick(['#3c8a3f', '#b8352c']) : pick(PAINT)),
+        : type === 'traktor' ? pick(['#3c8a3f', '#b8352c']) : type === 'panzer' ? '#5d6b41' : pick(PAINT)),
       ai: null, driver: false, braking: false, siren: false, burn: 0, dead: false, slip: 0, tag: '', keep: false, inWater: 0,
     };
     vehicles.push(v);
@@ -33,6 +36,7 @@ const Ent = (() => {
   const speedOf = v => Math.hypot(v.vx, v.vy);
   const forwardSpeed = v => v.vx * Math.cos(v.a) + v.vy * Math.sin(v.a);
 
+  const grad = { x: 0, y: 0 };
   // Arcade physics for a player-driven or free-rolling vehicle.
   function drive(v, ctl, dt) {
     const t = v.type, c = Math.cos(v.a), s = Math.sin(v.a);
@@ -42,6 +46,12 @@ const Ent = (() => {
     if (!t.offroad && surf === 'grass') { max *= .62; grip *= .55; drag = .35; }
     if (surf === 'forest') { max *= t.offroad ? .75 : .28; grip *= .6; drag = t.offroad ? .2 : 1.4; }
     if (v.hp < 30) max *= .6;
+    // hills: uphill costs speed, downhill pushes (much gentler on the road)
+    if (World.hills) {
+      const g = World.slope(v.x, v.y, grad), along = g.x * c + g.y * s, road = surf === 'road';
+      vf -= along * (road ? 3.5 : 7) * (t.tank ? .3 : 1) * dt;
+      if (!road && along * Math.sign(vf || 1) > 0) max *= Math.max(.25, 1 - Math.hypot(g.x, g.y) * (t.tank ? .5 : 1.1));
+    }
     const boost = ctl.boost && !v.dead;
     if (boost) { max *= 1.3; if (vf > -1 && vf < max) vf += 17 * dt; }
     const thr = v.dead ? 0 : ctl.thr;
@@ -65,7 +75,8 @@ const Ent = (() => {
     v.vx = vf * c - vr * s;
     v.vy = vf * s + vr * c;
     const sp = Math.abs(vf);
-    let yaw = ctl.steer * t.turn * clamp(vf / 5, -1, 1) / (1 + sp / 48);
+    // tracks can turn on the spot
+    let yaw = ctl.steer * t.turn * (t.tank ? (vf < -.5 ? -1 : 1) : clamp(vf / 5, -1, 1) / (1 + sp / 48));
     if (ctl.hand) yaw *= 1.45;
     v.w *= Math.exp(-6 * dt);
     v.a += (yaw + v.w) * dt;
@@ -93,9 +104,11 @@ const Ent = (() => {
         }
       };
       for (const e of World.edgeGrid.query(cx - r, cy - r, cx + r, cy + r, qe)) {
-        if (e.pass && World.passable(e, cx, cy)) continue;
+        if (e.b.dead || (e.pass && World.passable(e, cx, cy))) continue;
         const d2 = segDist2(cx, cy, e.ax, e.ay, e.bx, e.by);
         if (d2 < r * r) {
+          // a tank goes straight through sheds, garages and small houses
+          if (v.type.tank && e.b.area <= SMALL && speedOf(v) > 1.2) { demolish(e.b); v.vx *= .82; v.vy *= .82; continue; }
           const d = Math.sqrt(d2);
           let nx = (cx - SEG.x) / (d || 1), ny = (cy - SEG.y) / (d || 1);
           let pen = r - d;
@@ -105,7 +118,12 @@ const Ent = (() => {
         }
       }
       for (const o of Render.props.query(cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2, qp)) {
+        if (o.dead) continue;
         const rad = o.kind === 'fountain' ? 1.5 : .45;
+        if (v.type.tank && o.kind === 'tree' && speedOf(v) > 1) {
+          if (dist(o.x, o.y, cx, cy) < r + rad) { o.dead = true; fallen.push(o); debris(o.x, o.y, ['#3f6237', '#6b4a2a', '#577f47'], 14); }
+          continue;
+        }
         const d = dist(o.x, o.y, cx, cy);
         if (d < r + rad && d > .01) hit((cx - o.x) / d, (cy - o.y) / d, r + rad - d);
       }
@@ -117,12 +135,19 @@ const Ent = (() => {
     }
     // Safety net: a car must never end up inside a house (row houses share walls, there is no way out).
     const house = World.insideBuilding(v.x, v.y);
-    if (house && !(World.roadAt(v.x, v.y, 0) && World.roadAt(v.x, v.y, 0).s.r.k <= 4)) {
+    if (house && !(v.type.tank && house.area <= SMALL) && !(World.roadAt(v.x, v.y, 0) && World.roadAt(v.x, v.y, 0).s.r.k <= 4)) {
       if (!World.insideBuilding(px, py)) { v.x = px; v.y = py; v.vx *= -.25; v.vy *= -.25; }
+    }
+    // too steep to climb (roads are always passable)
+    if (World.hills && !World.roadAt(v.x, v.y, 1.5)) {
+      const g = World.slope(v.x, v.y, grad);
+      if (Math.hypot(g.x, g.y) > (v.type.tank ? 1 : .65) && (v.x - px) * g.x + (v.y - py) * g.y > 0) {
+        v.x = px; v.y = py; impact = Math.max(impact, speedOf(v) * .25); v.vx *= -.3; v.vy *= -.3;
+      }
     }
     if (checkWater) {
       const c = Math.cos(v.a), s = Math.sin(v.a), h = v.type.len * .35 * Math.sign(forwardSpeed(v) || 1);
-      if (World.isWater(v.x + c * h, v.y + s * h) && !World.isWater(px, py)) {
+      if (World.isWater(v.x + c * h, v.y + s * h, v.type.tank) && !World.isWater(px, py, v.type.tank)) {
         splash(v.x + c * h, v.y + s * h);
         v.x = px; v.y = py;
         impact = Math.max(impact, speedOf(v) * .6);
@@ -133,10 +158,46 @@ const Ent = (() => {
     return impact;
   }
 
+  function overlaps(a, b) {
+    const ca = Math.cos(a.a), sa = Math.sin(a.a), cb = Math.cos(b.a), sb = Math.sin(b.a);
+    return a.offs.some(oa => b.offs.some(ob => dist(a.x + ca * oa, a.y + sa * oa, b.x + cb * ob, b.y + sb * ob) < a.r + b.r));
+  }
+
+  // ----- demolition (tank only): buildings and trees come back on restart -----
+  const SMALL = 100, ruins = [], fallen = [];
+  function debris(x, y, cols, n) {
+    for (let i = 0; i < n; i++) particle({ x: x + (R() - .5) * 3, y: y + (R() - .5) * 3, vx: (R() - .5) * 13, vy: (R() - .5) * 13, life: .4 + R() * .6, r: .2 + R() * .35, col: pick(cols) });
+  }
+  function demolish(b) {
+    if (b.dead) return;
+    b.dead = true; ruins.push(b);
+    debris(b.x, b.y, ['#a4503c', '#d9cdb4', '#6f6a68', '#8a5a3c'], 40);
+    for (let i = 0; i < 10; i++) smoke(b.x + (R() - .5) * 6, b.y + (R() - .5) * 6, false, true);
+    Render.invalidate(b.bb[0], b.bb[1], b.bb[2], b.bb[3]);
+    if (typeof Sound !== 'undefined') Sound.crash(30);
+    if (api.onDemolish) api.onDemolish(b);
+  }
+  function rebuild() {
+    for (const b of ruins.splice(0)) { b.dead = false; Render.invalidate(b.bb[0], b.bb[1], b.bb[2], b.bb[3]); }
+    for (const o of fallen.splice(0)) o.dead = false;
+  }
+
   // Circle based vehicle-vehicle collision with impulse exchange.
   function collidePair(a, b) {
     const reach = (a.type.len + b.type.len) / 2;
     if (Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) return 0;
+    if (a.type.tank !== b.type.tank) {
+      const tank = a.type.tank ? a : b, other = tank === a ? b : a;
+      if (overlaps(tank, other)) {
+        if (!other.crushed && speedOf(tank) > .8) {
+          other.crushed = other.dead = true; other.hp = 0; other.burn = 0; other.ai = null; other.siren = false; other.driver = false;
+          debris(other.x, other.y, ['#222', other.colour, '#999'], 16); sparks(other.x, other.y, 8);
+          if (typeof Sound !== 'undefined') Sound.crash(18);
+          return 0;
+        }
+        if (other.crushed) return 0; // flat wrecks no longer block the tracks
+      }
+    }
     let impact = 0;
     const ca = Math.cos(a.a), sa = Math.sin(a.a), cb = Math.cos(b.a), sb = Math.sin(b.a);
     for (const oa of a.offs) for (const ob of b.offs) {
@@ -161,7 +222,7 @@ const Ent = (() => {
 
   function damage(v, impact) {
     if (impact < 5 || v.dead) return;
-    v.hp -= (impact - 5) * .85 / Math.sqrt(v.type.mass); // forgiving on purpose: wrecks should be rare
+    v.hp -= (impact - 5) * .85 / Math.sqrt(Math.max(1, v.type.mass)) * (v.type.tank ? .1 : 1); // forgiving on purpose: wrecks should be rare
     if (v.hp <= 0) { v.hp = 0; v.dead = true; v.burn = 6; }
   }
 
@@ -350,8 +411,9 @@ const Ent = (() => {
     return { st, update, hit, path: best };
   })();
 
-  function clear() { vehicles.length = 0; peds.length = 0; particles.length = 0; skids.length = 0; }
+  function clear() { vehicles.length = 0; peds.length = 0; particles.length = 0; skids.length = 0; rebuild(); }
 
-  return { vehicles, peds, particles, skids, makeVehicle, makePed, drive, collideStatic, collidePair, damage, speedOf, forwardSpeed,
+  const api = { SMALL, ruins, demolish, onDemolish: null, vehicles, peds, particles, skids, makeVehicle, makePed, drive, collideStatic, collidePair, damage, speedOf, forwardSpeed,
     updatePed, updateEffects, explode, skidMarks, sparks, splash, smoke, fire, particle, train, walkable, clear };
+  return api;
 })();

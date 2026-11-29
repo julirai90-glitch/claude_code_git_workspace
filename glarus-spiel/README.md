@@ -12,9 +12,12 @@ Eine Datei, kein Server, keine Bibliotheken: **`index.html` im Browser öffnen**
 | Ziger-Turbo / zu Fuss rennen | Shift |
 | Ein- / Aussteigen | E oder Enter |
 | Karte und Navi-Ziel | M |
-| Hupe / Radio / Pause | H / R / Esc oder P |
+| Hupe / Radio / Vollbild / Pause | H / R / V / Esc oder P |
 | Handy | Daumen links in die Fahrtrichtung schieben, Knöpfe rechts |
 | Gamepad | Stick, Trigger, A Drift, B Turbo, Y Einsteigen |
+
+Fahrzeuge: Autos, Lieferwagen, Bus, Traktor, Velo und Motorrad. Der Kern wird auch von `../chur-spiel/` genutzt
+(Ortseinstellungen in `towns/`).
 
 Modi: **Geschichte** (10 Aufträge bis zur Landsgemeinde), **Freie Fahrt** (mit 20 versteckten Zigerstöckli),
 **Kurierschicht** (echte Adressen gegen die Uhr), **Stadtrunde** (Zeitfahren mit Geist),
@@ -43,7 +46,7 @@ Maximum 13,8 m.
 ```sh
 sh build/fetch_osm.sh          # OSM-Abzug (Overpass) nach data/raw-osm.json, gitignored
 python3 build/build_map.py     # -> data/map.json
-python3 build/bundle.py        # src/ + data/map.json -> index.html
+python3 build/bundle.py        # towns/ + src/ + Karte -> index.html (Glarus und Chur)
 sh test/run.sh                 # baut und prüft alles (braucht playwright-core + Chromium)
 ```
 

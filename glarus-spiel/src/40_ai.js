@@ -75,7 +75,7 @@ const AI = (() => {
       const lx = dx * c + dy * s, ly = -dx * s + dy * c;
       if (lx > 0 && lx < look + rad && Math.abs(ly) < v.type.wid / 2 + rad * .65 + .2) near = Math.min(near, lx - rad);
     };
-    for (const o of obstacles.vehicles) if (o !== v) {
+    for (const o of obstacles.vehicles) if (o !== v && !o.crushed) {
       const oc = Math.cos(o.a), os = Math.sin(o.a);
       for (const off of o.offs) test(o.x + oc * off, o.y + os * off, o.r);
     }
@@ -107,6 +107,7 @@ const AI = (() => {
     }
     let want = [14, 12, 9, 5.5][wp.k] || 8;
     if (v.type.id === 'bus' || v.type.id === 'traktor') want *= .75;
+    want = Math.min(want, v.type.max * (v.type.id === 'velo' ? .65 : 1));
     const speed = Math.max(0, Ent.forwardSpeed(v));
     if (speed < .6) ai.stopped += dt; else if (speed > 2.5) ai.stopped = 0;
     if (ai.ghost > 0) ai.ghost -= dt;
@@ -216,7 +217,7 @@ const AI = (() => {
     const add = (x, y, a) => {
       if (!free(x, y, a)) return;
       const r = q();
-      const type = r < .42 ? 'klein' : r < .74 ? 'limo' : r < .84 ? 'transporter' : r < .92 ? 'sport' : r < .96 ? 'taxi' : 'traktor';
+      const type = r < .36 ? 'klein' : r < .65 ? 'limo' : r < .74 ? 'transporter' : r < .80 ? 'sport' : r < .83 ? 'taxi' : r < .86 ? 'traktor' : r < .94 ? 'velo' : 'motorrad';
       const s = { x, y, a, type, colour: null, v: null, used: false };
       slots.push(s); slotGrid.add(s, x, y, x, y);
     };
@@ -250,6 +251,40 @@ const AI = (() => {
     }
   })();
 
+  // tractors wait along farm tracks
+  (function farmSlots() {
+    const q = rng(77);
+    let n = 0;
+    for (const r of World.roads) {
+      if (r.k !== 5 || r.p.length < 4 || q() > .3 || n > 60) continue;
+      const dx = r.p[2] - r.p[0], dy = r.p[3] - r.p[1], l = Math.hypot(dx, dy);
+      if (l < 8) continue;
+      const x = r.p[0] + dx / 2, y = r.p[1] + dy / 2, area = World.areaAt(x, y);
+      if (World.insideBuilding(x, y) || area === 'forest' || area === 'water') continue;
+      const s = { x, y, a: Math.atan2(dy, dx), type: 'traktor', colour: null, v: null, used: false };
+      slots.push(s); slotGrid.add(s, x, y, x, y); n++;
+    }
+  })();
+  // tanks on the military grounds, spread out, always where a track leads
+  (function tankSlots() {
+    if (!TOWN.tanks) return;
+    const grounds = World.areas.filter(a => a.l === 'military');
+    const inside = n => grounds.some(a => inRing(n.x, n.y, a.rings[0]));
+    const cand = World.nodes.filter(n => n.e.length && n.comp === World.mainComp && inside(n) && !World.insideBuilding(n.x, n.y));
+    const chosen = [];
+    for (const gap of [220, 120, 60]) for (const n of cand) {
+      if (chosen.length >= 6) break;
+      if (chosen.every(m => dist(m.x, m.y, n.x, n.y) > gap)) chosen.push(n);
+    }
+    for (const n of chosen) {
+      const to = nodes[n.e[0].to], a = Math.atan2(to.y - n.y, to.x - n.x);
+      const x = n.x - Math.sin(a) * 3.5, y = n.y + Math.cos(a) * 3.5;
+      const clear = !World.insideBuilding(x, y);
+      const s = { x: clear ? x : n.x, y: clear ? y : n.y, a, type: 'panzer', colour: null, v: null, used: false };
+      slots.push(s); slotGrid.add(s, s.x, s.y, s.x, s.y);
+    }
+  })();
+
   const onScreen = (x, y, pad = 8) => {
     const c = Render.cam;
     return Math.abs(x - c.x) < Render.vw / 2 / c.s + pad && Math.abs(y - c.y) < Render.vh / 2 / c.s + pad;
@@ -275,7 +310,8 @@ const AI = (() => {
       const stuckAway = v.ai && v.ai.kind === 'traffic' && v.ai.stopped > 6 && !onScreen(v.x, v.y);
       if (d > limit || stuckAway) {
         if (v.slot) {
-          if (dist(v.x, v.y, v.slot.x, v.slot.y) > 3 || v.dead) v.slot.used = true;
+          // tanks are restocked, everything else stays gone once it was moved
+          if (v.slot.type !== 'panzer' && (dist(v.x, v.y, v.slot.x, v.slot.y) > 3 || v.dead)) v.slot.used = true;
           v.slot.v = null;
         }
         Ent.vehicles.splice(i, 1);
@@ -304,7 +340,7 @@ const AI = (() => {
         if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 11)) continue;
         const r = R();
         const patrols = Ent.vehicles.filter(v => v.type.id === 'polizei' && v.ai).length;
-        const type = patrols < 2 && R() < .3 ? 'polizei' : r < .34 ? 'klein' : r < .68 ? 'limo' : r < .78 ? 'transporter' : r < .84 ? 'sport' : r < .89 ? 'taxi' : r < .94 ? 'bus' : r < .97 ? 'traktor' : 'klein';
+        const type = patrols < 2 && R() < .3 ? 'polizei' : r < .27 ? 'klein' : r < .55 ? 'limo' : r < .65 ? 'transporter' : r < .71 ? 'sport' : r < .76 ? 'taxi' : r < .81 ? 'bus' : r < .86 ? 'traktor' : r < .93 ? 'velo' : 'motorrad';
         const v = Ent.makeVehicle(type, x, y, a);
         attachTraffic(v, n.i, e.to);
         v.vx = Math.cos(a) * 6; v.vy = Math.sin(a) * 6;

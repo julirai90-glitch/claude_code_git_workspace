@@ -74,6 +74,7 @@ const Input = (() => {
         else if (e.code === 'KeyM') UI.action('map');
         else if (e.code === 'KeyR') UI.action('radio');
         else if (e.code === 'KeyH') Sound.horn(true);
+        else if (e.code === 'KeyV') UI.action('fullscreen');
       }
       keys.add(e.code);
     });
@@ -135,12 +136,21 @@ const UI = (() => {
     const g = c.getContext('2d');
     g.scale(OV, OV);
     g.fillStyle = '#33452f'; g.fillRect(0, 0, World.W, World.H);
-    const col = { forest: '#27402a', scrub: '#2e4630', water: '#3f86ad', rock: '#5c5a55', park: '#416a37', pitch: '#3e7455', parking: '#5a5d63', plaza: '#77706a', resid: '#41473c', industry: '#4c4b49', meadow: '#40592f', farm: '#54582f', grass: '#3f5c33' };
+    const col = { forest: '#27402a', scrub: '#2e4630', water: '#3f86ad', rock: '#5c5a55', park: '#416a37', pitch: '#3e7455', parking: '#5a5d63', plaza: '#77706a', resid: '#41473c', military: '#5b5e3c', gravel: '#77715f', industry: '#4c4b49', meadow: '#40592f', farm: '#54582f', grass: '#3f5c33' };
     for (const a of World.areas) {
       if (!col[a.l]) continue;
       g.beginPath();
       for (const r of a.rings) { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); }
       g.fillStyle = col[a.l]; g.fill('evenodd');
+    }
+    if (World.hills) { // relief on the map, same light as on the street
+      const cell = 24, grad = { x: 0, y: 0 };
+      for (let y = 0; y < World.H; y += cell) for (let x = 0; x < World.W; x += cell) {
+        World.slope(x + cell / 2, y + cell / 2, grad);
+        const light = (grad.x + grad.y) * .75;
+        g.fillStyle = light < 0 ? `rgba(5,8,25,${Math.min(.55, -light * .75)})` : `rgba(255,240,200,${Math.min(.35, light * .45)})`;
+        g.fillRect(x, y, cell + .5, cell + .5);
+      }
     }
     const line = (p, w, s) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.lineWidth = w; g.strokeStyle = s; g.stroke(); };
     g.lineCap = g.lineJoin = 'round';
@@ -193,20 +203,26 @@ const UI = (() => {
 
   // ----- big map -----
   const view = { x: 0, y: 0, z: .3, pointers: new Map(), moved: 0, pinch: 0 };
-  const LANDMARKS = [['Rathaus', 1857, 3795], ['Stadtkirche', 1693, 3752], ['Bahnhof', 2162, 3778], ['Kunsthaus', 2163, 3926], ['Zaunplatz', 1893, 3962],
-    ['Volksgarten', 2196, 4057], ['Kantonsspital', 1652, 3262], ['Anna Göldi-Museum', 2437, 4074], ['Kunsteisbahn', 1478, 2608], ['Badi', 1884, 3011],
-    ['Bahnhof Netstal', 1248, 1062], ['Linth', 2283, 3880]];
-  const LABELS = [['Netstal', 1000, 1250], ['Riedern', 640, 2500], ['Glarus', 1800, 3600], ['Ennenda', 2850, 4520]];
+  const LANDMARKS = TOWN.landmarks;
+  const LABELS = TOWN.mapLabels;
   function openMap() {
     if (mode !== 'play') return;
     mode = 'map'; Input.release();
+    if (!TOWN.story) for (const el of document.querySelectorAll('#maplegend span')) if (el.textContent === 'Auftrag') el.remove();
     $('bigmap').hidden = false;
     const f = Game.focus();
     view.x = f.x; view.y = f.y;
     view.z = clamp(Math.min(innerWidth / 1500, innerHeight / 1500), .22, 1);
     drawMap();
   }
+  // keep the map filling the screen: no panning far past its edges
+  function clampView() {
+    const hw = innerWidth / 2 / view.z, hh = innerHeight / 2 / view.z;
+    view.x = hw * 2 >= World.W ? World.W / 2 : clamp(view.x, hw, World.W - hw);
+    view.y = hh * 2 >= World.H ? World.H / 2 : clamp(view.y, hh, World.H - hh);
+  }
   function drawMap() {
+    clampView();
     const c = $('mapcanvas'), g = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
     const w = innerWidth, h = innerHeight;
     c.width = w * dpr; c.height = h * dpr;
@@ -231,7 +247,8 @@ const UI = (() => {
         label(r.n, x, y, 11, '#f2efe4');
       }
     } else for (const [n, x, y] of LABELS) label(n, sx(x), sy(y), 18);
-    if (view.z > .36) for (const [n, x, y] of LANDMARKS) if (n !== 'Linth') label(n, sx(x), sy(y), 12, '#fff4c9');
+    if (view.z > .36) for (const [n, x, y] of LANDMARKS) if (!TOWN.waterLabels.includes(n)) label(n, sx(x), sy(y), 12, '#fff4c9');
+    if (view.z > 1.1) for (const z of World.zones) if (z.a < 2e5) label(z.n, sx(z.x), sy(z.y), 10, '#e9d0c4');
     const mark = (x, y, col, r = 7) => { g.beginPath(); g.arc(sx(x), sy(y), r, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke(); };
     for (const t of Game.garages) { mark(t.x, t.y, '#5ab8ff', 6); if (view.z > .3) label('Werkstatt', sx(t.x), sy(t.y) - 10, 11, '#9fd6ff'); }
     for (const t of Game.targets()) if (!t.garage) {
@@ -263,7 +280,6 @@ const UI = (() => {
         if (view.pinch) view.z = clamp(view.z * d / view.pinch, .15, 2.2);
         view.pinch = d;
       }
-      view.x = clamp(view.x, 0, World.W); view.y = clamp(view.y, 0, World.H);
       drawMap();
     });
     const up = e => {
@@ -323,22 +339,50 @@ const UI = (() => {
     Input.release();
     const s = Game.save, done = s.story >= STORY.length;
     const play = fn => () => { resume(); fn(); };
+    const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : 'Autos nehmen, Stadt erkunden, Stöckli suchen',
+      fn: play(() => { Game.reset(); objective(''); popup('E: ein- und aussteigen · M: Karte', '#fff'); }) };
+    const buttons = TOWN.story ? [
+      { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
+        fn: () => { Game.reset(); brief(done ? 0 : s.story); } },
+      free,
+      { label: 'Kurierschicht', sub: 'Echte Adressen gegen die Uhr' + (s.best.courier ? ` · Bestwert CHF ${s.best.courier}` : ''), fn: play(() => { Game.reset(); Game.spawnNear('rathaus', 'limo', '#2f5fae', ''); Game.startCourier(); }) },
+      { label: 'Stadtrunde', sub: 'Zeitfahren mit Geist' + (s.best.lap ? ` · Bestzeit ${fmt(s.best.lap, true)}` : ''), fn: play(() => { Game.reset(); Game.startLap(); }) },
+      { label: 'Strassenkunde', sub: 'Adressen finden ohne Navi' + (s.best.streets ? ` · Bestzeit ${fmt(s.best.streets)}` : ''), fn: play(() => { Game.reset(); Game.spawnNear('rathaus', 'klein', '#3c7d4f', ''); Game.startStreets(); }) },
+    ] : [
+      { ...free, primary: true },
+      { label: 'Start beim Rossboden', sub: 'Direkt zum Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) },
+    ];
+    buttons.push({ label: 'Steuerung & Infos', fn: () => help(title) });
+    const fs = fullscreenButton(title);
+    // Embedded on a phone, swipes would fight with the article's scrolling: offer the own tab first.
+    if (embedded && Render.touchDevice) {
+      for (const b of buttons) b.primary = false;
+      buttons.unshift({ label: 'Im eigenen Tab spielen', sub: 'Empfohlen auf dem Handy', primary: true, fn: () => { window.open(location.href, '_blank', 'noopener'); title(); } });
+    } else if (fs) buttons.push(fs);
     show(
-      `<div class="logo"><span>ZIGER</span><span>KURIER</span></div>
-       <p class="tag">Glarus, die Woche vor der Landsgemeinde. Du hast einen Führerausweis. Mehr braucht es nicht.</p>`,
-      [
-        { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
-          fn: () => { Game.reset(); brief(done ? 0 : s.story); } },
-        { label: 'Freie Fahrt', sub: 'Autos nehmen, Stadt erkunden, Stöckli suchen', fn: play(() => { Game.reset(); objective(''); popup('E: ein- und aussteigen · M: Karte', '#fff'); }) },
-        { label: 'Kurierschicht', sub: 'Echte Adressen gegen die Uhr' + (s.best.courier ? ` · Bestwert CHF ${s.best.courier}` : ''), fn: play(() => { Game.reset(); Game.spawnNear('rathaus', 'limo', '#2f5fae', ''); Game.startCourier(); }) },
-        { label: 'Stadtrunde', sub: 'Zeitfahren mit Geist' + (s.best.lap ? ` · Bestzeit ${fmt(s.best.lap, true)}` : ''), fn: play(() => { Game.reset(); Game.startLap(); }) },
-        { label: 'Strassenkunde', sub: 'Adressen finden ohne Navi' + (s.best.streets ? ` · Bestzeit ${fmt(s.best.streets)}` : ''), fn: play(() => { Game.reset(); Game.spawnNear('rathaus', 'klein', '#3c7d4f', ''); Game.startStreets(); }) },
-        { label: 'Steuerung & Infos', fn: () => help(title) },
-      ], 'title');
+      `<div class="logo"><span>${TOWN.logo[0]}</span><span>${TOWN.logo[1]}</span></div>
+       <p class="tag">${TOWN.tagline}</p>`, buttons, 'title');
     const foot = document.createElement('p');
     foot.className = 'foot';
-    foot.innerHTML = `CHF ${s.money} · Zigerstöckli ${s.collected.length}/20 · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende`;
+    foot.innerHTML = `CHF ${s.money} · ${TOWN.collect.name} ${s.collected.length}/20 · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende` + (TOWN.heightNote ? ' · ' + TOWN.heightNote : '');
     $('modalbox').appendChild(foot);
+  }
+
+  // ----- full screen (inside an embed it needs allow="fullscreen"; otherwise offer a new tab) -----
+  const root = document.documentElement;
+  const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const canFullscreen = () => !!((root.requestFullscreen && document.fullscreenEnabled) || (root.webkitRequestFullscreen && document.webkitFullscreenEnabled));
+  const embedded = (() => { try { return window.self !== window.top; } catch { return true; } })();
+  function toggleFullscreen() {
+    const done = p => p && p.catch && p.catch(() => popup('Vollbild ist hier nicht erlaubt', '#ffd35a'));
+    if (fsElement()) done((document.exitFullscreen || document.webkitExitFullscreen).call(document));
+    else if (canFullscreen()) done((root.requestFullscreen || root.webkitRequestFullscreen).call(root));
+    else if (embedded) window.open(location.href, '_blank', 'noopener');
+  }
+  function fullscreenButton(back) {
+    if (canFullscreen()) return { label: fsElement() ? 'Vollbild beenden' : 'Vollbild', fn: () => { toggleFullscreen(); setTimeout(back, 250); } };
+    if (embedded) return { label: 'In neuem Tab öffnen', sub: 'Für die grosse Ansicht', fn: () => { toggleFullscreen(); back(); } };
+    return null;
   }
 
   function help(back) {
@@ -346,22 +390,28 @@ const UI = (() => {
       const row = [...document.querySelectorAll('#modalbox tr')].find(r => r.cells[0].textContent === 'Touch');
       if (row && Render.touchDevice) row.parentNode.prepend(row);
     });
+    const story = TOWN.tanks
+      ? `<p><b>Gelände:</b> Bergauf wird es langsamer, sehr steile Hänge sind zu viel. Über den Rhein geht es nur auf Brücken. Am Kartenrand ist Schluss.</p>
+         <p><b>Panzer:</b> Stehen auf dem Waffenplatz. Er walzt Autos platt, bricht durch kleine Häuser und watet durch die Plessur. Geschossen wird nicht.</p>`
+      : '';
     show(`<h2>Steuerung</h2>
       <table>
       <tr><th>Fahren / Gehen</th><td>Pfeile oder WASD</td></tr>
       <tr><th>Handbremse (Drift)</th><td>Leertaste</td></tr>
       <tr><th>Ein- / Aussteigen</th><td>E oder Enter</td></tr>
-      <tr><th>Ziger-Turbo · zu Fuss rennen</th><td>Shift</td></tr>
+      <tr><th>${TOWN.turbo} · zu Fuss rennen</th><td>Shift</td></tr>
       <tr><th>Karte, Navi-Ziel</th><td>M</td></tr>
-      <tr><th>Hupe · Radio</th><td>H · R</td></tr>
+      <tr><th>Hupe · Radio · Vollbild</th><td>H · R · V</td></tr>
       <tr><th>Pause</th><td>Esc oder P</td></tr>
       <tr><th>Touch</th><td>Links den Daumen dorthin schieben, wohin du willst. Rechts Turbo, Drift, Bremse, Einsteigen. Karte: auf das Radar tippen.</td></tr>
       <tr><th>Gamepad</th><td>Stick lenkt, Trigger Gas/Bremse, A Drift, B Turbo, Y Einsteigen</td></tr>
       </table>
-      <p><b>Ziger-Turbo:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken. Mehrere Kunststücke hintereinander zählen doppelt bis fünffach.</p>
-      <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Auto holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Autos darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
-      <p class="small">Figuren, Aufträge und Radiosender sind erfunden. Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. Gebäudehöhen sind meist geschätzt. Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.</p>`,
-      [{ label: 'Zurück', primary: true, fn: back }, { label: 'Spielstand löschen', sub: 'Geld, Aufträge, Stöckli und Bestzeiten', fn: () => confirmReset(back) }], 'wide');
+      <p><b>Fahrzeuge:</b> Autos, Lieferwagen, Bus, Traktor, Velo und Motorrad. Auf zwei Rädern fliegt man bei einem harten Stoss ab und steht wieder auf.</p>
+      ${story}
+      <p><b>${TOWN.turbo}:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken.</p>
+      <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Fahrzeug holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Fahrzeuge darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
+      <p class="small">${TOWN.story ? 'Figuren, Aufträge und Radiosender sind erfunden.' : 'Spielhandlung und Radiosender sind erfunden; die Panzerstandorte auch.'} Strassen, Gebäude, Adressen und Gewässer: © OpenStreetMap-Mitwirkende (ODbL), Stand ${World.osm.slice(0, 10)}. ${TOWN.heightNote} Gebäudehöhen sind meist geschätzt.${TOWN.story ? ' Die Landsgemeinde findet am ersten Maisonntag auf dem Zaunplatz statt.' : ''}</p>`,
+      [{ label: 'Zurück', primary: true, fn: back }, { label: 'Spielstand löschen', sub: 'Geld, Sammelstücke und Bestzeiten', fn: () => confirmReset(back) }], 'wide');
   }
 
   function confirmReset(back) {
@@ -393,14 +443,16 @@ const UI = (() => {
     buttons.push({ label: s.sound ? 'Ton: an' : 'Ton: aus', fn: () => { s.sound = !s.sound; Sound.setEnabled(s.sound); Game.persist(); pause(); } });
     buttons.push({ label: 'Radio: ' + Sound.STATIONS[Sound.station].name, fn: () => { action('radio', true); pause(); } });
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(pause) });
+    const fs = fullscreenButton(pause);
+    if (fs) buttons.push(fs);
     buttons.push({ label: 'Hauptmenü', fn: () => { Game.endJob(false, null, true); title(); } });
-    show(`<h2>Pause</h2><p class="small">CHF ${s.money} · Zigerstöckli ${s.collected.length}/20</p>`, buttons);
+    show(`<h2>Pause</h2><p class="small">CHF ${s.money} · ${TOWN.collect.name} ${s.collected.length}/20</p>`, buttons);
   }
 
   function finale(m, reward) {
     mode = 'dialog'; Input.release();
     show(`<p class="kicker">Alle Aufträge geschafft</p><h2>Die Landsgemeinde ist eröffnet</h2><p class="quote">${m.done}</p>
-      <p>+ CHF ${reward} · Kontostand CHF ${Game.save.money}<br>Zigerstöckli: ${Game.save.collected.length}/20</p>
+      <p>+ CHF ${reward} · Kontostand CHF ${Game.save.money}<br>${TOWN.collect.name}: ${Game.save.collected.length}/20</p>
       <p class="small">Danach gibt es traditionell Kalberwurst, Kartoffelstock und Dörrzwetschgen.</p>`,
       [{ label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
     confetti = 260;
@@ -498,6 +550,7 @@ const UI = (() => {
       if (!silent) { $('radio').textContent = '♪ ' + label; radioT = 2.5; }
       return;
     }
+    if (name === 'fullscreen') { toggleFullscreen(); return; }
     if (name === 'enter') { if (mode === 'play') Game.enterExit(); return; }
     if (name === 'map') { if (mode === 'map') closeMap(); else openMap(); return; }
     if (name === 'pause') {
@@ -511,6 +564,11 @@ const UI = (() => {
     buildOverview();
     mapEvents();
     $('pausebtn').onclick = () => action('pause');
+    $('fsbtn').onclick = () => toggleFullscreen();
+    $('fsbtn').hidden = !canFullscreen() && !embedded;
+    const fsChanged = () => { $('fsbtn').textContent = fsElement() ? '⤡' : '⛶'; setTimeout(Render.resize, 100); };
+    document.addEventListener('fullscreenchange', fsChanged);
+    document.addEventListener('webkitfullscreenchange', fsChanged);
     $('radar').onclick = () => openMap();
     addEventListener('resize', () => { if (mode === 'map') drawMap(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });

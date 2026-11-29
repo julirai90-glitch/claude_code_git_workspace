@@ -7,13 +7,18 @@ Source data (c) OpenStreetMap contributors, ODbL.
 import json
 import math
 import collections
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ENGINE = Path(__file__).resolve().parent.parent  # glarus-spiel/ holds the shared engine
+TOWNS = {  # bbox (south, west, north, east) and project folder
+    "glarus": ((47.022, 9.043, 47.074, 9.092), ENGINE),
+    "chur": ((46.836, 9.478, 46.870, 9.545), ENGINE.parent / "chur-spiel"),
+}
+TOWN = sys.argv[1] if len(sys.argv) > 1 else "glarus"
+(S, W, N, E), ROOT = TOWNS[TOWN]
 RAW = ROOT / "data" / "raw-osm.json"
 OUT = ROOT / "data" / "map.json"
-
-S, W, N, E = 47.022, 9.043, 47.074, 9.092
 LAT0 = (S + N) / 2
 MLAT = 111132.0
 MLON = 111320.0 * math.cos(math.radians(LAT0))
@@ -169,8 +174,10 @@ AREAS = {
     ("amenity", "grave_yard"): "cemetery", ("natural", "bare_rock"): "rock", ("natural", "scree"): "rock",
     ("natural", "water"): "water", ("waterway", "riverbank"): "water", ("landuse", "basin"): "water",
     ("landuse", "railway"): "industry", ("highway", "pedestrian"): "plaza", ("highway", "platform"): "plaza",
+    ("landuse", "military"): "military", ("landuse", "vineyard"): "farm", ("landuse", "orchard"): "garden",
+    ("natural", "shingle"): "gravel", ("natural", "sand"): "gravel",
 }
-ORDER = ["resid", "industry", "farm", "meadow", "forest", "scrub", "rock", "grass", "park", "cemetery", "garden",
+ORDER = ["military", "resid", "industry", "farm", "meadow", "forest", "scrub", "rock", "gravel", "grass", "park", "cemetery", "garden",
          "play", "pitch", "parking", "plaza", "pool", "water"]
 LOW = {"garage": 3, "garages": 3, "shed": 2.8, "hut": 2.8, "roof": 3.2, "carport": 2.6, "greenhouse": 3,
        "service": 3.2, "storage_tank": 7, "silo": 11, "barn": 6, "cabin": 3.5}
@@ -230,7 +237,7 @@ def main():
             for nd in set(e.get("nodes", [])):
                 use[nd] += 1
 
-    roads, areas, buildings, water, rails, walls, trees, pois, addrs, crossings = ([] for _ in range(10))
+    roads, areas, buildings, water, rails, walls, trees, pois, addrs, crossings, zones = ([] for _ in range(11))
 
     for e in els:
         t = e.get("tags", {})
@@ -338,6 +345,12 @@ def main():
                     trees.append(flat([(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)]))
             continue
 
+        if t.get("landuse") == "military" and t.get("name"):
+            outer, _ = rings_of(e, 1.0)
+            if outer:
+                r = max(outer, key=lambda r: abs(area(r)))
+                zones.append({"n": t["name"], "x": round(sum(p[0] for p in r) / len(r) * 10),
+                              "y": round(sum(p[1] for p in r) / len(r) * 10), "a": round(abs(area(r)))})
         layer = next((AREAS[(k, v)] for k, v in t.items() if (k, v) in AREAS), None)
         if layer:
             outer, inner = rings_of(e, 1.0 if layer != "water" else 0.6)
@@ -353,7 +366,7 @@ def main():
         "w": round(WIDTH * 10), "h": round(HEIGHT * 10), "osm": data["osm3s"]["timestamp_osm_base"],
         "bbox": [S, W, N, E], "layers": ORDER, "names": names, "roads": roads, "areas": areas,
         "buildings": buildings, "water": water, "rails": rails, "walls": walls, "trees": trees,
-        "pois": pois, "addrs": addrs, "crossings": crossings,
+        "pois": pois, "addrs": addrs, "crossings": crossings, "zones": zones,
     }
     OUT.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
     print({k: len(v) for k, v in out.items() if isinstance(v, list)}, OUT.stat().st_size // 1024, "kB",

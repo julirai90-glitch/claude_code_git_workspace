@@ -1,6 +1,6 @@
 // ---------- game state and rules ----------
 const Game = (() => {
-  const SAVE_KEY = 'zigerkurier-v1';
+  const SAVE_KEY = TOWN.saveKey;
   const defaults = () => ({ money: 0, story: 0, collected: [], best: {}, sound: true, radio: 1, ghost: null });
   let save = defaults();
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* private mode / file:// */ }
@@ -28,10 +28,10 @@ const Game = (() => {
 
   const garages = (() => {
     const out = World.pois.filter(p => p.t === 'fuel').map(p => World.snap(p.x, p.y));
-    out.push(World.snap(1950, 3979));
+    for (const [x, y] of TOWN.extraGarages) out.push(World.snap(x, y));
     return out.filter((g, i) => out.findIndex(h => dist(g.x, g.y, h.x, h.y) < 60) === i);
   })();
-  const policeStation = (() => { const p = World.poi('Kommando Kantonspolizei Glarus', 1769, 3507); return p; })();
+  const policeStation = World.snap(...TOWN.police);
 
   const focus = () => {
     const v = player.vehicle;
@@ -105,11 +105,13 @@ const Game = (() => {
     if (player.down > 0) return;
     const c = nearestCar();
     if (!c) return;
+    if (c.type.tank) { crime(140, 'Panzer entwendet'); UI.popup('Grossfahndung!', '#ff8a7a'); }
+    if (c.type.bike) c.rider = player.shirt;
     if (c.ai) {
       const out = Ent.makePed(c.x + Math.sin(c.a) * 2, c.y - Math.cos(c.a) * 2);
       out.a = c.a - Math.PI / 2; out.jumpT = .5; out.jx = Math.sin(c.a) * 4; out.jy = -Math.cos(c.a) * 4;
       const n = World.nearestNode(out.x, out.y); out.from = n; out.to = (World.nodes[n].e[0] || {}).to ?? n;
-      crime(c.type.id === 'polizei' ? 55 : 27, c.type.id === 'polizei' ? 'Polizeiauto entwendet' : 'Auto entwendet');
+      crime(c.type.id === 'polizei' ? 55 : 27, c.type.id === 'polizei' ? 'Polizeiauto entwendet' : c.type.bike ? c.type.name + ' entwendet' : 'Auto entwendet');
       UI.popup(pick(['«He! Das ist meins!»', '«Gopf! Mein Auto!»', '«Das melde ich!»']), '#fff');
     }
     c.ai = null; c.siren = false; c.driver = true; c.keep = true;
@@ -137,7 +139,7 @@ const Game = (() => {
     if (!before && stars()) startChase(.4);
     if (stars() > before) {
       UI.popup('Fahndung: ' + label, '#ff8a7a'); Sound.alarm();
-      if (!S.wantedExplained) { S.wantedExplained = true; UI.popup('Abhängen – oder in eine blaue Werkstatt', '#9fd6ff'); }
+      if (!S.wantedExplained && !(player.vehicle && player.vehicle.type.tank) && label !== 'Panzer entwendet') { S.wantedExplained = true; UI.popup('Abhängen – oder in eine blaue Werkstatt', '#9fd6ff'); }
     }
   }
 
@@ -172,7 +174,7 @@ const Game = (() => {
     for (const v of cops) {
       const d = dist(v.x, v.y, f.x, f.y);
       if (d < 30 || (d < 85 && World.lineOfSight(v.x, v.y, f.x, f.y))) seen = true;
-      if (f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
+      if (!(player.vehicle && player.vehicle.type.tank) && f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
     }
     S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
     if (S.bust > 2.6) return busted();
@@ -391,7 +393,7 @@ const Game = (() => {
   function randomAddress(from, min, max) {
     for (let i = 0; i < 400; i++) {
       const a = pick(World.addrs);
-      if (a.city && !['Glarus', 'Netstal', 'Ennenda', 'Riedern'].includes(a.city)) continue;
+      if (a.city && !TOWN.towns.includes(a.city)) continue;
       const d = dist(a.x, a.y, from.x, from.y);
       if (d < min || d > max) continue;
       const s = World.snap(a.x, a.y);
@@ -612,6 +614,13 @@ const Game = (() => {
       if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Kompott.');
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
+    if (v.type.bike && impact > (v.type.id === 'velo' ? 5.5 : 9.5)) {
+      v.driver = false; v.vx *= .3; v.vy *= .3; v.w = 4; v.keep = false;
+      player.vehicle = null; player.down = 1.3; player.a = v.a;
+      player.x = v.x + Math.sin(v.a) * 1.4; player.y = v.y - Math.cos(v.a) * 1.4;
+      if (World.insideBuilding(player.x, player.y)) { player.x = v.x; player.y = v.y; }
+      UI.popup('Abgeworfen! Nichts passiert.', '#ffd35a');
+    }
     if (other && other.ai) {
       if (other.type.id === 'polizei' && impact > 7) crime(stars() ? 14 : 27, 'Polizei gerammt');
       else if (impact > 10) crime(8, 'Unfall');
@@ -623,8 +632,8 @@ const Game = (() => {
     for (const c of collectibles) {
       if (save.collected.includes(c.id) || dist(f.x, f.y, c.x, c.y) > 3.4) continue;
       save.collected.push(c.id); S.boost = 1;
-      money(60, `Zigerstöckli ${save.collected.length}/20`); Sound.pickup();
-      if (save.collected.length === 20) { money(2000, 'Alle Stöckli gefunden!'); Sound.success(); }
+      money(60, `${TOWN.collect.name} ${save.collected.length}/20`); Sound.pickup();
+      if (save.collected.length === 20) { money(2000, `Alle ${TOWN.collect.short} gefunden!`); Sound.success(); }
     }
     const offer = storyMarker();
     if (offer) {
@@ -633,7 +642,7 @@ const Game = (() => {
       else if (d < 5 && f.speed < 6 && S.offerArmed) { S.offerArmed = false; UI.brief(save.story); }
     }
     const v = player.vehicle;
-    if (v && Ent.speedOf(v) < 6) {
+    if (v && !v.type.tank && Ent.speedOf(v) < 6) {
       for (const g of garages) {
         if (dist(v.x, v.y, g.x, g.y) > 8.5) continue;
         if (v.garaged) return;
@@ -642,7 +651,7 @@ const Game = (() => {
         const cost = Math.min(save.money, 50 + stars() * 50);
         money(-cost, 'Werkstatt: repariert und umlackiert');
         v.hp = 100; v.dead = false; v.burn = 0;
-        if (!['polizei', 'bus', 'traktor', 'taxi'].includes(v.type.id)) v.colour = pick(PAINT.filter(c => c !== v.colour));
+        if (!['polizei', 'bus', 'traktor', 'taxi'].includes(v.type.id) && !v.type.bike) v.colour = pick(PAINT.filter(c => c !== v.colour));
         S.heat = 0; Sound.success();
         return;
       }
@@ -695,6 +704,8 @@ const Game = (() => {
     if (!World.insideBuilding(nx, ny)) { player.x = nx; player.y = ny; }
   }
 
+  Ent.onDemolish = () => { UI.popupOnce('Durchgebrochen! (Niemand verletzt.)', '#ffd35a'); };
+
   // ----- simulation step -----
   const nearVehicles = [];
   function update(dt, input) {
@@ -725,6 +736,7 @@ const Game = (() => {
         if (hit > 0) playerImpact(hit);
         if (!player.vehicle) break;
         for (const o of Ent.vehicles) {
+          if (!player.vehicle) break;
           if (o === v) continue;
           const imp = Ent.collidePair(v, o);
           if (imp > 0) {
@@ -734,6 +746,7 @@ const Game = (() => {
             if (o.ai && o.ai.kind !== 'rival') Ent.damage(o, imp);
           }
         }
+        if (!player.vehicle) break;
         // the train does not yield
         for (const off of v.offs) {
           const th = Ent.train.hit(v.x + Math.cos(v.a) * off, v.y + Math.sin(v.a) * off, v.r);
@@ -775,6 +788,7 @@ const Game = (() => {
         }
         // cars push the walker aside; fast ones knock him over (no injuries in this game)
         for (const o of Ent.vehicles) {
+          if (o.crushed) continue;
           const c = Math.cos(o.a), s = Math.sin(o.a);
           for (const off of o.offs) {
             const ox = o.x + c * off, oy = o.y + s * off, d = dist(ox, oy, player.x, player.y);
@@ -815,12 +829,12 @@ const Game = (() => {
     const close = Ent.vehicles.filter(o => o !== player.vehicle && Math.abs(o.x - f.x) < 90 && Math.abs(o.y - f.y) < 70);
     const squeezing = o => o.ai && o.ai.ghost > 0;
     for (let i = 0; i < close.length; i++) for (let j = i + 1; j < close.length; j++)
-      if (!squeezing(close[i]) && !squeezing(close[j])) Ent.collidePair(close[i], close[j]);
+      if (!squeezing(close[i]) && !squeezing(close[j]) && !close[i].crushed && !close[j].crushed) Ent.collidePair(close[i], close[j]);
 
     // vehicles on fire
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
       const o = Ent.vehicles[i];
-      if (o.hp < 45 && R() < (o.hp < 20 ? .4 : .15)) Ent.smoke(o.x + Math.cos(o.a) * o.type.len * .35, o.y + Math.sin(o.a) * o.type.len * .35, o.hp < 20);
+      if (!o.crushed && o.hp < 45 && R() < (o.hp < 20 ? .4 : .15)) Ent.smoke(o.x + Math.cos(o.a) * o.type.len * .35, o.y + Math.sin(o.a) * o.type.len * .35, o.hp < 20);
       if (!o.dead || o.burn <= 0) continue;
       o.burn -= dt;
       if (!o.blown && o.burn < 1.6) {

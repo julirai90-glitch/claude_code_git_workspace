@@ -7,7 +7,8 @@
   function cameraUpdate(dt) {
     if (UI.mode === 'title') { // slow flight over the old town behind the menu
       titleT += dt;
-      cam.x = 1880 + Math.sin(titleT * .045) * 230; cam.y = 3830 + Math.cos(titleT * .031) * 320;
+      const T = TOWN.title;
+      cam.x = T.x + Math.sin(titleT * .045) * T.rx; cam.y = T.y + Math.cos(titleT * .031) * T.ry;
       cam.s = Render.baseScale() * .72;
       return;
     }
@@ -45,9 +46,10 @@
   }
 
   // The Landsgemeinde ring on the Zaunplatz is set up once the benches have arrived (position approximate).
-  const RING = { x: 1893, y: 3962 };
+  const RING = TOWN.ring;
   function drawRingBenches() {
     const job = Game.S.job;
+    if (!RING) return;
     const benches = Game.save.story > 4 || (job && job.type === 'story' && job.def.finale);
     if (!benches || Math.abs(RING.x - cam.x) > 200 || Math.abs(RING.y - cam.y) > 200) return;
     ctx.fillStyle = 'rgba(196,170,120,.45)'; ctx.beginPath(); ctx.arc(RING.x, RING.y, 27, 0, TAU); ctx.fill();
@@ -77,7 +79,19 @@
       const px = (x - cam.x) * cam.s + Render.vw / 2, py = (y - cam.y) * cam.s + Render.vh / 2;
       if (px < -80 || px > Render.vw + 80 || py < -20 || py > Render.vh + 20) continue;
       ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.strokeText(name, px, py);
-      ctx.fillStyle = name === 'Linth' ? '#bfe6ff' : '#fff4c9'; ctx.fillText(name, px, py);
+      ctx.fillStyle = TOWN.waterLabels.includes(name) ? '#bfe6ff' : '#fff4c9'; ctx.fillText(name, px, py);
+    }
+    // named parts of the military grounds, as on the map
+    ctx.font = '600 11px system-ui';
+    for (const z of World.zones) {
+      if (z.a > 2e5) continue;
+      const px = (z.x - cam.x) * cam.s + Render.vw / 2, py = (z.y - cam.y) * cam.s + Render.vh / 2;
+      if (px < -80 || px > Render.vw + 80 || py < -20 || py > Render.vh + 20) continue;
+      ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(z.n, px, py); ctx.fillStyle = '#e9d0c4'; ctx.fillText(z.n, px, py);
+    }
+    if (TOWN.edgeMarkers) {
+      const f = Game.focus(), near = Math.min(f.x, f.y, World.W - f.x, World.H - f.y);
+      if (near < 45) UI.popupOnce('Ende der Karte', '#ffd35a');
     }
   }
 
@@ -122,6 +136,12 @@
       if (Game.save.collected.includes(c.id) || Math.abs(c.x - cam.x) > 200 || Math.abs(c.y - cam.y) > 200) continue;
       const bob = Math.sin(time * 3 + c.id) * .25;
       ctx.fillStyle = 'rgba(255,255,190,.35)'; ctx.beginPath(); ctx.arc(c.x, c.y, 1.9 + bob, 0, TAU); ctx.fill();
+      if (TOWN.collect.shape === 'torte') { // a nut cake
+        ctx.fillStyle = '#b07a35'; ctx.beginPath(); ctx.arc(c.x, c.y + bob, 1, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#d9a552'; ctx.beginPath(); ctx.arc(c.x, c.y - .18 + bob, .82, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#a56d2c'; ctx.lineWidth = .12; ctx.beginPath(); ctx.moveTo(c.x - .55, c.y - .4 + bob); ctx.lineTo(c.x + .55, c.y + .05 + bob); ctx.moveTo(c.x + .55, c.y - .4 + bob); ctx.lineTo(c.x - .55, c.y + .05 + bob); ctx.stroke();
+        continue;
+      }
       ctx.fillStyle = '#7d8c4e'; ctx.beginPath(); ctx.moveTo(c.x - 1, c.y + .8); ctx.lineTo(c.x - .55, c.y - 1 + bob); ctx.lineTo(c.x + .55, c.y - 1 + bob); ctx.lineTo(c.x + 1, c.y + .8); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#a9b874'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 1 + bob, .55, .25, 0, 0, TAU); ctx.fill();
     }
@@ -333,7 +353,7 @@
     Sound.setEnabled(Game.save.sound);
     Sound.setStation(Game.save.radio);
     Game.reset();
-    cam.x = 1880; cam.y = 3830;
+    cam.x = TOWN.title.x; cam.y = TOWN.title.y;
     AI.populate(1, { x: cam.x, y: cam.y }, true);
     UI.title();
     $('loading').remove();

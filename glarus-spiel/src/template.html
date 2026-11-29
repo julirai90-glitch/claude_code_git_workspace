@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14201a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Zigerkurier – Fahrspiel auf dem Stadtplan von Glarus</title>
+<title>{{TITLE}}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6 28 11 6h10l5 22z' fill='%237d8c4e'/%3E%3Cellipse cx='16' cy='6' rx='5' ry='2' fill='%23a9b874'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -33,7 +33,9 @@ body.playing #hud{display:block}
 #turbo i{background:#c8ff4a;width:0}
 #turbo.full{box-shadow:0 0 10px #c8ff4a}
 #topright{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-#pausebtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(14,20,18,.8);color:#fff;font:800 15px system-ui;cursor:pointer;margin-bottom:6px}
+#topbtns{display:flex;gap:8px;margin-bottom:6px}
+#pausebtn,#fsbtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(14,20,18,.8);color:#fff;font:800 15px system-ui;cursor:pointer}
+#fsbtn{font-size:19px}
 #money{font:800 24px/1.1 ui-monospace,Menlo,Consolas,monospace;color:#a6f08c}
 #stars{font-size:26px;color:#ffd23a;letter-spacing:2px;min-height:34px}
 #stars i{font-style:normal;color:rgba(255,255,255,.25)}
@@ -95,7 +97,7 @@ body.playing #hud{display:block}
  #stickzone{width:40%;height:70%}
  #topleft{max-width:46vw}
  #topright{flex-direction:row-reverse;align-items:center;gap:10px}
- #pausebtn{margin:0}
+ #topbtns{margin:0}
  #tenter{bottom:calc(112px + env(safe-area-inset-bottom));width:56px;height:56px}
  #tdrift{bottom:calc(36px + env(safe-area-inset-bottom));width:66px;height:66px}
  #tbrake{bottom:calc(14px + env(safe-area-inset-bottom));right:calc(94px + env(safe-area-inset-right));width:70px;height:70px}
@@ -157,7 +159,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
     <div id="cargo" hidden><span id="cargolabel"></span><div class="bar" id="cargobar"><i></i></div></div>
   </div>
   <div id="topright">
-    <button id="pausebtn" aria-label="Pause">II</button>
+    <div id="topbtns"><button id="fsbtn" aria-label="Vollbild ein oder aus">⛶</button><button id="pausebtn" aria-label="Pause">II</button></div>
     <div id="money"></div>
     <div id="stars"></div>
   </div>
@@ -186,7 +188,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <div id="mapcredit">© OpenStreetMap-Mitwirkende</div>
 </div>
 <div id="modal" hidden><div id="modalbox"></div></div>
-<div id="loading">Glarus wird aufgebaut …</div>
+<div id="loading">{{TOWN}} wird aufgebaut …</div>
 <script>const MAP=/*MAP*/null;</script>
 <script>
 /*CODE*/

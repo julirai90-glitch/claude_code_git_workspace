@@ -1,9 +1,13 @@
 #!/bin/sh
-# Fetches the raw OpenStreetMap extract (Glarus, Ennenda, Netstal, Riedern) via Overpass.
+# Fetches the raw OpenStreetMap extract of one town via Overpass.
 # Data (c) OpenStreetMap contributors, ODbL. Output is gitignored; map.json is the derived file.
 set -e
-OUT="$(dirname "$0")/../data/raw-osm.json"
-BBOX="47.022,9.043,47.074,9.092"
+# Usage: sh build/fetch_osm.sh [glarus|chur]
+case "${1:-glarus}" in
+  glarus) OUT="$(dirname "$0")/../data/raw-osm.json"; BBOX="47.022,9.043,47.074,9.092" ;;
+  chur) OUT="$(dirname "$0")/../../chur-spiel/data/raw-osm.json"; BBOX="46.836,9.478,46.870,9.545" ;;
+  *) echo "unknown town" >&2; exit 1 ;;
+esac
 Q="[out:json][timeout:180];(
  way[highway]($BBOX); way[building]($BBOX); relation[building]($BBOX);
  way[waterway]($BBOX); way[natural]($BBOX); relation[natural]($BBOX);

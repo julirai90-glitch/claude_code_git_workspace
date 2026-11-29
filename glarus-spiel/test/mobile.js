@@ -50,7 +50,7 @@ const { open } = require('./lib');
     await touch('touchEnd', []);
     // buttons and HUD must not overlap each other
     const overlaps = await page.evaluate(() => {
-      const ids = ['tenter', 'tdrift', 'tbrake', 'thorn', 'tboost', 'radar', 'speedbox', 'money', 'pausebtn'];
+      const ids = ['tenter', 'tdrift', 'tbrake', 'thorn', 'tboost', 'radar', 'speedbox', 'money', 'pausebtn', 'fsbtn'];
       const r = ids.map(i => [i, document.getElementById(i).getBoundingClientRect()]).filter(x => x[1].width);
       const out = [];
       for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {

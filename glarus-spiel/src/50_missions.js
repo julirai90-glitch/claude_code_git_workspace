@@ -1,31 +1,11 @@
 // ---------- places, story missions and side modes ----------
 // All characters and errands are invented. Places are real (OpenStreetMap).
-const Places = (() => {
-  const at = (x, y, name) => ({ ...World.snap(x, y), name });
-  return {
-    start: at(1893, 3812, 'Rathausplatz'),
-    rathaus: at(1893, 3812, 'Rathausplatz'),
-    gemeindehaus: at(2036, 3839, 'Gemeindehausplatz'),
-    bahnhof: at(2128, 3790, 'Bahnhof Glarus'),
-    spital: at(1642, 3200, 'Kantonsspital'),
-    volksgarten: at(2170, 4060, 'Volksgarten'),
-    zaun: at(1890, 3950, 'Zaunplatz'),
-    kirche: at(1712, 3765, 'Stadtkirche'),
-    goeldi: at(2437, 4080, 'Anna Göldi-Museum'),
-    ennenda: at(2790, 4440, 'Ennenda, Dorfstrasse'),
-    netstalBhf: at(1248, 1062, 'Bahnhof Netstal'),
-    netstal: at(965, 1305, 'Rothausplatz Netstal'),
-    riedern: at(640, 2660, 'Riedern'),
-    feuerwehr: at(1515, 2665, 'Feuerwehrdepot'),
-    badi: at(1884, 3011, 'Badi Glarus'),
-    eisbahn: at(1478, 2610, 'Kunsteisbahn'),
-  };
-})();
+const Places = Object.fromEntries(Object.entries(TOWN.places).map(([key, [x, y, name]]) => [key, { ...World.snap(x, y), name }]));
 
-const LOOP = ['rathaus', 'volksgarten', 'bahnhof', 'spital', 'kirche', 'rathaus'];
+const LOOP = TOWN.loop;
 
 // tod: 0 = noon, .5 = dusk, 1 = night
-const STORY = [
+const STORY = !TOWN.story ? [] : [
   { title: 'Guten Morgen, Glarus', who: 'Vreni', reward: 100, tod: 0,
     brief: '«Noch eine Woche bis zur Landsgemeinde, und alles bleibt an uns hängen. Du fährst. Mein Kleinwagen steht gleich da vorne – der rote.»',
     done: '«Du findest den Weg. Das ist mehr, als ich erwartet habe.»',

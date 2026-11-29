@@ -1,0 +1,31 @@
+// Everything that is specific to Chur. Coordinates are game metres (x east, y south).
+const TOWN = {
+  id: 'chur',
+  logo: ['CHUR', 'FAHRT'],
+  tagline: 'Freie Fahrt durch Chur: vom Rossboden bis in die Altstadt. Nimm, was Räder hat. Oder Ketten.',
+  saveKey: 'churfahrt-v1',
+  story: false,
+  towns: ['Chur'],
+  places: {
+    start: [3952, 1851, 'Bahnhofplatz'], rathaus: [3952, 1851, 'Bahnhofplatz'], altstadt: [4066, 2327, 'Kornplatz'],
+    rossboden: [2039, 2074, 'Rossboden'], kaserne: [2990, 2420, 'Kaserne'],
+  },
+  loop: [],
+  police: [4058, 2309],
+  extraGarages: [],
+  landmarks: [['Bahnhof', 3930, 1790], ['Rathaus', 4153, 2333], ['Martinskirche', 4173, 2435], ['Kathedrale', 4376, 2487],
+    ['Regierungsgebäude', 4244, 2214], ['Kunstmuseum', 4134, 2081], ['Stadthalle', 3607, 2605], ['Obere Au', 2124, 1252],
+    ['Waffenplatz Chur (Rossboden)', 1375, 1691], ['Kaserne', 2990, 2420], ['Kantonsspital', 4620, 660],
+    ['Rhein', 805, 2524], ['Rhein', 1873, 1055], ['Plessur', 3315, 2076], ['Plessur', 4503, 2798]],
+  waterLabels: ['Rhein', 'Plessur'],
+  mapLabels: [['Rossboden', 1700, 1900], ['Chur West', 2600, 2500], ['Altstadt', 4060, 2560], ['Chur', 3700, 1600]],
+  collect: { name: 'Nusstorten', short: 'Torten', shape: 'torte' },
+  turbo: 'Steinbock-Turbo',
+  title: { x: 4100, y: 2250, rx: 380, ry: 260 },
+  towers: null,
+  ring: null,
+  fordable: ['Plessur'], // the tank may wade through these
+  edgeMarkers: true,
+  tanks: true,
+  heightNote: 'Gelände: Höhendaten von swisstopo.',
+};
