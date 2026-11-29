@@ -58,6 +58,18 @@ body.playing #hud{display:block}
 #boardbody small{display:block;font-size:10px;opacity:.6;margin-top:4px}
 @media (pointer:coarse){#board{left:10px;right:auto;top:calc(118px + env(safe-area-inset-top));width:min(240px,calc(100vw - 150px));font-size:12px}}
 @media (pointer:coarse) and (orientation:landscape){#board{left:calc(122px + env(safe-area-inset-left));top:60px}}
+#ride{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(12,40,20,.94);border-radius:12px;padding:9px 16px;text-align:center;text-shadow:none;min-width:240px;max-width:92vw}
+#ride b{display:block;font-size:17px}
+#ride i{font-style:normal;color:#c8ff4a;margin-right:8px}
+#ride span{display:block;font-size:14px}
+#ride small{display:block;font-size:11px;opacity:.65}
+#thijack{display:none}
+@media (pointer:coarse){
+ body.nearbus #thijack{display:block;right:calc(18px + env(safe-area-inset-right));bottom:calc(274px + env(safe-area-inset-bottom));width:66px;height:66px;border-color:#ff8a7a}
+ #ride{bottom:calc(20px + env(safe-area-inset-bottom))}
+ body.riding #stickzone{display:none}
+}
+@media (pointer:coarse) and (orientation:landscape){body.nearbus #thijack{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}}
 #street{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;font:800 22px system-ui;opacity:0;transition:opacity .4s;white-space:nowrap}
 #street small{display:block;font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
 #street.on{opacity:1}
@@ -188,6 +200,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <canvas id="radar" aria-label="Radar, antippen für die Karte"></canvas>
   <div id="speedbox" hidden><span id="speed">0</span><span class="unit">km/h</span><div id="carname"></div><div class="bar" id="health"><i></i></div><div class="bar" id="turbo" title="Ziger-Turbo"><i></i></div></div>
   <div id="board" hidden><button id="boardclose" aria-label="Fahrplan schliessen">✕</button><div id="boardbody"></div></div>
+  <div id="ride" hidden></div>
   <div id="street"></div>
   <div id="radio"></div>
   <div id="popups"></div>
@@ -202,6 +215,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <button class="tbtn" id="tbrake">BREMSE</button>
   <button class="tbtn" id="thorn" aria-label="Hupe">HUPE</button>
   <button class="tbtn" id="tboost">TURBO</button>
+  <button class="tbtn" id="thijack">KAPERN</button>
 </div>
 <div id="bigmap" hidden>
   <canvas id="mapcanvas"></canvas>

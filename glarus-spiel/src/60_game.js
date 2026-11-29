@@ -6,7 +6,7 @@ const Game = (() => {
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* private mode / file:// */ }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* ignore */ } };
 
-  const player = { x: 0, y: 0, a: 0, vehicle: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
+  const player = { x: 0, y: 0, a: 0, vehicle: null, ride: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
   const S = {
     running: false, paused: false, t: 0, heat: 0, evade: 0, bust: 0, policeTimer: 0, job: null, waypoint: null,
     route: null, routeTimer: 0, contact: false, chaseT: 0, boost: .35, boosting: false, combo: 0, comboT: 0, tod: 0, todTarget: null, freeClock: 0, drift: 0, driftT: 0, nearMiss: new Map(), hurtT: 0,
@@ -34,6 +34,8 @@ const Game = (() => {
   const policeStation = World.snap(...TOWN.police);
 
   const focus = () => {
+    const b = player.ride;
+    if (b) return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, speed: Ent.speedOf(b), vehicle: null, riding: b };
     const v = player.vehicle;
     return v ? { x: v.x, y: v.y, vx: v.vx, vy: v.vy, speed: Ent.speedOf(v), vehicle: v }
       : { x: player.x, y: player.y, vx: 0, vy: 0, speed: 0, vehicle: null };
@@ -50,6 +52,7 @@ const Game = (() => {
 
   // ----- reset / start -----
   function reset(at = Places.start) {
+    player.ride = null; S.stopRequested = false;
     Ent.clear(); AI.reset(); Transit.reset();
     S.heat = 0; S.evade = 0; S.bust = 0; S.atHouse = false; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
@@ -79,6 +82,55 @@ const Game = (() => {
     return v;
   }
 
+  // ----- riding a line bus as a passenger -----
+  const isLine = v => !!(v && v.ai && v.ai.kind === 'linie');
+  const atStop = v => isLine(v) && v.ai.dwell > 0;
+  function nearestLineBus(reach = 6) {
+    let best = null, bd = reach;
+    for (const v of Ent.vehicles) {
+      if (!isLine(v) || v.dead) continue;
+      const c = Math.cos(v.a), s = Math.sin(v.a);
+      for (const o of v.offs) {
+        const d = dist(player.x, player.y, v.x + c * o, v.y + s * o) - v.r;
+        if (d < bd) { bd = d; best = v; }
+      }
+    }
+    return best;
+  }
+  function board(bus) {
+    player.ride = bus; bus.ai.ridden = true; S.stopRequested = false; S.waypoint = null;
+    Sound.door();
+    UI.popup(`Linie ${bus.ai.line} – gute Fahrt`, '#c8ff4a');
+  }
+  function leaveBus(quiet) {
+    const bus = player.ride;
+    if (!bus) return;
+    player.ride = null; S.stopRequested = false;
+    if (bus.ai) bus.ai.ridden = false;
+    // step out on the pavement side (right of the driving direction)
+    let x = bus.x, y = bus.y;
+    for (const d of [3, 4.5, -3, -4.5, 1.8]) {
+      const px = bus.x - Math.sin(bus.a) * d, py = bus.y + Math.cos(bus.a) * d;
+      if (!World.insideBuilding(px, py) && !World.isWater(px, py)) { x = px; y = py; break; }
+    }
+    player.x = x; player.y = y; player.a = bus.a;
+    if (!quiet) Sound.door();
+  }
+  function updateRide() {
+    const bus = player.ride;
+    if (!bus) return;
+    if (!isLine(bus) || bus.dead || !Ent.vehicles.includes(bus)) return leaveBus();
+    player.x = bus.x; player.y = bus.y;
+    const ai = bus.ai, last = ai.at === ai.g.at.length - 1 || ai.done;
+    if (last) { UI.popup(`Endstation auf dieser Karte: ${ai.g.names[ai.g.names.length - 1]}`, '#c8ff4a'); leaveBus(); }
+    else if (S.stopRequested && atStop(bus)) leaveBus();
+  }
+  // Taking over a bus is a separate, deliberate action.
+  function hijack() {
+    if (player.ride) { const bus = player.ride; leaveBus(true); player.x = bus.x - Math.sin(bus.a) * 2.4; player.y = bus.y + Math.cos(bus.a) * 2.4; }
+    if (!player.vehicle && nearestLineBus()) enterExit(true);
+  }
+
   // ----- getting in and out -----
   function nearestCar() {
     let best = null, bd = 2.6;
@@ -93,7 +145,12 @@ const Game = (() => {
     return best;
   }
 
-  function enterExit() {
+  function enterExit(force) {
+    if (player.ride) {
+      if (atStop(player.ride) || Ent.speedOf(player.ride) < .4) leaveBus();
+      else if (!S.stopRequested) { S.stopRequested = true; Sound.blip(); UI.popup('Halt verlangt', '#c8ff4a'); }
+      return;
+    }
     const v = player.vehicle;
     if (v) {
       if (Ent.speedOf(v) > 9) { UI.popup('Zu schnell zum Aussteigen', '#ffd35a'); return; }
@@ -107,8 +164,15 @@ const Game = (() => {
       return;
     }
     if (player.down > 0) return;
-    const c = nearestCar();
+    let c = force === true ? nearestLineBus() : nearestCar();
+    // a bus standing at a stop can be reached from a little further away
+    if (force !== true && !c) { const b = nearestLineBus(5); if (atStop(b)) c = b; }
     if (!c) return;
+    if (isLine(c) && force !== true) {
+      if (atStop(c) || Ent.speedOf(c) < .4) board(c);
+      else UI.popup('Zusteigen geht, wenn der Bus hält', '#c8ff4a');
+      return;
+    }
     if (c.type.tank) { crime(140, 'Panzer entwendet'); UI.popup('Grossfahndung!', '#ff8a7a'); deed('tank'); }
     else if (c.ai) deed('carjack');
     if (c.type.bike) c.rider = player.shirt;
@@ -180,7 +244,7 @@ const Game = (() => {
     for (const v of cops) {
       const d = dist(v.x, v.y, f.x, f.y);
       if (d < 30 || (d < 85 && World.lineOfSight(v.x, v.y, f.x, f.y))) seen = true;
-      if (!(player.vehicle && player.vehicle.type.tank) && f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
+      if (!player.ride && !(player.vehicle && player.vehicle.type.tank) && f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
     }
     S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
     if (S.bust > 2.6) return busted();
@@ -229,6 +293,7 @@ const Game = (() => {
   }
 
   function startStory(index) {
+    leaveBus(true);
     const m = STORY[index];
     if (S.job) endJob(false, null, true);
     S.heat = 0;
@@ -252,6 +317,7 @@ const Game = (() => {
   }
 
   function teleport(x, y) {
+    leaveBus(true);
     const v = player.vehicle;
     player.vehicle = null;
     if (v) { v.driver = false; v.keep = false; v.tag = ''; }
@@ -442,6 +508,7 @@ const Game = (() => {
   }
 
   function startCourier() {
+    leaveBus(true);
     if (S.job) endJob(false, null, true);
     S.job = { type: 'courier', count: 0, earned: 0, cargo: 100 };
     courierNext();
@@ -461,6 +528,7 @@ const Game = (() => {
 
   const STREET_ROUNDS = 5;
   function startStreets() {
+    leaveBus(true);
     if (S.job) endJob(false, null, true);
     S.job = { type: 'streets', round: 0, total: 0 };
     S.waypoint = null; S.route = null;
@@ -473,6 +541,7 @@ const Game = (() => {
   }
 
   function startLap() {
+    leaveBus(true);
     if (S.job) endJob(false, null, true);
     S.heat = 0; S.todTarget = 0;
     const job = { type: 'lap', cargo: 100 };
@@ -692,6 +761,7 @@ const Game = (() => {
   }
 
   function interact() { // automatic triggers: workshop and collectibles
+    if (player.ride) return;
     const f = focus();
     for (const c of collectibles) {
       if (save.collected.includes(c.id) || dist(f.x, f.y, c.x, c.y) > 3.4) continue;
@@ -856,6 +926,8 @@ const Game = (() => {
         if (v.surf !== 'road' && Ent.speedOf(v) > 7 && R() < .3) Ent.particle({ x: v.x - Math.cos(v.a) * 2, y: v.y - Math.sin(v.a) * 2, vx: R() - .5, vy: R() - .5, life: .5, r: .4, col: 'rgba(150,130,90,.45)', grow: 2 });
         if (input.horn && R() < .5) for (const p of Ent.peds) if (!p.fixed && dist(p.x, p.y, v.x, v.y) < 14) { p.flee = 4; }
       }
+    } else if (player.ride) {
+      Sound.skid(0); S.boosting = false; player.moving = false;
     } else {
       Sound.skid(0); S.boosting = false;
       if (player.down > 0) player.down -= dt;
@@ -893,7 +965,7 @@ const Game = (() => {
 
     // other actors
     Ent.train.update(dt);
-    const obstacles = { vehicles: Ent.vehicles, peds: Ent.peds, player: player.vehicle ? null : player };
+    const obstacles = { vehicles: Ent.vehicles, peds: Ent.peds, player: player.vehicle || player.ride ? null : player };
     const f = focus();
     for (const o of Ent.vehicles) {
       if (o === player.vehicle) continue;
@@ -915,6 +987,7 @@ const Game = (() => {
         if (th) { o.x += th.nx * th.pen; o.y += th.ny * th.pen; o.vx = th.nx * 9; o.vy = th.ny * 9; if (o.ai && o.ai.kind === 'traffic') o.ai.knock = 1.5; }
       }
     }
+    updateRide();
     // AI-AI contacts near the player
     const close = Ent.vehicles.filter(o => o !== player.vehicle && Math.abs(o.x - f.x) < 90 && Math.abs(o.y - f.y) < 70);
     const squeezing = o => o.ai && o.ai.ghost > 0;
@@ -941,7 +1014,7 @@ const Game = (() => {
     for (const p of Ent.peds) {
       Ent.updatePed(p, dt, movers);
       const v = player.vehicle;
-      if (!v) bump(p);
+      if (!v && !player.ride) bump(p);
       if (!v || p.down > 0 || Math.abs(p.x - v.x) > 8 || Math.abs(p.y - v.y) > 8) continue;
       const c = Math.cos(v.a), s = Math.sin(v.a);
       for (const off of v.offs) {
@@ -969,7 +1042,7 @@ const Game = (() => {
     Ent.updateEffects(dt);
   }
 
-  return { save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
+  return { hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
     endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); } };
 })();

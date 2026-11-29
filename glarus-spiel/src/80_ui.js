@@ -75,6 +75,7 @@ const Input = (() => {
         else if (e.code === 'KeyR') UI.action('radio');
         else if (e.code === 'KeyH') Sound.horn(true);
         else if (e.code === 'KeyV') UI.action('fullscreen');
+        else if (e.code === 'KeyK') UI.action('hijack');
       }
       keys.add(e.code);
     });
@@ -109,6 +110,7 @@ const Input = (() => {
       b.addEventListener('pointerdown', set(true));
       for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false));
     }
+    $('thijack').addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); UI.action('hijack'); });
     $('tenter').addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); UI.action('enter'); });
     document.addEventListener('contextmenu', e => e.preventDefault());
   }
@@ -408,6 +410,7 @@ const UI = (() => {
       <tr><th>${TOWN.turbo} · zu Fuss rennen</th><td>Shift</td></tr>
       <tr><th>Karte, Navi-Ziel</th><td>M</td></tr>
       <tr><th>Hupe · Radio · Vollbild</th><td>H · R · V</td></tr>
+      ${Transit.available ? '<tr><th>Linienbus</th><td>Hält er, mit E mitfahren. Nochmals E: aussteigen am nächsten Halt. K: Bus kapern.</td></tr>' : ''}
       <tr><th>Pause</th><td>Esc oder P</td></tr>
       <tr><th>Touch</th><td>Links den Daumen dorthin schieben, wohin du willst. Rechts Turbo, Drift, Bremse, Einsteigen. Karte: auf das Radar tippen.</td></tr>
       <tr><th>Gamepad</th><td>Stick lenkt, Trigger Gas/Bremse, A Drift, B Turbo, Y Einsteigen</td></tr>
@@ -603,8 +606,19 @@ const UI = (() => {
     }
     set('bust', 'hidden', !(S.bust > .2));
     departureBoard(f);
-    const near = !v && Game.player.down <= 0 ? Game.nearestCar() : null;
-    set('hint', 'textContent', near ? (Render.touchDevice ? 'Einsteigen' : 'E – einsteigen') + ' · ' + near.type.name : '');
+    const ride = Game.player.ride;
+    const bus = !v && !ride && Game.player.down <= 0 ? Game.nearestLineBus() : null;
+    const near = !v && !ride && Game.player.down <= 0 ? bus || Game.nearestCar() : null;
+    document.body.classList.toggle('nearbus', !!(bus || ride));
+    document.body.classList.toggle('riding', !!ride);
+    set('ride', 'hidden', !ride);
+    if (ride && ride.ai) {
+      const g = ride.ai.g, i = ride.ai.at >= 0 ? ride.ai.at : Math.min(ride.ai.next, g.names.length - 1);
+      set('ride', 'innerHTML', `<b><i>${ride.ai.line}</i> ${shortTown(ride.ai.to)}</b><span>${ride.ai.at >= 0 ? 'Halt' : 'Nächster Halt'}: ${shortTown(g.names[i])}</span><small>${S.stopRequested ? 'Halt verlangt' : (Render.touchDevice ? '«Ein/Aus»' : 'E') + ': aussteigen'}</small>`);
+    }
+    set('hint', 'textContent', !near ? '' : bus
+      ? (bus.ai.dwell > 0 ? (Render.touchDevice ? 'Mitfahren' : 'E – mitfahren') : 'Hält an der Haltestelle') + ' · Linie ' + bus.ai.line + (Render.touchDevice ? '' : ' · K kapern')
+      : (Render.touchDevice ? 'Einsteigen' : 'E – einsteigen') + ' · ' + near.type.name);
     document.body.classList.toggle('onfoot', !v);
     if (hudT <= 0) {
       hudT = .08;
@@ -615,7 +629,7 @@ const UI = (() => {
     }
     streetT -= dt; radioT -= dt;
     if (sayT > 0 && (sayT -= dt) <= 0) $('say').hidden = true;
-    $('street').classList.toggle('on', streetT > 0);
+    $('street').classList.toggle('on', streetT > 0 && !Game.player.ride && !(Render.touchDevice && $('hint').textContent));
     $('radio').classList.toggle('on', radioT > 0);
   }
 
@@ -629,6 +643,7 @@ const UI = (() => {
       return;
     }
     if (name === 'fullscreen') { toggleFullscreen(); return; }
+    if (name === 'hijack') { if (mode === 'play') Game.hijack(); return; }
     if (name === 'enter') { if (mode === 'play') Game.enterExit(); return; }
     if (name === 'map') { if (mode === 'map') closeMap(); else openMap(); return; }
     if (name === 'pause') {

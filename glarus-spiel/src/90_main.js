@@ -14,13 +14,13 @@
     }
     const f = Game.focus();
     cam.fx = f.x; cam.fy = f.y;
-    const lead = f.vehicle ? .48 : 0;
+    const lead = f.vehicle || f.riding ? .48 : 0;
     const tx = f.x + clamp(f.vx * lead, -Render.vw * .22 / cam.s, Render.vw * .22 / cam.s);
     const ty = f.y + clamp(f.vy * lead, -Render.vh * .2 / cam.s, Render.vh * .2 / cam.s);
     const k = 1 - Math.exp(-5 * dt);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
     if (Math.abs(f.x - cam.x) > 120 || Math.abs(f.y - cam.y) > 120) { cam.x = f.x; cam.y = f.y; }
-    const want = Render.baseScale() * (f.vehicle ? 1.04 - clamp(f.speed / 48, 0, 1) * .36 - (Game.S.boosting ? .07 : 0) : 1.65);
+    const want = Render.baseScale() * (f.vehicle ? 1.04 - clamp(f.speed / 48, 0, 1) * .36 - (Game.S.boosting ? .07 : 0) : f.riding ? .95 : 1.65);
     cam.s += (want - cam.s) * (1 - Math.exp(-1.6 * dt));
   }
 
@@ -312,7 +312,7 @@
         ctx.strokeText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10); ctx.fillStyle = '#d6f1ff'; ctx.fillText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10);
       }
       // marker above the walking player so he is never lost
-      if (!Game.player.vehicle) {
+      if (!Game.player.vehicle && !Game.player.ride) {
         const x = sx(Game.player.x), y = sy(Game.player.y) - 26 - Math.sin(time * 4) * 3;
         ctx.fillStyle = '#ff5340'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.lineTo(x - 7, y - 2); ctx.lineTo(x + 7, y - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -342,9 +342,9 @@
     if (UI.mode !== 'title') { drawRoute(); drawGroundMarkers(); }
     const inView = (o, p = 8) => o.x > x0 - p && o.x < x1 + p && o.y > y0 - p && o.y < y1 + p;
     for (const p of Ent.peds) if (inView(p)) Render.drawPerson(p);
-    if (!Game.player.vehicle && UI.mode !== 'title') Render.drawPerson(Game.player);
+    if (!Game.player.vehicle && !Game.player.ride && UI.mode !== 'title') Render.drawPerson(Game.player);
     drawGhost();
-    const own = Game.player.vehicle;
+    const own = Game.player.vehicle || Game.player.ride;
     if (own && UI.mode !== 'title') {
       ctx.save(); ctx.translate(own.x, own.y); ctx.rotate(own.a);
       for (const [grow, alpha] of [[1.1, .12], [.6, .2], [.25, .55]]) {

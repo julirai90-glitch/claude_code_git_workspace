@@ -242,6 +242,37 @@ const { open } = require('./lib');
     const list = T.departures(stop.name);
     return { ok: list.length === 4 && list.every(d => d.line && d.to && d.wait >= -20) && list[0].wait <= list[3].wait, stop: stop.name, first: list.slice(0, 2).map(d => d.time + ' ' + d.line + ' ' + d.to) };
   });
+  await check('ride along: board at a stop, request a halt, get off; hijacking needs its own key', () => {
+    const g = window.__game, T = g.Transit, me = g.Game.player;
+    let now = new Date(2026, 11, 1, 12, 10, 0).getTime();
+    T.setClock(() => new Date(now));
+    const step = s => { now += s * 1000; g.advance(s); };
+    g.AI.settings.traffic = 0; g.AI.settings.peds = 0;
+    g.Game.reset(); g.UI.resume(); g.Game.teleport(g.Places.bahnhof.x, g.Places.bahnhof.y);
+    const waitStop = () => {
+      for (let i = 0; i < 600; i++) {
+        step(.5);
+        const v = [...T.live.values()].find(v => v.ai && v.ai.dwell > 2 && v.ai.at < v.ai.g.at.length - 2);
+        if (v) return v;
+      }
+    };
+    const beside = v => { me.x = v.x - Math.sin(v.a) * 2.4; me.y = v.y + Math.cos(v.a) * 2.4; };
+    let bus = waitStop();
+    if (!bus) return { ok: false, why: 'no bus halted' };
+    beside(bus); g.Game.enterExit();
+    const aboard = me.ride === bus && g.Game.stars() === 0 && !me.vehicle;
+    const from = [bus.x, bus.y], first = bus.ai.at;
+    for (let i = 0; i < 40 && bus.ai.dwell > 0; i++) step(.5);
+    for (let i = 0; i < 6; i++) step(.5);
+    g.Game.enterExit(); // request the next halt while under way (or leave if already standing)
+    let t = 0;
+    while (me.ride && t < 400) { step(.5); t++; }
+    const rode = Math.hypot(me.x - from[0], me.y - from[1]);
+    const off = !me.ride && !g.World.insideBuilding(me.x, me.y);
+    bus = waitStop(); beside(bus); g.Game.hijack();
+    const taken = me.vehicle === bus && !bus.ai && g.Game.stars() >= 1;
+    return { ok: aboard && off && rode > 40 && taken, aboard, off, metres: Math.round(rode), firstStop: first, hijacked: taken };
+  });
   // the board opens on a click on the sign only
   await page.evaluate(() => {
     const g = window.__game; g.Transit.setClock(() => new Date(2026, 11, 1, 12, 10, 0)); g.Game.reset(); g.UI.resume();

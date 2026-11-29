@@ -58,6 +58,18 @@ body.playing #hud{display:block}
 #boardbody small{display:block;font-size:10px;opacity:.6;margin-top:4px}
 @media (pointer:coarse){#board{left:10px;right:auto;top:calc(118px + env(safe-area-inset-top));width:min(240px,calc(100vw - 150px));font-size:12px}}
 @media (pointer:coarse) and (orientation:landscape){#board{left:calc(122px + env(safe-area-inset-left));top:60px}}
+#ride{position:absolute;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(12,40,20,.94);border-radius:12px;padding:9px 16px;text-align:center;text-shadow:none;min-width:240px;max-width:92vw}
+#ride b{display:block;font-size:17px}
+#ride i{font-style:normal;color:#c8ff4a;margin-right:8px}
+#ride span{display:block;font-size:14px}
+#ride small{display:block;font-size:11px;opacity:.65}
+#thijack{display:none}
+@media (pointer:coarse){
+ body.nearbus #thijack{display:block;right:calc(18px + env(safe-area-inset-right));bottom:calc(274px + env(safe-area-inset-bottom));width:66px;height:66px;border-color:#ff8a7a}
+ #ride{bottom:calc(20px + env(safe-area-inset-bottom))}
+ body.riding #stickzone{display:none}
+}
+@media (pointer:coarse) and (orientation:landscape){body.nearbus #thijack{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}}
 #street{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;font:800 22px system-ui;opacity:0;transition:opacity .4s;white-space:nowrap}
 #street small{display:block;font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
 #street.on{opacity:1}
@@ -188,6 +200,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <canvas id="radar" aria-label="Radar, antippen für die Karte"></canvas>
   <div id="speedbox" hidden><span id="speed">0</span><span class="unit">km/h</span><div id="carname"></div><div class="bar" id="health"><i></i></div><div class="bar" id="turbo" title="Ziger-Turbo"><i></i></div></div>
   <div id="board" hidden><button id="boardclose" aria-label="Fahrplan schliessen">✕</button><div id="boardbody"></div></div>
+  <div id="ride" hidden></div>
   <div id="street"></div>
   <div id="radio"></div>
   <div id="popups"></div>
@@ -202,6 +215,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <button class="tbtn" id="tbrake">BREMSE</button>
   <button class="tbtn" id="thorn" aria-label="Hupe">HUPE</button>
   <button class="tbtn" id="tboost">TURBO</button>
+  <button class="tbtn" id="thijack">KAPERN</button>
 </div>
 <div id="bigmap" hidden>
   <canvas id="mapcanvas"></canvas>
@@ -2265,7 +2279,7 @@ const Transit = (() => {
       a = b;
     }
     if (t[t.length - 1] <= t[t.length - 2]) t[t.length - 1] = t[t.length - 2] + 45;
-    g = { pts, at, t, len, n: P.n, h: P.h };
+    g = { pts, at, t, len, n: P.n, h: P.h, names: P.s.map(i => feed.stops[i][0]) };
     cache.set(key, g);
     return g;
   }
@@ -2310,7 +2324,7 @@ const Transit = (() => {
     for (const [id, v] of live) {
       if (!Ent.vehicles.includes(v)) { live.delete(id); continue; }
       if (!v.ai || v.ai.kind !== 'linie') { live.delete(id); taken.add(id); v.keep = v.driver; continue; } // taken over or flattened
-      if (dist(v.x, v.y, focus.x, focus.y) > 330 || (v.ai.done && !AI.onScreen(v.x, v.y))) { Ent.vehicles.splice(Ent.vehicles.indexOf(v), 1); live.delete(id); }
+      if (!v.ai.ridden && (dist(v.x, v.y, focus.x, focus.y) > 330 || (v.ai.done && !AI.onScreen(v.x, v.y)))) { Ent.vehicles.splice(Ent.vehicles.indexOf(v), 1); live.delete(id); }
     }
     if ((scan -= dt) > 0 && !initial) return;
     scan = .5;
@@ -2323,7 +2337,9 @@ const Transit = (() => {
       if (dist(tmp.x, tmp.y, focus.x, focus.y) > 250 || (!initial && AI.onScreen(tmp.x, tmp.y))) continue;
       if (Ent.vehicles.some(o => dist(o.x, o.y, tmp.x, tmp.y) < 8 && o.ai)) continue;
       const bus = Ent.makeVehicle('bus', tmp.x, tmp.y, tmp.a);
-      bus.ai = { kind: 'linie', g, d, since: r.since, line: g.n, to: g.h, wait: 0, done: false };
+      // next: index of the stop ahead; dwell: seconds still to wait at the current one
+      const next = g.at.findIndex(a => a > d + .5);
+      bus.ai = { kind: 'linie', g, d, since: r.since, line: g.n, to: g.h, wait: 0, done: false, next: next < 0 ? g.at.length : next, dwell: 0, held: 0, at: -1 };
       bus.driver = true; bus.keep = true;
       live.set(r.id, bus);
     }
@@ -2336,14 +2352,21 @@ const Transit = (() => {
     const target = scheduled(g, ai.since);
     let speed = clamp((target - ai.d) * .5 + 2, 0, 15);
     if (target - ai.d < .5) speed = 0;
+    if (ai.dwell > 0) { // halted at a stop; someone walking up to the door is waited for a little
+      const p = obstacles.player;
+      if (p && dist(p.x, p.y, v.x, v.y) < 14 && ai.held < 15) ai.held += dt; else ai.dwell -= dt;
+      speed = 0;
+    } else ai.at = -1;
     if (ai.ghost > 0) ai.ghost -= dt;
     else if (speed > 0 && AI.blocked(v, v.type.len / 2 + 2 + speed * .7, obstacles) < 1e9) {
       speed = 0;
       if ((ai.wait += dt) > 8) { ai.wait = 0; ai.ghost = 3; } // squeeze through rather than wait forever
     } else ai.wait = 0;
-    if (target - ai.d > 160 && !AI.onScreen(v.x, v.y)) ai.d = target;
-    ai.d = Math.min(g.len, ai.d + speed * dt);
-    ai.done = ai.since > g.t[g.t.length - 1] && ai.d >= g.len - 2;
+    if (target - ai.d > 160 && !AI.onScreen(v.x, v.y) && !ai.ridden) { ai.d = target; ai.next = g.at.findIndex(a => a > target + .5); if (ai.next < 0) ai.next = g.at.length; }
+    const stopAt = ai.next < g.at.length ? g.at[ai.next] : g.len;
+    ai.d = Math.min(g.len, stopAt, ai.d + speed * dt);
+    if (ai.next < g.at.length && ai.d >= stopAt - .3) { ai.at = ai.next; ai.next++; ai.dwell = 6; ai.held = 0; }
+    ai.done = ai.d >= g.len - 2 && ai.dwell <= 0 && ai.next >= g.at.length;
     pointAt(g, ai.d, tmp);
     const gap = dist(v.x, v.y, tmp.x, tmp.y);
     if (gap > 12) { v.x = tmp.x; v.y = tmp.y; v.vx = v.vy = 0; v.a = tmp.a; return; }
@@ -2499,7 +2522,7 @@ const Game = (() => {
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* private mode / file:// */ }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* ignore */ } };
 
-  const player = { x: 0, y: 0, a: 0, vehicle: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
+  const player = { x: 0, y: 0, a: 0, vehicle: null, ride: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
   const S = {
     running: false, paused: false, t: 0, heat: 0, evade: 0, bust: 0, policeTimer: 0, job: null, waypoint: null,
     route: null, routeTimer: 0, contact: false, chaseT: 0, boost: .35, boosting: false, combo: 0, comboT: 0, tod: 0, todTarget: null, freeClock: 0, drift: 0, driftT: 0, nearMiss: new Map(), hurtT: 0,
@@ -2527,6 +2550,8 @@ const Game = (() => {
   const policeStation = World.snap(...TOWN.police);
 
   const focus = () => {
+    const b = player.ride;
+    if (b) return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, speed: Ent.speedOf(b), vehicle: null, riding: b };
     const v = player.vehicle;
     return v ? { x: v.x, y: v.y, vx: v.vx, vy: v.vy, speed: Ent.speedOf(v), vehicle: v }
       : { x: player.x, y: player.y, vx: 0, vy: 0, speed: 0, vehicle: null };
@@ -2543,6 +2568,7 @@ const Game = (() => {
 
   // ----- reset / start -----
   function reset(at = Places.start) {
+    player.ride = null; S.stopRequested = false;
     Ent.clear(); AI.reset(); Transit.reset();
     S.heat = 0; S.evade = 0; S.bust = 0; S.atHouse = false; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
@@ -2572,6 +2598,55 @@ const Game = (() => {
     return v;
   }
 
+  // ----- riding a line bus as a passenger -----
+  const isLine = v => !!(v && v.ai && v.ai.kind === 'linie');
+  const atStop = v => isLine(v) && v.ai.dwell > 0;
+  function nearestLineBus(reach = 6) {
+    let best = null, bd = reach;
+    for (const v of Ent.vehicles) {
+      if (!isLine(v) || v.dead) continue;
+      const c = Math.cos(v.a), s = Math.sin(v.a);
+      for (const o of v.offs) {
+        const d = dist(player.x, player.y, v.x + c * o, v.y + s * o) - v.r;
+        if (d < bd) { bd = d; best = v; }
+      }
+    }
+    return best;
+  }
+  function board(bus) {
+    player.ride = bus; bus.ai.ridden = true; S.stopRequested = false; S.waypoint = null;
+    Sound.door();
+    UI.popup(`Linie ${bus.ai.line} – gute Fahrt`, '#c8ff4a');
+  }
+  function leaveBus(quiet) {
+    const bus = player.ride;
+    if (!bus) return;
+    player.ride = null; S.stopRequested = false;
+    if (bus.ai) bus.ai.ridden = false;
+    // step out on the pavement side (right of the driving direction)
+    let x = bus.x, y = bus.y;
+    for (const d of [3, 4.5, -3, -4.5, 1.8]) {
+      const px = bus.x - Math.sin(bus.a) * d, py = bus.y + Math.cos(bus.a) * d;
+      if (!World.insideBuilding(px, py) && !World.isWater(px, py)) { x = px; y = py; break; }
+    }
+    player.x = x; player.y = y; player.a = bus.a;
+    if (!quiet) Sound.door();
+  }
+  function updateRide() {
+    const bus = player.ride;
+    if (!bus) return;
+    if (!isLine(bus) || bus.dead || !Ent.vehicles.includes(bus)) return leaveBus();
+    player.x = bus.x; player.y = bus.y;
+    const ai = bus.ai, last = ai.at === ai.g.at.length - 1 || ai.done;
+    if (last) { UI.popup(`Endstation auf dieser Karte: ${ai.g.names[ai.g.names.length - 1]}`, '#c8ff4a'); leaveBus(); }
+    else if (S.stopRequested && atStop(bus)) leaveBus();
+  }
+  // Taking over a bus is a separate, deliberate action.
+  function hijack() {
+    if (player.ride) { const bus = player.ride; leaveBus(true); player.x = bus.x - Math.sin(bus.a) * 2.4; player.y = bus.y + Math.cos(bus.a) * 2.4; }
+    if (!player.vehicle && nearestLineBus()) enterExit(true);
+  }
+
   // ----- getting in and out -----
   function nearestCar() {
     let best = null, bd = 2.6;
@@ -2586,7 +2661,12 @@ const Game = (() => {
     return best;
   }
 
-  function enterExit() {
+  function enterExit(force) {
+    if (player.ride) {
+      if (atStop(player.ride) || Ent.speedOf(player.ride) < .4) leaveBus();
+      else if (!S.stopRequested) { S.stopRequested = true; Sound.blip(); UI.popup('Halt verlangt', '#c8ff4a'); }
+      return;
+    }
     const v = player.vehicle;
     if (v) {
       if (Ent.speedOf(v) > 9) { UI.popup('Zu schnell zum Aussteigen', '#ffd35a'); return; }
@@ -2600,8 +2680,15 @@ const Game = (() => {
       return;
     }
     if (player.down > 0) return;
-    const c = nearestCar();
+    let c = force === true ? nearestLineBus() : nearestCar();
+    // a bus standing at a stop can be reached from a little further away
+    if (force !== true && !c) { const b = nearestLineBus(5); if (atStop(b)) c = b; }
     if (!c) return;
+    if (isLine(c) && force !== true) {
+      if (atStop(c) || Ent.speedOf(c) < .4) board(c);
+      else UI.popup('Zusteigen geht, wenn der Bus hält', '#c8ff4a');
+      return;
+    }
     if (c.type.tank) { crime(140, 'Panzer entwendet'); UI.popup('Grossfahndung!', '#ff8a7a'); deed('tank'); }
     else if (c.ai) deed('carjack');
     if (c.type.bike) c.rider = player.shirt;
@@ -2673,7 +2760,7 @@ const Game = (() => {
     for (const v of cops) {
       const d = dist(v.x, v.y, f.x, f.y);
       if (d < 30 || (d < 85 && World.lineOfSight(v.x, v.y, f.x, f.y))) seen = true;
-      if (!(player.vehicle && player.vehicle.type.tank) && f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
+      if (!player.ride && !(player.vehicle && player.vehicle.type.tank) && f.speed < 2.5 && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
     }
     S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
     if (S.bust > 2.6) return busted();
@@ -2722,6 +2809,7 @@ const Game = (() => {
   }
 
   function startStory(index) {
+    leaveBus(true);
     const m = STORY[index];
     if (S.job) endJob(false, null, true);
     S.heat = 0;
@@ -2745,6 +2833,7 @@ const Game = (() => {
   }
 
   function teleport(x, y) {
+    leaveBus(true);
     const v = player.vehicle;
     player.vehicle = null;
     if (v) { v.driver = false; v.keep = false; v.tag = ''; }
@@ -2935,6 +3024,7 @@ const Game = (() => {
   }
 
   function startCourier() {
+    leaveBus(true);
     if (S.job) endJob(false, null, true);
     S.job = { type: 'courier', count: 0, earned: 0, cargo: 100 };
     courierNext();
@@ -2954,6 +3044,7 @@ const Game = (() => {
 
   const STREET_ROUNDS = 5;
   function startStreets() {
+    leaveBus(true);
     if (S.job) endJob(false, null, true);
     S.job = { type: 'streets', round: 0, total: 0 };
     S.waypoint = null; S.route = null;
@@ -2966,6 +3057,7 @@ const Game = (() => {
   }
 
   function startLap() {
+    leaveBus(true);
     if (S.job) endJob(false, null, true);
     S.heat = 0; S.todTarget = 0;
     const job = { type: 'lap', cargo: 100 };
@@ -3185,6 +3277,7 @@ const Game = (() => {
   }
 
   function interact() { // automatic triggers: workshop and collectibles
+    if (player.ride) return;
     const f = focus();
     for (const c of collectibles) {
       if (save.collected.includes(c.id) || dist(f.x, f.y, c.x, c.y) > 3.4) continue;
@@ -3349,6 +3442,8 @@ const Game = (() => {
         if (v.surf !== 'road' && Ent.speedOf(v) > 7 && R() < .3) Ent.particle({ x: v.x - Math.cos(v.a) * 2, y: v.y - Math.sin(v.a) * 2, vx: R() - .5, vy: R() - .5, life: .5, r: .4, col: 'rgba(150,130,90,.45)', grow: 2 });
         if (input.horn && R() < .5) for (const p of Ent.peds) if (!p.fixed && dist(p.x, p.y, v.x, v.y) < 14) { p.flee = 4; }
       }
+    } else if (player.ride) {
+      Sound.skid(0); S.boosting = false; player.moving = false;
     } else {
       Sound.skid(0); S.boosting = false;
       if (player.down > 0) player.down -= dt;
@@ -3386,7 +3481,7 @@ const Game = (() => {
 
     // other actors
     Ent.train.update(dt);
-    const obstacles = { vehicles: Ent.vehicles, peds: Ent.peds, player: player.vehicle ? null : player };
+    const obstacles = { vehicles: Ent.vehicles, peds: Ent.peds, player: player.vehicle || player.ride ? null : player };
     const f = focus();
     for (const o of Ent.vehicles) {
       if (o === player.vehicle) continue;
@@ -3408,6 +3503,7 @@ const Game = (() => {
         if (th) { o.x += th.nx * th.pen; o.y += th.ny * th.pen; o.vx = th.nx * 9; o.vy = th.ny * 9; if (o.ai && o.ai.kind === 'traffic') o.ai.knock = 1.5; }
       }
     }
+    updateRide();
     // AI-AI contacts near the player
     const close = Ent.vehicles.filter(o => o !== player.vehicle && Math.abs(o.x - f.x) < 90 && Math.abs(o.y - f.y) < 70);
     const squeezing = o => o.ai && o.ai.ghost > 0;
@@ -3434,7 +3530,7 @@ const Game = (() => {
     for (const p of Ent.peds) {
       Ent.updatePed(p, dt, movers);
       const v = player.vehicle;
-      if (!v) bump(p);
+      if (!v && !player.ride) bump(p);
       if (!v || p.down > 0 || Math.abs(p.x - v.x) > 8 || Math.abs(p.y - v.y) > 8) continue;
       const c = Math.cos(v.a), s = Math.sin(v.a);
       for (const off of v.offs) {
@@ -3462,7 +3558,7 @@ const Game = (() => {
     Ent.updateEffects(dt);
   }
 
-  return { save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
+  return { hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
     endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); } };
 })();
@@ -3686,6 +3782,7 @@ const Input = (() => {
         else if (e.code === 'KeyR') UI.action('radio');
         else if (e.code === 'KeyH') Sound.horn(true);
         else if (e.code === 'KeyV') UI.action('fullscreen');
+        else if (e.code === 'KeyK') UI.action('hijack');
       }
       keys.add(e.code);
     });
@@ -3720,6 +3817,7 @@ const Input = (() => {
       b.addEventListener('pointerdown', set(true));
       for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false));
     }
+    $('thijack').addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); UI.action('hijack'); });
     $('tenter').addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); UI.action('enter'); });
     document.addEventListener('contextmenu', e => e.preventDefault());
   }
@@ -4019,6 +4117,7 @@ const UI = (() => {
       <tr><th>${TOWN.turbo} · zu Fuss rennen</th><td>Shift</td></tr>
       <tr><th>Karte, Navi-Ziel</th><td>M</td></tr>
       <tr><th>Hupe · Radio · Vollbild</th><td>H · R · V</td></tr>
+      ${Transit.available ? '<tr><th>Linienbus</th><td>Hält er, mit E mitfahren. Nochmals E: aussteigen am nächsten Halt. K: Bus kapern.</td></tr>' : ''}
       <tr><th>Pause</th><td>Esc oder P</td></tr>
       <tr><th>Touch</th><td>Links den Daumen dorthin schieben, wohin du willst. Rechts Turbo, Drift, Bremse, Einsteigen. Karte: auf das Radar tippen.</td></tr>
       <tr><th>Gamepad</th><td>Stick lenkt, Trigger Gas/Bremse, A Drift, B Turbo, Y Einsteigen</td></tr>
@@ -4214,8 +4313,19 @@ const UI = (() => {
     }
     set('bust', 'hidden', !(S.bust > .2));
     departureBoard(f);
-    const near = !v && Game.player.down <= 0 ? Game.nearestCar() : null;
-    set('hint', 'textContent', near ? (Render.touchDevice ? 'Einsteigen' : 'E – einsteigen') + ' · ' + near.type.name : '');
+    const ride = Game.player.ride;
+    const bus = !v && !ride && Game.player.down <= 0 ? Game.nearestLineBus() : null;
+    const near = !v && !ride && Game.player.down <= 0 ? bus || Game.nearestCar() : null;
+    document.body.classList.toggle('nearbus', !!(bus || ride));
+    document.body.classList.toggle('riding', !!ride);
+    set('ride', 'hidden', !ride);
+    if (ride && ride.ai) {
+      const g = ride.ai.g, i = ride.ai.at >= 0 ? ride.ai.at : Math.min(ride.ai.next, g.names.length - 1);
+      set('ride', 'innerHTML', `<b><i>${ride.ai.line}</i> ${shortTown(ride.ai.to)}</b><span>${ride.ai.at >= 0 ? 'Halt' : 'Nächster Halt'}: ${shortTown(g.names[i])}</span><small>${S.stopRequested ? 'Halt verlangt' : (Render.touchDevice ? '«Ein/Aus»' : 'E') + ': aussteigen'}</small>`);
+    }
+    set('hint', 'textContent', !near ? '' : bus
+      ? (bus.ai.dwell > 0 ? (Render.touchDevice ? 'Mitfahren' : 'E – mitfahren') : 'Hält an der Haltestelle') + ' · Linie ' + bus.ai.line + (Render.touchDevice ? '' : ' · K kapern')
+      : (Render.touchDevice ? 'Einsteigen' : 'E – einsteigen') + ' · ' + near.type.name);
     document.body.classList.toggle('onfoot', !v);
     if (hudT <= 0) {
       hudT = .08;
@@ -4226,7 +4336,7 @@ const UI = (() => {
     }
     streetT -= dt; radioT -= dt;
     if (sayT > 0 && (sayT -= dt) <= 0) $('say').hidden = true;
-    $('street').classList.toggle('on', streetT > 0);
+    $('street').classList.toggle('on', streetT > 0 && !Game.player.ride && !(Render.touchDevice && $('hint').textContent));
     $('radio').classList.toggle('on', radioT > 0);
   }
 
@@ -4240,6 +4350,7 @@ const UI = (() => {
       return;
     }
     if (name === 'fullscreen') { toggleFullscreen(); return; }
+    if (name === 'hijack') { if (mode === 'play') Game.hijack(); return; }
     if (name === 'enter') { if (mode === 'play') Game.enterExit(); return; }
     if (name === 'map') { if (mode === 'map') closeMap(); else openMap(); return; }
     if (name === 'pause') {
@@ -4285,13 +4396,13 @@ const UI = (() => {
     }
     const f = Game.focus();
     cam.fx = f.x; cam.fy = f.y;
-    const lead = f.vehicle ? .48 : 0;
+    const lead = f.vehicle || f.riding ? .48 : 0;
     const tx = f.x + clamp(f.vx * lead, -Render.vw * .22 / cam.s, Render.vw * .22 / cam.s);
     const ty = f.y + clamp(f.vy * lead, -Render.vh * .2 / cam.s, Render.vh * .2 / cam.s);
     const k = 1 - Math.exp(-5 * dt);
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
     if (Math.abs(f.x - cam.x) > 120 || Math.abs(f.y - cam.y) > 120) { cam.x = f.x; cam.y = f.y; }
-    const want = Render.baseScale() * (f.vehicle ? 1.04 - clamp(f.speed / 48, 0, 1) * .36 - (Game.S.boosting ? .07 : 0) : 1.65);
+    const want = Render.baseScale() * (f.vehicle ? 1.04 - clamp(f.speed / 48, 0, 1) * .36 - (Game.S.boosting ? .07 : 0) : f.riding ? .95 : 1.65);
     cam.s += (want - cam.s) * (1 - Math.exp(-1.6 * dt));
   }
 
@@ -4583,7 +4694,7 @@ const UI = (() => {
         ctx.strokeText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10); ctx.fillStyle = '#d6f1ff'; ctx.fillText(name, sx(o.x), sy(o.y) + 2.4 * cam.s + 10);
       }
       // marker above the walking player so he is never lost
-      if (!Game.player.vehicle) {
+      if (!Game.player.vehicle && !Game.player.ride) {
         const x = sx(Game.player.x), y = sy(Game.player.y) - 26 - Math.sin(time * 4) * 3;
         ctx.fillStyle = '#ff5340'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.lineTo(x - 7, y - 2); ctx.lineTo(x + 7, y - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -4613,9 +4724,9 @@ const UI = (() => {
     if (UI.mode !== 'title') { drawRoute(); drawGroundMarkers(); }
     const inView = (o, p = 8) => o.x > x0 - p && o.x < x1 + p && o.y > y0 - p && o.y < y1 + p;
     for (const p of Ent.peds) if (inView(p)) Render.drawPerson(p);
-    if (!Game.player.vehicle && UI.mode !== 'title') Render.drawPerson(Game.player);
+    if (!Game.player.vehicle && !Game.player.ride && UI.mode !== 'title') Render.drawPerson(Game.player);
     drawGhost();
-    const own = Game.player.vehicle;
+    const own = Game.player.vehicle || Game.player.ride;
     if (own && UI.mode !== 'title') {
       ctx.save(); ctx.translate(own.x, own.y); ctx.rotate(own.a);
       for (const [grow, alpha] of [[1.1, .12], [.6, .2], [.25, .55]]) {

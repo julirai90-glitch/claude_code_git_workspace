@@ -50,7 +50,7 @@ const Transit = (() => {
       a = b;
     }
     if (t[t.length - 1] <= t[t.length - 2]) t[t.length - 1] = t[t.length - 2] + 45;
-    g = { pts, at, t, len, n: P.n, h: P.h };
+    g = { pts, at, t, len, n: P.n, h: P.h, names: P.s.map(i => feed.stops[i][0]) };
     cache.set(key, g);
     return g;
   }
@@ -95,7 +95,7 @@ const Transit = (() => {
     for (const [id, v] of live) {
       if (!Ent.vehicles.includes(v)) { live.delete(id); continue; }
       if (!v.ai || v.ai.kind !== 'linie') { live.delete(id); taken.add(id); v.keep = v.driver; continue; } // taken over or flattened
-      if (dist(v.x, v.y, focus.x, focus.y) > 330 || (v.ai.done && !AI.onScreen(v.x, v.y))) { Ent.vehicles.splice(Ent.vehicles.indexOf(v), 1); live.delete(id); }
+      if (!v.ai.ridden && (dist(v.x, v.y, focus.x, focus.y) > 330 || (v.ai.done && !AI.onScreen(v.x, v.y)))) { Ent.vehicles.splice(Ent.vehicles.indexOf(v), 1); live.delete(id); }
     }
     if ((scan -= dt) > 0 && !initial) return;
     scan = .5;
@@ -108,7 +108,9 @@ const Transit = (() => {
       if (dist(tmp.x, tmp.y, focus.x, focus.y) > 250 || (!initial && AI.onScreen(tmp.x, tmp.y))) continue;
       if (Ent.vehicles.some(o => dist(o.x, o.y, tmp.x, tmp.y) < 8 && o.ai)) continue;
       const bus = Ent.makeVehicle('bus', tmp.x, tmp.y, tmp.a);
-      bus.ai = { kind: 'linie', g, d, since: r.since, line: g.n, to: g.h, wait: 0, done: false };
+      // next: index of the stop ahead; dwell: seconds still to wait at the current one
+      const next = g.at.findIndex(a => a > d + .5);
+      bus.ai = { kind: 'linie', g, d, since: r.since, line: g.n, to: g.h, wait: 0, done: false, next: next < 0 ? g.at.length : next, dwell: 0, held: 0, at: -1 };
       bus.driver = true; bus.keep = true;
       live.set(r.id, bus);
     }
@@ -121,14 +123,21 @@ const Transit = (() => {
     const target = scheduled(g, ai.since);
     let speed = clamp((target - ai.d) * .5 + 2, 0, 15);
     if (target - ai.d < .5) speed = 0;
+    if (ai.dwell > 0) { // halted at a stop; someone walking up to the door is waited for a little
+      const p = obstacles.player;
+      if (p && dist(p.x, p.y, v.x, v.y) < 14 && ai.held < 15) ai.held += dt; else ai.dwell -= dt;
+      speed = 0;
+    } else ai.at = -1;
     if (ai.ghost > 0) ai.ghost -= dt;
     else if (speed > 0 && AI.blocked(v, v.type.len / 2 + 2 + speed * .7, obstacles) < 1e9) {
       speed = 0;
       if ((ai.wait += dt) > 8) { ai.wait = 0; ai.ghost = 3; } // squeeze through rather than wait forever
     } else ai.wait = 0;
-    if (target - ai.d > 160 && !AI.onScreen(v.x, v.y)) ai.d = target;
-    ai.d = Math.min(g.len, ai.d + speed * dt);
-    ai.done = ai.since > g.t[g.t.length - 1] && ai.d >= g.len - 2;
+    if (target - ai.d > 160 && !AI.onScreen(v.x, v.y) && !ai.ridden) { ai.d = target; ai.next = g.at.findIndex(a => a > target + .5); if (ai.next < 0) ai.next = g.at.length; }
+    const stopAt = ai.next < g.at.length ? g.at[ai.next] : g.len;
+    ai.d = Math.min(g.len, stopAt, ai.d + speed * dt);
+    if (ai.next < g.at.length && ai.d >= stopAt - .3) { ai.at = ai.next; ai.next++; ai.dwell = 6; ai.held = 0; }
+    ai.done = ai.d >= g.len - 2 && ai.dwell <= 0 && ai.next >= g.at.length;
     pointAt(g, ai.d, tmp);
     const gap = dist(v.x, v.y, tmp.x, tmp.y);
     if (gap > 12) { v.x = tmp.x; v.y = tmp.y; v.vx = v.vy = 0; v.a = tmp.a; return; }
