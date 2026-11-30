@@ -649,6 +649,8 @@ const UI = (() => {
   function frame(dt) {
     hudT -= dt;
     const f = Game.focus(), v = f.vehicle, S = Game.S, n = Game.stars();
+    // device time: the buses run on it too
+    set('clock', 'textContent', new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }));
     set('money', 'textContent', 'CHF ' + Game.save.money);
     set('debt', 'textContent', Game.save.debt > 0 ? 'offen CHF ' + Game.save.debt : '');
     document.body.classList.toggle('inworkshop', !!Game.S.workshop);

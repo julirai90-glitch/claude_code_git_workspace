@@ -243,6 +243,36 @@ const AI = (() => {
         if (q() < .45 && inRing(x, y, p)) { const before = slots.length; add(x, y, ang + Math.PI / 2 * (q() < .5 ? 1 : -1)); n += slots.length - before; }
       }
     }
+    // squares: mostly bikes, now and then a car or a delivery van
+    for (const area of World.areas) {
+      if (area.l !== 'plaza') continue;
+      const p = area.rings[0], w = area.bb[2] - area.bb[0], h = area.bb[3] - area.bb[1];
+      const n = Math.min(12, Math.round(w * h / 260));
+      for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) {
+        const x = area.bb[0] + q() * w, y = area.bb[1] + q() * h;
+        const rd = World.roadAt(x, y, 0);
+        if (!inRing(x, y, p) || (rd && rd.k !== 4)) continue;
+        const before = slots.length, r = q();
+        add(x, y, q() * Math.PI * 2);
+        if (slots.length > before) { slots[slots.length - 1].type = r < .62 ? 'velo' : r < .75 ? 'ebike' : r < .88 ? 'klein' : 'transporter'; k++; }
+      }
+    }
+    // pedestrian lanes of the old town: bikes against the house walls, rarely a delivery van
+    for (const r of World.roads) {
+      if (r.k !== 4) continue;
+      for (let i = 0; i + 2 < r.p.length; i += 2) {
+        const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], l = Math.hypot(dx, dy);
+        for (let t = 4; t < l - 4; t += 5) {
+          if (r.w < 5 || q() > .22) continue;
+          const side = q() < .5 ? 1 : -1, off = r.w / 2 - .6, rr = q();
+          const x = r.p[i] + dx * t / l - dy / l * off * side, y = r.p[i + 1] + dy * t / l + dx / l * off * side;
+          const type = rr < .7 ? 'velo' : rr < .84 ? 'ebike' : rr < .93 ? 'transporter' : 'klein';
+          const before = slots.length;
+          add(x, y, type === 'velo' || type === 'ebike' ? Math.atan2(dy, dx) + Math.PI / 2 * side : Math.atan2(dy, dx));
+          if (slots.length > before) slots[slots.length - 1].type = type;
+        }
+      }
+    }
     // kerbside parking on residential streets
     for (const r of World.roads) {
       if (r.k !== 2 || r.f & 1) continue;
