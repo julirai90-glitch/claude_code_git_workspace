@@ -2908,6 +2908,17 @@ const Game = (() => {
     }
   }
 
+  // CHF 1000 in open fines: game over. Money, flat and vehicles are gone; story and finds stay.
+  const DEBT_LIMIT = 1000;
+  function gameOver() {
+    if (S.job) endJob(false, null, true);
+    S.heat = 0; S.bust = 0;
+    if (player.vehicle) { player.vehicle.keep = false; player.vehicle = null; }
+    save.money = 0; save.debt = 0; save.home = null; save.garage = []; save.rentClock = 0;
+    clearOwned(); persist(); Sound.fail();
+    UI.dialog('Game over', `Die offenen Bussen haben CHF ${DEBT_LIMIT} erreicht. Konto, Wohnung und Fahrzeuge sind weg. Aufträge und gefundene ${TOWN.collect.name} bleiben.`,
+      [{ label: 'Neu anfangen', fn: () => { reset(); UI.title(); } }]);
+  }
   function busted() {
     deed('busted');
     const fine = 100 * stars();
@@ -2929,7 +2940,7 @@ const Game = (() => {
     }
     // not enough cash: you choose
     UI.dialog('Erwischt!', `Die Polizei bringt dich ${h ? 'nach Hause' : 'zum Posten'}. Busse: CHF ${fine}, du hast CHF ${save.money}.` + lost, [
-      { label: 'Zahlen, Rest anschreiben', sub: `CHF ${save.money} bezahlt, CHF ${fine - save.money} offene Busse`, fn: () => { pay(fine, 'Busse'); UI.resume(); } },
+      { label: 'Zahlen, Rest anschreiben', sub: `CHF ${save.money} bezahlt, CHF ${fine - save.money} offene Busse` + ((save.debt || 0) + fine - save.money >= DEBT_LIMIT ? ' · Achtung: ab CHF 1000 ist Game over' : ''), fn: () => { pay(fine, 'Busse'); UI.resume(); } },
       { label: 'Pflichtaufgabe leisten', sub: 'Mit dem Velo drei Adressen beliefern, dann ist die Busse erledigt', fn: () => { UI.resume(); startService(fine); } },
     ]);
   }
@@ -3761,6 +3772,7 @@ const Game = (() => {
   const nearVehicles = [];
   function update(dt, input) {
     S.t += dt;
+    if (save.debt >= DEBT_LIMIT && UI.mode === 'play') return gameOver();
     const v = player.vehicle;
     Ent.keepSafe = v && !v.type.tank ? v : null;
     // time of day
@@ -4516,7 +4528,7 @@ const UI = (() => {
       </table>
       <p><b>Fahrzeuge:</b> Autos, Lieferwagen, Bus, Traktor, Velo und Motorrad. Auf zwei Rädern fliegt man bei einem harten Stoss ab und steht wieder auf.</p>
       ${story}
-      <p><b>Geld:</b> Wer eine Busse nicht zahlen kann, lässt den Rest anschreiben oder leistet eine Pflichtaufgabe. Offene Bussen werden von späteren Einnahmen abgezogen; solange welche offen sind, kann man nichts kaufen. Die Miete fällt jede Viertelstunde Spielzeit an. Zuhause verliert die Polizei deine Spur, wenn sie dich nicht gerade sieht.</p>
+      <p><b>Geld:</b> Wer eine Busse nicht zahlen kann, lässt den Rest anschreiben oder leistet eine Pflichtaufgabe. Offene Bussen werden von späteren Einnahmen abgezogen; solange welche offen sind, kann man nichts kaufen. Ab CHF 1000 offenen Bussen ist das Spiel vorbei (Game over): Geld, Wohnung und Fahrzeuge sind weg, Aufträge und Fundstücke bleiben. Die Miete fällt jede Viertelstunde Spielzeit an. Zuhause verliert die Polizei deine Spur, wenn sie dich nicht gerade sieht.</p>
       <p><b>${TOWN.turbo}:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Fahrzeug holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Fahrzeuge darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
       ${Transit.available ? `<p><b>Busse:</b> Die Linienbusse fahren nach dem echten Fahrplan zur Uhrzeit dieses Geräts (Datenstand ${Transit.version}, Quelle opentransportdata.swiss). Die Strecke zwischen den Haltestellen berechnet das Spiel und kann vom echten Weg abweichen. Feiertage kennt es nicht. Ein Klick oder Tipp auf ein Haltestellen-Schild zeigt die nächsten Abfahrten.</p>` : ''}

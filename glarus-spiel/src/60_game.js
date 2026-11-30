@@ -282,6 +282,17 @@ const Game = (() => {
     }
   }
 
+  // CHF 1000 in open fines: game over. Money, flat and vehicles are gone; story and finds stay.
+  const DEBT_LIMIT = 1000;
+  function gameOver() {
+    if (S.job) endJob(false, null, true);
+    S.heat = 0; S.bust = 0;
+    if (player.vehicle) { player.vehicle.keep = false; player.vehicle = null; }
+    save.money = 0; save.debt = 0; save.home = null; save.garage = []; save.rentClock = 0;
+    clearOwned(); persist(); Sound.fail();
+    UI.dialog('Game over', `Die offenen Bussen haben CHF ${DEBT_LIMIT} erreicht. Konto, Wohnung und Fahrzeuge sind weg. Aufträge und gefundene ${TOWN.collect.name} bleiben.`,
+      [{ label: 'Neu anfangen', fn: () => { reset(); UI.title(); } }]);
+  }
   function busted() {
     deed('busted');
     const fine = 100 * stars();
@@ -303,7 +314,7 @@ const Game = (() => {
     }
     // not enough cash: you choose
     UI.dialog('Erwischt!', `Die Polizei bringt dich ${h ? 'nach Hause' : 'zum Posten'}. Busse: CHF ${fine}, du hast CHF ${save.money}.` + lost, [
-      { label: 'Zahlen, Rest anschreiben', sub: `CHF ${save.money} bezahlt, CHF ${fine - save.money} offene Busse`, fn: () => { pay(fine, 'Busse'); UI.resume(); } },
+      { label: 'Zahlen, Rest anschreiben', sub: `CHF ${save.money} bezahlt, CHF ${fine - save.money} offene Busse` + ((save.debt || 0) + fine - save.money >= DEBT_LIMIT ? ' · Achtung: ab CHF 1000 ist Game over' : ''), fn: () => { pay(fine, 'Busse'); UI.resume(); } },
       { label: 'Pflichtaufgabe leisten', sub: 'Mit dem Velo drei Adressen beliefern, dann ist die Busse erledigt', fn: () => { UI.resume(); startService(fine); } },
     ]);
   }
@@ -1135,6 +1146,7 @@ const Game = (() => {
   const nearVehicles = [];
   function update(dt, input) {
     S.t += dt;
+    if (save.debt >= DEBT_LIMIT && UI.mode === 'play') return gameOver();
     const v = player.vehicle;
     Ent.keepSafe = v && !v.type.tank ? v : null;
     // time of day

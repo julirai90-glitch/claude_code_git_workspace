@@ -104,6 +104,14 @@ const { open } = require('./lib');
   }
   await page.evaluate(() => localStorage.clear());
   console.log(errors.length ? 'PAGE ERRORS ' + errors.slice(0, 5).join('\n') : 'no page errors');
+  await check('CHF 1000 in open fines ends the game: money, flat and vehicles reset, story kept', () => {
+    const g = window.__game, s = g.Game.save;
+    g.Game.reset(); g.UI.resume(); s.money = 50; s.story = 3; s.garage = [{ type: 'klein', colour: '#fff', tune: { engine: 0, armor: 0, turbo: 0 } }]; s.debt = 1000; g.advance(.2);
+    const text = document.getElementById('modalbox').innerText;
+    const r = { over: /Game over/.test(text), money: s.money, debt: s.debt, garage: s.garage.length, story: s.story };
+    g.UI.resume(); s.story = 0;
+    return { ok: r.over && !r.money && !r.debt && !r.garage && r.story === 3, ...r };
+  });
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();
   process.exit(failed || errors.length ? 1 : 0);
