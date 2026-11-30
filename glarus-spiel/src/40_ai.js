@@ -248,11 +248,15 @@ const AI = (() => {
       if (r.k !== 2 || r.f & 1) continue;
       for (let i = 0; i + 2 < r.p.length; i += 2) {
         const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], l = Math.hypot(dx, dy);
-        if (l < 14 || q() > .16) continue;
+        if (l < 14) continue;
+        // several cars per long segment, clear of the junctions at both ends
+        for (let t = 7; t < l - 7; t += 6) {
+        if (q() > .25) continue;
         const side = q() < .5 ? 1 : -1, off = r.w / 2 + .85;
-        const x = r.p[i] + dx / 2 - dy / l * off * side, y = r.p[i + 1] + dy / 2 + dx / l * off * side;
+        const x = r.p[i] + dx * t / l - dy / l * off * side, y = r.p[i + 1] + dy * t / l + dx / l * off * side;
         const h = World.roadAt(x - dy / l * side, y + dx / l * side * 1, 0);
         if (!h) add(x, y, Math.atan2(dy, dx) + (side > 0 ? 0 : Math.PI));
+        }
       }
     }
   })();

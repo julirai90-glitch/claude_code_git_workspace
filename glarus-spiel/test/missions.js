@@ -10,7 +10,8 @@ const { open } = require('./lib');
   // With TRAFFIC=1 the normal town traffic is kept (results then depend on chance).
   if (!process.env.TRAFFIC) await page.evaluate(() => { window.__calm = true; window.__game.AI.settings.traffic = 0; window.__game.AI.settings.peds = 0; });
   const count = await page.evaluate(() => window.__game.STORY.length);
-  const wanted = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [...Array(count).keys()];
+  const side = await page.evaluate(() => !!TOWN.sideJob); // -1 = the newsroom's side job
+  const wanted = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [...Array(count).keys(), ...(side ? [-1] : [])];
   let failed = 0;
   for (const i of wanted) {
     const started = Date.now();

@@ -442,6 +442,12 @@ const UI = (() => {
       [{ label: 'Abbrechen', primary: true, fn: () => help(back) }, { label: 'Löschen', fn: () => { Game.resetSave(); title(); } }]);
   }
 
+  function side() {
+    const m = TOWN.sideJob;
+    mode = 'dialog'; Input.release();
+    show(`<p class="kicker">Nebenauftrag der Redaktion</p><h2>${m.title}</h2><p class="quote">${m.brief}</p><p class="small">${m.who} · Belohnung CHF ${m.reward}</p>`,
+      [{ label: 'Mach ich', fn: () => { resume(); Game.startStory(-1); } }, { label: 'Später', sub: 'Frei herumfahren' }]);
+  }
   function brief(index) {
     const m = STORY[index];
     mode = 'dialog'; Input.release();
@@ -520,7 +526,7 @@ const UI = (() => {
     mode = 'dialog'; Input.release();
     show(`<p class="kicker">Alle Aufträge geschafft</p><h2>${TOWN.finale.title}</h2><p class="quote">${m.done}</p>
       <p>+ CHF ${reward} · Kontostand CHF ${Game.save.money}<br>${TOWN.collect.name}: ${Game.save.collected.length}/20</p>
-      <p class="small">${TOWN.finale.extra}</p>`,
+      <p class="small">${TOWN.finale.extra}</p>${TOWN.finale.epilogue ? `<div class="paper"><div class="mast">${TOWN.logo.join(' ')}</div><div class="dateline">${TOWN.towns[0]}, am Montag danach</div><h3>${TOWN.finale.epilogue[0]}</h3><p>${TOWN.finale.epilogue[1]}</p></div>` : ''}`,
       [{ label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
     confetti = 260;
   }
@@ -530,15 +536,15 @@ const UI = (() => {
   function headlines(d) {
     const n = k => d[k] || 0, list = [];
     const plural = (v, one, many) => v === 1 ? one : `${v} ${many}`;
-    if (n('tank')) list.push(['Panzer rollt durch Chur', 'Wer am Steuer sass, ist offen. Die Redaktion bleibt dran.']);
+    if (n('tank')) list.push([`Panzer rollt durch ${TOWN.towns[0]}`, 'Wer am Steuer sass, ist offen. Die Redaktion bleibt dran.']);
     if (n('demolished')) list.push([plural(n('demolished'), 'Kleinbau niedergewalzt', 'Kleinbauten niedergewalzt'), 'Verletzt wurde niemand. Die Schuppen äusserten sich nicht.']);
     if (n('crushed')) list.push([plural(n('crushed'), 'Fahrzeug platt wie ein Fladen', 'Fahrzeuge platt wie Fladen'), 'Augenzeugen sprechen von einem «sehr gründlichen» Parkmanöver.']);
     if (n('knocked')) list.push([`Rempler in der Stadt: ${plural(n('knocked'), 'Einmal', 'Mal')} unsanft zu Boden`, 'Alle Betroffenen standen wieder auf und schimpften.']);
     if (n('carjack')) list.push([plural(n('carjack'), 'Fahrzeug kurzerhand ausgeliehen', 'Fahrzeuge kurzerhand ausgeliehen'), 'Eine Rückgabe ist laut den Besitzern nicht in Sicht.']);
-    if (n('splash')) list.push(['Lenkperson sucht Abkühlung', `${plural(n('splash'), 'Einmal', 'Mal')} im Wasser. Der Rhein blieb gelassen.`]);
+    if (n('splash')) list.push(['Lenkperson sucht Abkühlung', `${plural(n('splash'), 'Einmal', 'Mal')} im Wasser. ${TOWN.waterLabels[0] === 'Rhein' ? 'Der Rhein' : 'Die ' + TOWN.waterLabels[0]} blieb gelassen.`]);
     if (n('busted')) list.push(['Polizei schnappt Verkehrssünder', 'Die Busse wurde gleich vor Ort bezahlt.']);
     if (n('thrown')) list.push(['Zweirad wirft Fahrperson ab', 'Ausser dem Stolz ist nichts verletzt.']);
-    if (!list.length) list.push(['Nichts passiert in Chur', 'Die Redaktion ist ratlos und füllt die Front mit dem Wetter.'], ['Volontariat hält sich an alle Regeln', 'Kolleginnen und Kollegen sind besorgt.']);
+    if (!list.length) list.push([`Nichts passiert in ${TOWN.towns[0]}`, 'Die Redaktion ist ratlos und füllt die Front mit dem Wetter.'], ['Volontariat hält sich an alle Regeln', 'Kolleginnen und Kollegen sind besorgt.']);
     return list;
   }
   function extrablatt(deeds) {
@@ -546,7 +552,7 @@ const UI = (() => {
     mode = 'dialog';
     const [lead, ...rest] = headlines(deeds);
     show(`<div class="paper"><div class="mast">Extrablatt</div>
-      <div class="dateline">Chur, ${new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Gratis vor dem Medienhaus</div>
+      <div class="dateline">${TOWN.towns[0]}, ${new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Gratis vor ${TOWN.houseSign ? 'der Redaktion' : 'dem Medienhaus'}</div>
       <h3>${lead[0]}</h3><p>${lead[1]}</p>
       ${rest.slice(0, 3).map(([h, t]) => `<h4>${h}</h4><p>${t}</p>`).join('')}</div>`,
       [{ label: 'Weiterfahren' }], 'egg');
@@ -731,7 +737,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { shop, tuning, extrablatt, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { shop, tuning, extrablatt, side, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();

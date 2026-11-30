@@ -325,7 +325,7 @@ const Game = (() => {
 
   function startStory(index) {
     leaveBus(true);
-    const m = STORY[index];
+    const m = index < 0 ? TOWN.sideJob : STORY[index]; // -1: the newsroom's side job
     if (S.job) endJob(false, null, true);
     S.heat = 0;
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
@@ -488,7 +488,7 @@ const Game = (() => {
         persist(); Sound.success();
         if (m.finale) return UI.finale(m, reward);
         const buttons = [];
-        if (job.index + 1 < STORY.length) buttons.push({ label: 'Nächster Auftrag', fn: () => UI.brief(job.index + 1) });
+        if (job.index >= 0 && job.index + 1 < STORY.length) buttons.push({ label: 'Nächster Auftrag', fn: () => UI.brief(job.index + 1) });
         buttons.push({ label: 'Frei herumfahren' });
         UI.dialog('Geschafft!', `${m.done}  – ${m.who}<br><b>+ CHF ${reward}</b>`, buttons);
       } else {
@@ -900,15 +900,25 @@ const Game = (() => {
       if (save.garage.length) return;
     }
     if (!TOWN.startRide) return;
-    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
-    car.keep = true;
+    const cfg = TOWN.startRide === true ? {} : TOWN.startRide;
     const covered = (x, y) => World.bGrid.query(x - 1, y - 1, x + 1, y + 1, []).some(b => !b.dead && inRing(x, y, b.p)); // also roofs
     const nearStop = (x, y) => Transit.available && Transit.stops().some(t => dist(t.x, t.y, x, y) < 5);
     const busyRoad = (x, y) => { const r = World.roadAt(x, y, .5); return r && r.s.r.k <= 3; };
     const crowded = (x, y, gap) => Ent.vehicles.some(v => dist(v.x, v.y, x, y) < gap);
     const open = (x, y, gap) => x > 20 && y > 20 && x < World.W - 20 && y < World.H - 20 && !covered(x, y) && !World.isWater(x, y) && !nearStop(x, y) && !crowded(x, y, gap);
+    // a fixed starting point (Glarus: in front of the Rathaus): stand on the nearest open spot off the road
+    if (cfg.at) {
+      let best = null;
+      for (let r = 0; r <= 14 && !best; r += 1) for (let k = 0; k < 24 && !best; k++) {
+        const x = cfg.at[0] + Math.cos(k / 24 * TAU) * r, y = cfg.at[1] + Math.sin(k / 24 * TAU) * r;
+        if (!covered(x, y) && !busyRoad(x, y) && !World.isWater(x, y)) best = { x, y };
+      }
+      if (best) { player.x = best.x; player.y = best.y; }
+    }
+    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
+    car.keep = true;
     // best spot: off the carriageway, then anywhere open; always 6-10 m from the car so it stays in view
-    let spot = null;
+    let spot = cfg.at && dist(car.x, car.y, player.x, player.y) < 16 && World.lineOfSight(player.x, player.y, car.x, car.y) ? { x: player.x, y: player.y } : null;
     for (const strict of [true, false]) {
       for (let r = 6; r <= 10 && !spot; r += 2) for (let k = 0; k < 16 && !spot; k++) {
         const a = car.a + Math.PI / 2 + k / 16 * TAU, x = car.x + Math.cos(a) * r, y = car.y + Math.sin(a) * r;
@@ -919,7 +929,7 @@ const Game = (() => {
     if (spot) { player.x = spot.x; player.y = spot.y; }
     else if (dist(car.x, car.y, player.x, player.y) < 2.6) player.y += 3;
     player.a = Math.atan2(car.y - player.y, car.x - player.x);
-    // the bike leans right beside you
+    // the second ride (bike or motorbike) waits right beside you
     for (let k = 0; k < 12; k++) {
       const a = player.a + Math.PI / 2 + k / 12 * TAU, x = player.x + Math.cos(a) * 2.2, y = player.y + Math.sin(a) * 2.2;
       if (!open(x, y, 2.5)) continue;
@@ -927,7 +937,7 @@ const Game = (() => {
         const o = Ent.vehicles[i];
         if (o !== car && dist(o.x, o.y, x, y) < 3) { if (o.slot) o.slot.v = null; Ent.vehicles.splice(i, 1); }
       }
-      Ent.makeVehicle('velo', x, y, player.a + Math.PI / 2, '#2f5fae').keep = true;
+      Ent.makeVehicle(cfg.second || 'velo', x, y, player.a + Math.PI / 2, '#2f5fae').keep = true;
       break;
     }
     Render.cam.x = (player.x + car.x) / 2; Render.cam.y = (player.y + car.y) / 2;
@@ -995,7 +1005,7 @@ const Game = (() => {
     const st = job && job.step;
     if (st && st.fragile && impact > 3.5) {
       job.cargo = Math.max(0, job.cargo - (impact - 3) * 2.6);
-      if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.');
+      if (job.cargo <= 0) endJob(false, st.broken || (st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.'));
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
     if (v.type.bike && impact > (v.type.id === 'motorrad' ? 9.5 : 6)) {
@@ -1106,7 +1116,11 @@ const Game = (() => {
       if (honks.length >= 3) { honks = []; Input.release(); Sound.success(); UI.extrablatt(save.deeds || {}); }
     }
     wasHonking = honking;
-    if (!near) { S.atHouse = false; return; }
+    if (!near) { S.atHouse = false; S.offered = false; return; }
+    // the newsroom offers its side job once per visit, when you stop by
+    if (TOWN.sideJob && !S.job && !S.offered && (!v || Math.hypot(v.vx, v.vy) < 2) && dist(f.x, f.y, ...TOWN.medienhaus) < 25) {
+      S.offered = true; Input.release(); UI.side();
+    }
     if (S.atHouse) return;
     S.atHouse = true;
     if (v && v.type.tank) UI.popup('Zettel an der Tür: «Leserbriefe bitte schriftlich.»', '#fff2c0');

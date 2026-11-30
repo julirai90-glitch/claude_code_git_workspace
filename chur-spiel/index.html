@@ -1268,9 +1268,9 @@ const Render = (() => {
     ctx.save();
     ctx.translate(x, y);
     ctx.font = '900 2.6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText('MEDIENHAUS').width + 2;
+    const w = ctx.measureText((TOWN.houseSign || 'MEDIENHAUS')).width + 2;
     ctx.fillStyle = '#fff'; ctx.fillRect(-w / 2, -2, w, 4);
-    ctx.fillStyle = '#c8312b'; ctx.fillText('MEDIENHAUS', 0, .2);
+    ctx.fillStyle = '#c8312b'; ctx.fillText((TOWN.houseSign || 'MEDIENHAUS'), 0, .2);
     ctx.restore();
   }
   function drawTowers() {
@@ -2191,11 +2191,15 @@ const AI = (() => {
       if (r.k !== 2 || r.f & 1) continue;
       for (let i = 0; i + 2 < r.p.length; i += 2) {
         const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], l = Math.hypot(dx, dy);
-        if (l < 14 || q() > .16) continue;
+        if (l < 14) continue;
+        // several cars per long segment, clear of the junctions at both ends
+        for (let t = 7; t < l - 7; t += 6) {
+        if (q() > .25) continue;
         const side = q() < .5 ? 1 : -1, off = r.w / 2 + .85;
-        const x = r.p[i] + dx / 2 - dy / l * off * side, y = r.p[i + 1] + dy / 2 + dx / l * off * side;
+        const x = r.p[i] + dx * t / l - dy / l * off * side, y = r.p[i + 1] + dy * t / l + dx / l * off * side;
         const h = World.roadAt(x - dy / l * side, y + dx / l * side * 1, 0);
         if (!h) add(x, y, Math.atan2(dy, dx) + (side > 0 ? 0 : Math.PI));
+        }
       }
     }
   })();
@@ -2548,7 +2552,7 @@ const STORY = TOWN.jobs ? TOWN.jobs : !TOWN.story ? [] : [
       { k: 'go', to: 'rathaus', text: 'Zurück zum Rathausplatz',
         say: 'Mit Shift gibt es Ziger-Turbo. Aber sag nicht, du hättest das von mir.' },
     ] },
-  { title: 'Znüni-Runde', who: 'Vreni', reward: 220, tod: 0,
+  { title: 'Znüni-Runde', who: 'Vreni', reward: 220, tod: 0, from: TOWN.medienhaus ? 'medienhaus' : undefined,
     brief: '«Drei Säcke Zigerbrötli, drei Adressen, eine Kaffeepause. Die Reihenfolge ist deine Sache – die Uhr läuft.»',
     done: '«Alle satt. Im Spital wollen sie dich jetzt jeden Tag.»',
     steps: [{ k: 'multi', to: ['bahnhof', 'volksgarten', 'spital'], time: 1.0, text: 'Liefere die Zigerbrötli aus',
@@ -2957,7 +2961,7 @@ const Game = (() => {
 
   function startStory(index) {
     leaveBus(true);
-    const m = STORY[index];
+    const m = index < 0 ? TOWN.sideJob : STORY[index]; // -1: the newsroom's side job
     if (S.job) endJob(false, null, true);
     S.heat = 0;
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
@@ -3120,7 +3124,7 @@ const Game = (() => {
         persist(); Sound.success();
         if (m.finale) return UI.finale(m, reward);
         const buttons = [];
-        if (job.index + 1 < STORY.length) buttons.push({ label: 'Nächster Auftrag', fn: () => UI.brief(job.index + 1) });
+        if (job.index >= 0 && job.index + 1 < STORY.length) buttons.push({ label: 'Nächster Auftrag', fn: () => UI.brief(job.index + 1) });
         buttons.push({ label: 'Frei herumfahren' });
         UI.dialog('Geschafft!', `${m.done}  – ${m.who}<br><b>+ CHF ${reward}</b>`, buttons);
       } else {
@@ -3532,15 +3536,25 @@ const Game = (() => {
       if (save.garage.length) return;
     }
     if (!TOWN.startRide) return;
-    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
-    car.keep = true;
+    const cfg = TOWN.startRide === true ? {} : TOWN.startRide;
     const covered = (x, y) => World.bGrid.query(x - 1, y - 1, x + 1, y + 1, []).some(b => !b.dead && inRing(x, y, b.p)); // also roofs
     const nearStop = (x, y) => Transit.available && Transit.stops().some(t => dist(t.x, t.y, x, y) < 5);
     const busyRoad = (x, y) => { const r = World.roadAt(x, y, .5); return r && r.s.r.k <= 3; };
     const crowded = (x, y, gap) => Ent.vehicles.some(v => dist(v.x, v.y, x, y) < gap);
     const open = (x, y, gap) => x > 20 && y > 20 && x < World.W - 20 && y < World.H - 20 && !covered(x, y) && !World.isWater(x, y) && !nearStop(x, y) && !crowded(x, y, gap);
+    // a fixed starting point (Glarus: in front of the Rathaus): stand on the nearest open spot off the road
+    if (cfg.at) {
+      let best = null;
+      for (let r = 0; r <= 14 && !best; r += 1) for (let k = 0; k < 24 && !best; k++) {
+        const x = cfg.at[0] + Math.cos(k / 24 * TAU) * r, y = cfg.at[1] + Math.sin(k / 24 * TAU) * r;
+        if (!covered(x, y) && !busyRoad(x, y) && !World.isWater(x, y)) best = { x, y };
+      }
+      if (best) { player.x = best.x; player.y = best.y; }
+    }
+    const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
+    car.keep = true;
     // best spot: off the carriageway, then anywhere open; always 6-10 m from the car so it stays in view
-    let spot = null;
+    let spot = cfg.at && dist(car.x, car.y, player.x, player.y) < 16 && World.lineOfSight(player.x, player.y, car.x, car.y) ? { x: player.x, y: player.y } : null;
     for (const strict of [true, false]) {
       for (let r = 6; r <= 10 && !spot; r += 2) for (let k = 0; k < 16 && !spot; k++) {
         const a = car.a + Math.PI / 2 + k / 16 * TAU, x = car.x + Math.cos(a) * r, y = car.y + Math.sin(a) * r;
@@ -3551,7 +3565,7 @@ const Game = (() => {
     if (spot) { player.x = spot.x; player.y = spot.y; }
     else if (dist(car.x, car.y, player.x, player.y) < 2.6) player.y += 3;
     player.a = Math.atan2(car.y - player.y, car.x - player.x);
-    // the bike leans right beside you
+    // the second ride (bike or motorbike) waits right beside you
     for (let k = 0; k < 12; k++) {
       const a = player.a + Math.PI / 2 + k / 12 * TAU, x = player.x + Math.cos(a) * 2.2, y = player.y + Math.sin(a) * 2.2;
       if (!open(x, y, 2.5)) continue;
@@ -3559,7 +3573,7 @@ const Game = (() => {
         const o = Ent.vehicles[i];
         if (o !== car && dist(o.x, o.y, x, y) < 3) { if (o.slot) o.slot.v = null; Ent.vehicles.splice(i, 1); }
       }
-      Ent.makeVehicle('velo', x, y, player.a + Math.PI / 2, '#2f5fae').keep = true;
+      Ent.makeVehicle(cfg.second || 'velo', x, y, player.a + Math.PI / 2, '#2f5fae').keep = true;
       break;
     }
     Render.cam.x = (player.x + car.x) / 2; Render.cam.y = (player.y + car.y) / 2;
@@ -3627,7 +3641,7 @@ const Game = (() => {
     const st = job && job.step;
     if (st && st.fragile && impact > 3.5) {
       job.cargo = Math.max(0, job.cargo - (impact - 3) * 2.6);
-      if (job.cargo <= 0) endJob(false, st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.');
+      if (job.cargo <= 0) endJob(false, st.broken || (st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.'));
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
     if (v.type.bike && impact > (v.type.id === 'motorrad' ? 9.5 : 6)) {
@@ -3738,7 +3752,11 @@ const Game = (() => {
       if (honks.length >= 3) { honks = []; Input.release(); Sound.success(); UI.extrablatt(save.deeds || {}); }
     }
     wasHonking = honking;
-    if (!near) { S.atHouse = false; return; }
+    if (!near) { S.atHouse = false; S.offered = false; return; }
+    // the newsroom offers its side job once per visit, when you stop by
+    if (TOWN.sideJob && !S.job && !S.offered && (!v || Math.hypot(v.vx, v.vy) < 2) && dist(f.x, f.y, ...TOWN.medienhaus) < 25) {
+      S.offered = true; Input.release(); UI.side();
+    }
     if (S.atHouse) return;
     S.atHouse = true;
     if (v && v.type.tank) UI.popup('Zettel an der Tür: «Leserbriefe bitte schriftlich.»', '#fff2c0');
@@ -4519,6 +4537,12 @@ const UI = (() => {
       [{ label: 'Abbrechen', primary: true, fn: () => help(back) }, { label: 'Löschen', fn: () => { Game.resetSave(); title(); } }]);
   }
 
+  function side() {
+    const m = TOWN.sideJob;
+    mode = 'dialog'; Input.release();
+    show(`<p class="kicker">Nebenauftrag der Redaktion</p><h2>${m.title}</h2><p class="quote">${m.brief}</p><p class="small">${m.who} · Belohnung CHF ${m.reward}</p>`,
+      [{ label: 'Mach ich', fn: () => { resume(); Game.startStory(-1); } }, { label: 'Später', sub: 'Frei herumfahren' }]);
+  }
   function brief(index) {
     const m = STORY[index];
     mode = 'dialog'; Input.release();
@@ -4597,7 +4621,7 @@ const UI = (() => {
     mode = 'dialog'; Input.release();
     show(`<p class="kicker">Alle Aufträge geschafft</p><h2>${TOWN.finale.title}</h2><p class="quote">${m.done}</p>
       <p>+ CHF ${reward} · Kontostand CHF ${Game.save.money}<br>${TOWN.collect.name}: ${Game.save.collected.length}/20</p>
-      <p class="small">${TOWN.finale.extra}</p>`,
+      <p class="small">${TOWN.finale.extra}</p>${TOWN.finale.epilogue ? `<div class="paper"><div class="mast">${TOWN.logo.join(' ')}</div><div class="dateline">${TOWN.towns[0]}, am Montag danach</div><h3>${TOWN.finale.epilogue[0]}</h3><p>${TOWN.finale.epilogue[1]}</p></div>` : ''}`,
       [{ label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
     confetti = 260;
   }
@@ -4607,15 +4631,15 @@ const UI = (() => {
   function headlines(d) {
     const n = k => d[k] || 0, list = [];
     const plural = (v, one, many) => v === 1 ? one : `${v} ${many}`;
-    if (n('tank')) list.push(['Panzer rollt durch Chur', 'Wer am Steuer sass, ist offen. Die Redaktion bleibt dran.']);
+    if (n('tank')) list.push([`Panzer rollt durch ${TOWN.towns[0]}`, 'Wer am Steuer sass, ist offen. Die Redaktion bleibt dran.']);
     if (n('demolished')) list.push([plural(n('demolished'), 'Kleinbau niedergewalzt', 'Kleinbauten niedergewalzt'), 'Verletzt wurde niemand. Die Schuppen äusserten sich nicht.']);
     if (n('crushed')) list.push([plural(n('crushed'), 'Fahrzeug platt wie ein Fladen', 'Fahrzeuge platt wie Fladen'), 'Augenzeugen sprechen von einem «sehr gründlichen» Parkmanöver.']);
     if (n('knocked')) list.push([`Rempler in der Stadt: ${plural(n('knocked'), 'Einmal', 'Mal')} unsanft zu Boden`, 'Alle Betroffenen standen wieder auf und schimpften.']);
     if (n('carjack')) list.push([plural(n('carjack'), 'Fahrzeug kurzerhand ausgeliehen', 'Fahrzeuge kurzerhand ausgeliehen'), 'Eine Rückgabe ist laut den Besitzern nicht in Sicht.']);
-    if (n('splash')) list.push(['Lenkperson sucht Abkühlung', `${plural(n('splash'), 'Einmal', 'Mal')} im Wasser. Der Rhein blieb gelassen.`]);
+    if (n('splash')) list.push(['Lenkperson sucht Abkühlung', `${plural(n('splash'), 'Einmal', 'Mal')} im Wasser. ${TOWN.waterLabels[0] === 'Rhein' ? 'Der Rhein' : 'Die ' + TOWN.waterLabels[0]} blieb gelassen.`]);
     if (n('busted')) list.push(['Polizei schnappt Verkehrssünder', 'Die Busse wurde gleich vor Ort bezahlt.']);
     if (n('thrown')) list.push(['Zweirad wirft Fahrperson ab', 'Ausser dem Stolz ist nichts verletzt.']);
-    if (!list.length) list.push(['Nichts passiert in Chur', 'Die Redaktion ist ratlos und füllt die Front mit dem Wetter.'], ['Volontariat hält sich an alle Regeln', 'Kolleginnen und Kollegen sind besorgt.']);
+    if (!list.length) list.push([`Nichts passiert in ${TOWN.towns[0]}`, 'Die Redaktion ist ratlos und füllt die Front mit dem Wetter.'], ['Volontariat hält sich an alle Regeln', 'Kolleginnen und Kollegen sind besorgt.']);
     return list;
   }
   function extrablatt(deeds) {
@@ -4623,7 +4647,7 @@ const UI = (() => {
     mode = 'dialog';
     const [lead, ...rest] = headlines(deeds);
     show(`<div class="paper"><div class="mast">Extrablatt</div>
-      <div class="dateline">Chur, ${new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Gratis vor dem Medienhaus</div>
+      <div class="dateline">${TOWN.towns[0]}, ${new Date().toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · Gratis vor ${TOWN.houseSign ? 'der Redaktion' : 'dem Medienhaus'}</div>
       <h3>${lead[0]}</h3><p>${lead[1]}</p>
       ${rest.slice(0, 3).map(([h, t]) => `<h4>${h}</h4><p>${t}</p>`).join('')}</div>`,
       [{ label: 'Weiterfahren' }], 'egg');
@@ -4808,7 +4832,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { shop, tuning, extrablatt, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { shop, tuning, extrablatt, side, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();

@@ -490,9 +490,9 @@ const Render = (() => {
     ctx.save();
     ctx.translate(x, y);
     ctx.font = '900 2.6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText('MEDIENHAUS').width + 2;
+    const w = ctx.measureText((TOWN.houseSign || 'MEDIENHAUS')).width + 2;
     ctx.fillStyle = '#fff'; ctx.fillRect(-w / 2, -2, w, 4);
-    ctx.fillStyle = '#c8312b'; ctx.fillText('MEDIENHAUS', 0, .2);
+    ctx.fillStyle = '#c8312b'; ctx.fillText((TOWN.houseSign || 'MEDIENHAUS'), 0, .2);
     ctx.restore();
   }
   function drawTowers() {

@@ -17,7 +17,7 @@ const STORY = TOWN.jobs ? TOWN.jobs : !TOWN.story ? [] : [
       { k: 'go', to: 'rathaus', text: 'Zurück zum Rathausplatz',
         say: 'Mit Shift gibt es Ziger-Turbo. Aber sag nicht, du hättest das von mir.' },
     ] },
-  { title: 'Znüni-Runde', who: 'Vreni', reward: 220, tod: 0,
+  { title: 'Znüni-Runde', who: 'Vreni', reward: 220, tod: 0, from: TOWN.medienhaus ? 'medienhaus' : undefined,
     brief: '«Drei Säcke Zigerbrötli, drei Adressen, eine Kaffeepause. Die Reihenfolge ist deine Sache – die Uhr läuft.»',
     done: '«Alle satt. Im Spital wollen sie dich jetzt jeden Tag.»',
     steps: [{ k: 'multi', to: ['bahnhof', 'volksgarten', 'spital'], time: 1.0, text: 'Liefere die Zigerbrötli aus',

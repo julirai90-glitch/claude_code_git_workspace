@@ -115,6 +115,23 @@ const { open } = require('./lib');
     const v = g.Game.spawnNear(w, 'limo', '#fff', ''); v.x = w.x; v.y = w.y; v.hp = 40; g.Game.player.vehicle = v; g.Game.crime(80, 'Test'); g.advance(.5);
     return { ok: v.hp === 100 && g.Game.stars() === 0 && g.Game.save.money < 500, money: g.Game.save.money };
   });
+  await check('free ride starts in front of the Rathaus, car and motorbike in view', () => {
+    const g = window.__game, p = g.Game.player;
+    g.UI.title(); [...document.querySelectorAll('#modalbox button')].find(b => /^Freie Fahrt/.test(b.childNodes[0].textContent)).click(); g.advance(.5);
+    const near = t => Math.min(999, ...g.Ent.vehicles.filter(v => !v.ai && v.type.id === t).map(v => Math.hypot(v.x - p.x, v.y - p.y)));
+    const r = { toRathaus: Math.round(Math.hypot(p.x - 1873, p.y - 3794)), car: Math.round(near('klein')), moto: Math.round(near('motorrad')), covered: !!g.World.insideBuilding(p.x, p.y) };
+    return { ok: r.toRathaus < 15 && r.car < 16 && r.moto < 4 && !r.covered, ...r };
+  });
+  await check('newsroom: side job offer, extrablatt and finale epilogue name the town', () => {
+    const g = window.__game;
+    if (!TOWN.sideJob) return { ok: true, skipped: true };
+    g.Game.reset(); g.UI.resume(); const p = g.Game.player; p.x = 1800; p.y = 3700; g.Game.S.offered = false; g.advance(.5);
+    const offer = document.getElementById('modalbox').innerText;
+    g.UI.resume(); g.UI.extrablatt({ splash: 1 }); const paper = document.getElementById('modalbox').innerText;
+    g.UI.finale(g.STORY[g.STORY.length - 1], 10); const fin = document.getElementById('modalbox').innerText; g.UI.resume();
+    const r = { offer: /Landsgemeinde-Fotos/.test(offer), paper: /Glarus,/.test(paper) && /Die Linth/.test(paper), epilogue: /Rathausgasse/.test(fin) };
+    return { ok: r.offer && r.paper && r.epilogue, ...r };
+  });
   await check('collectible and turbo', () => {
     const g = window.__game; g.Game.reset(); g.UI.resume(); g.Game.save.collected = []; const c = g.Game.collectibles[0];
     g.Game.player.x = c.x; g.Game.player.y = c.y; g.advance(.2);
