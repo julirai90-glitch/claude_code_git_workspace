@@ -646,7 +646,8 @@ const UI = (() => {
     $('boardclose').onclick = () => openBoard(null);
   }
 
-  let hudT = 0, cache = {};
+  let hudT = 0, cache = {}, radarFor = -1;
+  addEventListener('resize', () => { radarFor = -1; });
   const set = (id, prop, val) => { const k = id + prop; if (cache[k] !== val) { cache[k] = val; $(id)[prop] = val; } };
   function frame(dt) {
     hudT -= dt;
@@ -654,6 +655,12 @@ const UI = (() => {
     // device time: the buses run on it too
     set('clock', 'textContent', new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }));
     set('money', 'textContent', 'CHF ' + Game.save.money);
+    // phone portrait: the radar sits below the top-right column, which grows with the debt line and the stars
+    const tr = $('topright'), rd = $('radar');
+    if (tr.offsetHeight !== radarFor) {
+      radarFor = tr.offsetHeight;
+      rd.style.top = matchMedia('(pointer:coarse) and (orientation:portrait)').matches ? (tr.offsetTop + tr.offsetHeight + 8) + 'px' : '';
+    }
     set('debt', 'textContent', Game.save.debt > 0 ? 'offen CHF ' + Game.save.debt : '');
     document.body.classList.toggle('inworkshop', !!Game.S.workshop);
     set('stars', 'innerHTML', n ? '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>' : '');
