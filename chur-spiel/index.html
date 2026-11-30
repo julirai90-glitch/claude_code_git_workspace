@@ -4518,9 +4518,11 @@ const UI = (() => {
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(title) });
     const fs = fullscreenButton(title);
     // Embedded on a phone, swipes would fight with the article's scrolling: offer the own tab first.
-    if (embedded && Render.touchDevice) {
+    if (embedded && Render.touchDevice && !fsElement()) {
       for (const b of buttons) b.primary = false;
-      buttons.unshift({ label: 'Im eigenen Tab spielen', sub: 'Empfohlen auf dem Handy', primary: true, fn: () => { window.open(location.href, '_blank', 'noopener'); title(); } });
+      // fullscreen keeps readers on the article page; only browsers without it (iPhone Safari) get the own tab
+      if (canFullscreen()) buttons.unshift({ label: 'Im Vollbild spielen', sub: 'Empfohlen auf dem Handy', primary: true, fn: () => { toggleFullscreen(); setTimeout(title, 250); } });
+      else buttons.unshift({ label: 'Im eigenen Tab spielen', sub: 'Empfohlen auf dem Handy', primary: true, fn: () => { window.open(location.href, '_blank', 'noopener'); title(); } });
     } else if (fs) buttons.push(fs);
     show(
       `<div class="logo${TOWN.longLogo ? ' long' : ''}"><span>${TOWN.logo[0]}</span><span>${TOWN.logo[1]}</span></div>
