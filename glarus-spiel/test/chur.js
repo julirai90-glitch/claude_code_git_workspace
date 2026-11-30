@@ -41,16 +41,17 @@ const { open } = require('./lib');
     const h = document.querySelector('.paper h3');
     return { ok: early === 'play' && g.UI.mode === 'dialog' && !!h && /Kleinbauten/.test(h.textContent) && !/erfunden/i.test(document.querySelector('.paper').textContent), metresToRoad: Math.round(far), headline: h && h.textContent };
   });
-  await check('free ride starts with a car and a bike within reach (both starts)', () => {
+  await check('free ride starts in the open, car in view and a bike beside you (both starts)', () => {
     const g = window.__game, out = [];
     for (const label of ['Freie Fahrt', 'Start beim Rossboden']) {
       g.UI.title();
       [...document.querySelectorAll('#modalbox button')].find(b => b.childNodes[0].textContent === label).click();
       g.advance(.5);
       const p = g.Game.player, near = t => Math.min(999, ...g.Ent.vehicles.filter(v => !v.ai && !v.dead && v.type.id === t).map(v => Math.hypot(v.x - p.x, v.y - p.y)));
-      out.push([Math.round(near('klein')), Math.round(near('velo'))]);
+      const covered = g.World.bGrid.query(p.x - 1, p.y - 1, p.x + 1, p.y + 1, []).some(b => !b.dead && inRing(p.x, p.y, b.p));
+      out.push([Math.round(near('klein')), Math.round(near('velo')), covered]);
     }
-    return { ok: out.every(([c, b]) => c < 14 && b < 9), carAndBikeMetres: out };
+    return { ok: out.every(([c, b, covered]) => c >= 5 && c <= 11 && b < 4 && !covered), carBikeMetresAndCovered: out };
   });
   await check('the old town is busier on foot than other streets', () => {
     const g = window.__game;

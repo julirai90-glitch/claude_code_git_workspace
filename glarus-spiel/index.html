@@ -3275,21 +3275,40 @@ const Game = (() => {
     return ahead + 1;
   }
 
+  // Free ride in Chur: a car and a bike at hand, and you stand in the open next to them, easy to spot.
   function welcome() {
     if (!TOWN.startRide) return;
     const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
     car.keep = true;
-    for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3], [4, 3], [-4, -3], [6, 0], [0, 6]]) {
-      const x = player.x + dx, y = player.y + dy;
-      if (World.insideBuilding(x, y) || World.isWater(x, y) || dist(x, y, car.x, car.y) < 3.5) continue;
+    const covered = (x, y) => World.bGrid.query(x - 1, y - 1, x + 1, y + 1, []).some(b => !b.dead && inRing(x, y, b.p)); // also roofs
+    const nearStop = (x, y) => Transit.available && Transit.stops().some(t => dist(t.x, t.y, x, y) < 5);
+    const busyRoad = (x, y) => { const r = World.roadAt(x, y, .5); return r && r.s.r.k <= 3; };
+    const crowded = (x, y, gap) => Ent.vehicles.some(v => dist(v.x, v.y, x, y) < gap);
+    const open = (x, y, gap) => x > 20 && y > 20 && x < World.W - 20 && y < World.H - 20 && !covered(x, y) && !World.isWater(x, y) && !nearStop(x, y) && !crowded(x, y, gap);
+    // best spot: off the carriageway, then anywhere open; always 6-10 m from the car so it stays in view
+    let spot = null;
+    for (const strict of [true, false]) {
+      for (let r = 6; r <= 10 && !spot; r += 2) for (let k = 0; k < 16 && !spot; k++) {
+        const a = car.a + Math.PI / 2 + k / 16 * TAU, x = car.x + Math.cos(a) * r, y = car.y + Math.sin(a) * r;
+        if (open(x, y, 3.5) && (!strict || !busyRoad(x, y)) && World.lineOfSight(x, y, car.x, car.y)) spot = { x, y };
+      }
+      if (spot) break;
+    }
+    if (spot) { player.x = spot.x; player.y = spot.y; }
+    else if (dist(car.x, car.y, player.x, player.y) < 2.6) player.y += 3;
+    player.a = Math.atan2(car.y - player.y, car.x - player.x);
+    // the bike leans right beside you
+    for (let k = 0; k < 12; k++) {
+      const a = player.a + Math.PI / 2 + k / 12 * TAU, x = player.x + Math.cos(a) * 2.2, y = player.y + Math.sin(a) * 2.2;
+      if (!open(x, y, 2.5)) continue;
       for (let i = Ent.vehicles.length - 1; i >= 0; i--) {
         const o = Ent.vehicles[i];
         if (o !== car && dist(o.x, o.y, x, y) < 3) { if (o.slot) o.slot.v = null; Ent.vehicles.splice(i, 1); }
       }
-      Ent.makeVehicle('velo', x, y, car.a, '#2f5fae').keep = true;
+      Ent.makeVehicle('velo', x, y, player.a + Math.PI / 2, '#2f5fae').keep = true;
       break;
     }
-    if (dist(car.x, car.y, player.x, player.y) < 2.6) player.y += 3;
+    Render.cam.x = (player.x + car.x) / 2; Render.cam.y = (player.y + car.y) / 2;
   }
 
   // Where the next story job waits while roaming freely.
