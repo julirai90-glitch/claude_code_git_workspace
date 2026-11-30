@@ -7,9 +7,10 @@ import sys
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent.parent
-FOLDERS = {"glarus": ENGINE, "chur": ENGINE.parent / "chur-spiel"}
+FOLDERS = {"glarus": ENGINE, "chur": ENGINE.parent / "chur-spiel", "hombrechtikon": ENGINE.parent / "hombrechtikon-spiel"}
 TITLES = {"glarus": "Zigerkurier – Fahrspiel auf dem Stadtplan von Glarus",
-          "chur": "Redaktionsschluss – Fahrspiel auf dem Stadtplan von Chur"}
+          "chur": "Redaktionsschluss – Fahrspiel auf dem Stadtplan von Chur",
+          "hombrechtikon": "Hombifahrt – Fahrspiel auf dem Ortsplan von Hombrechtikon"}
 
 for town in sys.argv[1:] or list(FOLDERS):
     root = FOLDERS[town]

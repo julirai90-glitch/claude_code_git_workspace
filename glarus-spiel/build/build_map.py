@@ -14,6 +14,7 @@ ENGINE = Path(__file__).resolve().parent.parent  # glarus-spiel/ holds the share
 TOWNS = {  # bbox (south, west, north, east) and project folder
     "glarus": ((47.022, 9.043, 47.074, 9.092), ENGINE),
     "chur": ((46.836, 9.478, 46.870, 9.545), ENGINE.parent / "chur-spiel"),
+    "hombrechtikon": ((47.230, 8.742, 47.272, 8.800), ENGINE.parent / "hombrechtikon-spiel"),
 }
 TOWN = sys.argv[1] if len(sys.argv) > 1 else "glarus"
 (S, W, N, E), ROOT = TOWNS[TOWN]

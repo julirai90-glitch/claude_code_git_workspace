@@ -355,7 +355,7 @@ const UI = (() => {
     Input.release();
     const s = Game.save, done = s.story >= STORY.length;
     const play = fn => () => { resume(); fn(); };
-    const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : 'Autos nehmen, Stadt erkunden, Stöckli suchen',
+    const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : `Autos nehmen, ${TOWN.story ? 'Stadt' : 'Gegend'} erkunden, ${TOWN.collect.short} suchen`,
       fn: play(() => { Game.reset(); Game.welcome(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     let buttons = TOWN.story ? [
       { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
@@ -366,7 +366,7 @@ const UI = (() => {
       { label: 'Strassenkunde', sub: 'Adressen finden ohne Navi' + (s.best.streets ? ` · Bestzeit ${fmt(s.best.streets)}` : ''), fn: play(() => { Game.reset(); Game.spawnNear('rathaus', 'klein', '#3c7d4f', ''); Game.startStreets(); }) },
     ] : [
       { ...free, primary: true },
-      { label: 'Start beim Rossboden', sub: 'Direkt zum Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) },
+      ...(Places.rossboden ? [{ label: 'Start beim Rossboden', sub: 'Direkt zum Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }] : []),
     ];
     if (TOWN.story && !TOWN.sideModes) buttons = [buttons[0], free,
       { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); Game.welcome(); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }];
