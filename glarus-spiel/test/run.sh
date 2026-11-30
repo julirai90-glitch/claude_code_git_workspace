@@ -4,8 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 python3 build/bundle.py || exit 1
 failed=""
-for t in missions modes edges keyboard mobile soak sweep chur; do
-  echo "== $t"
-  node test/$t.js || failed="$failed $t"
-done
+run() { name=$1; shift; echo "== $name"; "$@" || failed="$failed $name"; }
+for t in missions modes edges keyboard mobile soak sweep chur shop tutorial; do run "$t" node test/$t.js; done
+for t in missions shop tutorial; do run "chur-$t" env TOWN=chur node test/$t.js; done
 [ -z "$failed" ] && echo "ALL SUITES PASSED" || { echo "FAILED:$failed"; exit 1; }

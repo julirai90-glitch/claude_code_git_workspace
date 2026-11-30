@@ -5,6 +5,7 @@ const TOWN = {
   longLogo: true,
   startRide: true,
   // busier streets on foot: centre, radius (m) and how many times the usual number of people
+  homes: [{ rooms: '1½ Zimmer', x: 2600, y: 2450, rent: 140 }, { rooms: '3½ Zimmer', x: 3300, y: 1500, rent: 230 }, { rooms: 'Altbau-Maisonette', x: 4140, y: 2420, rent: 380 }],
   crowds: [{ x: 4100, y: 2380, r: 270, factor: 3 }, { x: 4124, y: 2265, r: 120, factor: 4.5 }], // old town; Poststrasse
   tagline: 'Erster Tag im Volontariat. Um Mitternacht geht die Zeitung in den Druck.',
   saveKey: 'churfahrt-v1',

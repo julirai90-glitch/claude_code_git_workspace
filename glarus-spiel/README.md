@@ -52,7 +52,7 @@ Aufträge, Einstellungen). `python3 build/bundle.py` baut beide `index.html`. En
 | `build/build_bus.py` | GTFS-ZIPs → `data/bus.json` (je Stadt) |
 | `build/check_addresses.py` | Stichprobe Adressen gegen swisstopo |
 | `build/bundle.py`, `build/screenshots.js` | Bündeln; Screenshots für die Übergabe |
-| `test/` | `run.sh` (alles), `missions.js` (`TOWN=chur` für Chur), `modes`, `edges`, `keyboard`, `mobile`, `tutorial`, `chur`, `soak`, `sweep` |
+| `test/` | `run.sh` (alles, beide Städte), `missions.js`, `shop.js`, `tutorial.js` (je mit `TOWN=chur` für Chur), `modes`, `edges`, `keyboard`, `mobile`, `chur`, `soak`, `sweep` |
 | `GUTEN-MORGEN.md`, `KRITIK.md`, `IDEE.md`, `STAND.md` | Nachtauftrag 28./29.11. (historisch) |
 
 ## Spielen
@@ -127,3 +127,5 @@ python3 -I build/build_bus.py fahrplan2026.zip fahrplan2027.zip && python3 build
 **Mitfahren:** Hält ein Linienbus, mit E (Handy: «Ein/Aus») zusteigen; nochmals drücken verlangt Halt. K bzw. «Kapern» übernimmt den Bus. Im Spiel halten die Busse an jeder Haltestelle rund sechs Sekunden (der Fahrplan kennt nur ganze Minuten).
 
 **Tutorial:** im Startmenü wählbar, sieben Schritte (gehen, einsteigen, fahren, Turbo, Drift, Karte, aussteigen), jeder einzeln überspringbar, ohne Polizei und Schaden.
+
+**Geld und Einkaufen:** Kann man eine Busse nicht zahlen, wählt man «Rest anschreiben» (offene Busse, wird von Einnahmen abgezogen) oder eine Pflichtaufgabe (drei Adressen mit dem Velo). Pause → «Einkaufen»: Wohnung mieten (Start, Parkplatz, verliert die Fahndung, wenn die Polizei nicht zuschaut; Miete jede Viertelstunde Spielzeit), Fahrzeuge kaufen (stehen vor der Wohnung), offene Bussen begleichen. In der Werkstatt T bzw. «Tuning»: Lack, Motor, Panzerung, Turbo. Mit offenen Bussen kann man nichts kaufen.

@@ -57,3 +57,5 @@ cd ../glarus-spiel && python3 -I build/build_bus.py fahrplan2026.zip fahrplan202
 **Mitfahren:** Hält ein Linienbus, mit E (Handy: «Ein/Aus») zusteigen; nochmals drücken verlangt Halt. K bzw. «Kapern» übernimmt den Bus. Im Spiel halten die Busse an jeder Haltestelle rund sechs Sekunden (der Fahrplan kennt nur ganze Minuten).
 
 **Tutorial:** im Startmenü wählbar, sieben Schritte (gehen, einsteigen, fahren, Turbo, Drift, Karte, aussteigen), jeder einzeln überspringbar, ohne Polizei und Schaden.
+
+**Geld und Einkaufen:** Kann man eine Busse nicht zahlen, wählt man «Rest anschreiben» (offene Busse, wird von Einnahmen abgezogen) oder eine Pflichtaufgabe (drei Adressen mit dem Velo). Pause → «Einkaufen»: Wohnung mieten (Start, Parkplatz, verliert die Fahndung, wenn die Polizei nicht zuschaut; Miete jede Viertelstunde Spielzeit), Fahrzeuge kaufen (stehen vor der Wohnung), offene Bussen begleichen. In der Werkstatt T bzw. «Tuning»: Lack, Motor, Panzerung, Turbo. Mit offenen Bussen kann man nichts kaufen.

@@ -164,6 +164,8 @@
       if (Math.abs(g.x - cam.x) > 200 || Math.abs(g.y - cam.y) > 200) continue;
       ring(g.x, g.y, 7, '#53b4ff');
     }
+    const myHome = Game.home();
+    if (myHome && Math.abs(myHome.door.x - cam.x) < 200 && Math.abs(myHome.door.y - cam.y) < 200) ring(myHome.door.x, myHome.door.y, 4, '#ff8fd0');
     for (const t of Game.targets()) if (!t.garage) ring(t.x, t.y, t.way ? 4 : t.offer ? 4.5 : 6, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a');
     // hidden Zigerstöckli: the little green cone
     for (const c of Game.collectibles) {

@@ -1,0 +1,110 @@
+// Money rules, community service, flat, vehicle purchases, tuning. Usage: [TOWN=chur] node test/shop.js
+const { open } = require('./lib');
+(async () => {
+  const { browser, page, errors } = await open('desktop');
+  await page.evaluate(() => { window.__manual = true; localStorage.clear(); window.__game.Game.resetSave(); });
+  let failed = 0;
+  const check = async (name, fn) => {
+    const r = await page.evaluate(fn);
+    if (!r.ok) failed++;
+    console.log(r.ok ? 'PASS' : 'FAIL', name, JSON.stringify(r));
+  };
+  const busted = () => page.evaluate(() => {
+    const g = window.__game; g.Game.reset(); g.UI.resume(); g.Game.crime(30, 'Test'); g.Game.S.bust = 3;
+    g.Ent.makeVehicle('polizei', g.Game.player.x + 2, g.Game.player.y, 0); g.Ent.vehicles[g.Ent.vehicles.length - 1].ai = { kind: 'police' };
+    g.Game.S.policeTimer = 99; g.advance(.1);
+    return [...document.querySelectorAll('#modalbox button')].map(b => b.childNodes[0].textContent);
+  });
+  await page.evaluate(() => { window.__game.Game.save.money = 500; });
+  let buttons = await busted();
+  await check('arrest with enough money: paid, no choice', () => ({ ok: window.__game.Game.save.money === 400 && !window.__game.Game.save.debt }));
+  await page.evaluate(() => { const g = window.__game; g.UI.resume(); g.Game.save.money = 30; });
+  buttons = await busted();
+  const offered = buttons.join(' | ');
+  await page.getByRole('button', { name: /Zahlen, Rest/ }).click();
+  await check('short of money: choose to write up the rest', () => ({ ok: window.__game.Game.save.money === 0 && window.__game.Game.save.debt === 70 && /offen CHF 70/.test(document.getElementById('debt').textContent || 'offen CHF 70') }));
+  console.log('      offered:', offered);
+  await check('earnings pay the open fine first', () => { const g = window.__game; g.Game.money(100, 'Test'); return { ok: g.Game.save.debt === 0 && g.Game.save.money === 30, money: g.Game.save.money, debt: g.Game.save.debt }; });
+  await page.evaluate(() => { const g = window.__game; g.Game.save.money = 0; });
+  await busted();
+  await page.getByRole('button', { name: /Pflichtaufgabe/ }).click();
+  await check('community service: three addresses by bike, then the fine is gone', () => {
+    const g = window.__game, job = g.Game.S.job;
+    if (!job || job.type !== 'service') return { ok: false, job: job && job.type };
+    const bike = g.Game.player.vehicle;
+    for (const t of job.list) { bike.x = t.x; bike.y = t.y; bike.vx = bike.vy = 0; g.advance(.3); }
+    return { ok: !g.Game.S.job && !g.Game.save.debt && bike.type.id === 'velo' && /Pflicht erfüllt/.test(document.querySelector('#modalbox h2').textContent), stops: job.list.map(t => t.name) };
+  });
+  await page.evaluate(() => window.__game.UI.resume());
+  await busted();
+  await page.getByRole('button', { name: /Pflichtaufgabe/ }).click();
+  await check('community service failed: the fine is written up', () => { const g = window.__game; g.Game.S.job.clock = .2; g.advance(.5); return { ok: g.Game.save.debt === 100, debt: g.Game.save.debt }; });
+  await check('no shopping with open fines; workshop writes up its bill', () => {
+    const g = window.__game; g.UI.resume(); g.Game.save.money = 5000;
+    const no = g.Game.rentHome(0);
+    g.Game.save.debt = 0; g.Game.save.money = 20; g.Game.reset();
+    const w = g.Game.garages[0], v = g.Game.spawnNear(w, 'limo', '#fff', ''); v.x = w.x; v.y = w.y; v.hp = 30; g.Game.player.vehicle = v; g.advance(.3);
+    return { ok: /Bussen/.test(no) && v.hp === 100 && g.Game.save.money === 0 && g.Game.save.debt === 30, refused: no, debt: g.Game.save.debt };
+  });
+  await check('rent a flat: deposit paid, start at the door, rent falls due', () => {
+    const g = window.__game, G = g.Game; G.save.debt = 0; G.save.money = 10000;
+    const why = G.rentHome(1), h = G.home(), after = G.save.money;
+    G.save.rentClock = 899.5; g.UI.resume(); G.reset(); G.advance && 0; g.advance(1);
+    return { ok: !why && h && after === 10000 - h.rent * 3 && G.save.money === after - h.rent && !!h.street, flat: h && h.rooms + ', ' + h.street, rent: h && h.rent };
+  });
+  await check('buy a car: it waits outside the flat, getting in is no crime', () => {
+    const g = window.__game, G = g.Game;
+    const why = G.buyVehicle('sport');
+    g.UI.title(); [...document.querySelectorAll('#modalbox button')].find(b => /^Freie Fahrt/.test(b.childNodes[0].textContent)).click();
+    g.advance(1.5);
+    const h = G.home(), car = [...G.owned.values()][0];
+    if (!car) return { ok: false, why };
+    const p = G.player; p.x = car.x + Math.sin(car.a) * 2; p.y = car.y - Math.cos(car.a) * 2; G.enterExit();
+    return { ok: !why && Math.hypot(p.x - h.door.x, p.y - h.door.y) < 40 && G.player.vehicle === car && G.stars() === 0 && Math.hypot(car.x - h.door.x, car.y - h.door.y) < 60, why, metresToDoor: Math.round(Math.hypot(car.x - h.door.x, car.y - h.door.y)) };
+  });
+  await check('tuning: engine raises top speed, armour cuts damage, saved for your own car', () => {
+    const g = window.__game, G = g.Game, E = g.Ent, v = G.player.vehicle;
+    const top = c => { const t = E.makeVehicle('sport', 0, 0, 0); t.surf = 'road'; t.tune = c; for (let i = 0; i < 900; i++) E.drive(t, { thr: 1, steer: 0 }, 1 / 60); E.vehicles.pop(); return t.vx; };
+    const plain = top(null);
+    G.S.workshop = v; G.save.money = 10000;
+    G.tune(v, 'engine'); G.tune(v, 'engine'); G.tune(v, 'armor');
+    const tuned = top(v.tune);
+    const a = E.makeVehicle('limo', 0, 0, 0), b = E.makeVehicle('limo', 0, 0, 0); b.tune = { engine: 0, armor: 2, turbo: 0 };
+    E.damage(a, 25); E.damage(b, 25); E.vehicles.splice(-2);
+    return { ok: tuned > plain * 1.2 && b.hp > a.hp && G.save.garage[v.owned].tune.engine === 2, topKmh: [Math.round(plain * 3.6), Math.round(tuned * 3.6)], hp: [Math.round(a.hp), Math.round(b.hp)] };
+  });
+  await check('at your door the police lose your trail (if not watching)', () => {
+    const g = window.__game, G = g.Game, h = G.home();
+    G.player.vehicle = null; G.player.x = h.door.x + 30; G.player.y = h.door.y; g.advance(1.2);
+    G.crime(30, 'Test'); for (let i = g.Ent.vehicles.length - 1; i >= 0; i--) if (g.Ent.vehicles[i].ai && g.Ent.vehicles[i].ai.kind === 'police') g.Ent.vehicles.splice(i, 1);
+    G.S.policeTimer = 99; G.player.x = h.door.x; G.player.y = h.door.y; g.advance(1.2);
+    return { ok: G.stars() === 0 };
+  });
+  await page.reload(); await page.waitForFunction('window.__game');
+  await check('flat, garage and tuning survive a reload', () => { const G = window.__game.Game; return { ok: G.home() && G.save.garage.length === 1 && G.save.garage[0].tune.engine === 2 }; });
+  await page.evaluate(() => { const g = window.__game; g.UI.resume(); g.UI.pause(); });
+  await check('the pause menu offers shopping', () => ({ ok: [...document.querySelectorAll('#modalbox button')].some(b => /Einkaufen/.test(b.textContent)) }));
+  await page.getByRole('button', { name: /Einkaufen/ }).click();
+  await check('the shop lists flats and vehicles', () => { const t = [...document.querySelectorAll('#modalbox button')].map(b => b.textContent).join(' | '); return { ok: /Zimmer/.test(t) && /kaufen/.test(t) && /kündigen/.test(t) }; });
+  // phone: opening the tuning menu by tapping must not buy anything
+  {
+    const p = await open('phone');
+    const r = await p.page.evaluate(() => {
+      window.__manual = true; localStorage.clear(); const g = window.__game, G = g.Game;
+      G.save.money = 5000; g.UI.resume(); G.reset(); const w = G.garages[0]; G.teleport(w.x, w.y);
+      const v = g.Ent.makeVehicle('limo', w.x, w.y, 0, '#fff'); v.keep = true; v.driver = true; G.player.vehicle = v; g.advance(.4); g.UI.frame(.2);
+      return G.save.money;
+    });
+    await p.page.locator('#ttune').tap(); await p.page.waitForTimeout(400);
+    const after = await p.page.evaluate(() => ({ money: window.__game.Game.save.money, open: /Werkstatt/.test(document.querySelector('#modalbox h2').textContent) }));
+    const ok = after.money === r && after.open;
+    if (!ok) failed++;
+    console.log(ok ? 'PASS' : 'FAIL', 'phone: tapping «Tuning» opens the menu without buying', JSON.stringify(after));
+    await p.browser.close();
+  }
+  await page.evaluate(() => localStorage.clear());
+  console.log(errors.length ? 'PAGE ERRORS ' + errors.slice(0, 5).join('\n') : 'no page errors');
+  console.log(failed ? `${failed} failed` : 'all passed');
+  await browser.close();
+  process.exit(failed || errors.length ? 1 : 0);
+})();

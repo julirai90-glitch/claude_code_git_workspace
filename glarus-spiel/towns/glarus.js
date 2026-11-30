@@ -8,6 +8,8 @@ const TOWN = {
   sideModes: true,
   startRide: false,
   crowds: [],
+  // flats for rent (street names come from the map; rent is charged every quarter hour of play)
+  homes: [{ rooms: '2½ Zimmer', x: 2750, y: 4450, rent: 120 }, { rooms: '3½ Zimmer', x: 1950, y: 3700, rent: 200 }, { rooms: 'Attika', x: 1000, y: 1250, rent: 320 }],
   offerPlace: 'gemeindehaus',
   medienhaus: null,
   finale: { title: 'Die Landsgemeinde ist eröffnet', extra: 'Danach gibt es traditionell Kalberwurst, Kartoffelstock und Dörrzwetschgen.' },

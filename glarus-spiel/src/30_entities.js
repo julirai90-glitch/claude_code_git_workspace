@@ -40,11 +40,13 @@ const Ent = (() => {
 
   const grad = { x: 0, y: 0 };
   // Arcade physics for a player-driven or free-rolling vehicle.
+  const NOTUNE = { engine: 0, armor: 0, turbo: 0 };
   function drive(v, ctl, dt) {
-    const t = v.type, c = Math.cos(v.a), s = Math.sin(v.a);
+    const t = v.type, c = Math.cos(v.a), s = Math.sin(v.a), tune = v.tune || NOTUNE;
+    const acc = t.acc * (1 + .18 * tune.engine); // tuned engines pull harder
     let vf = v.vx * c + v.vy * s, vr = -v.vx * s + v.vy * c;
     const surf = v.surf || 'road';
-    let max = t.max, grip = t.grip, drag = .12;
+    let max = t.max * (1 + .12 * tune.engine), grip = t.grip, drag = .12;
     if (!t.offroad && surf === 'grass') { max *= .62; grip *= .55; drag = .35; }
     if (surf === 'forest') { max *= t.offroad ? .75 : .28; grip *= .6; drag = t.offroad ? .2 : 1.4; }
     if (v.hp < 30) max *= .6;
@@ -55,15 +57,15 @@ const Ent = (() => {
       if (!road && along * Math.sign(vf || 1) > 0) max *= Math.max(.25, 1 - Math.hypot(g.x, g.y) * (t.tank ? .5 : 1.1));
     }
     const boost = ctl.boost && !v.dead;
-    if (boost) { max *= 1.3; if (vf > -1 && vf < max) vf += 17 * dt; }
+    if (boost) { max *= 1.3; if (vf > -1 && vf < max) vf += 17 * (1 + .35 * tune.turbo) * dt; }
     const thr = v.dead ? 0 : ctl.thr;
     v.braking = false;
     if (thr > 0) {
       if (vf < -.5) { vf += 30 * thr * dt / Math.sqrt(t.mass); v.braking = true; }
-      else vf += t.acc * thr * Math.max(0, 1 - (vf / max) ** 2) * dt;
+      else vf += acc * thr * Math.max(0, 1 - (vf / max) ** 2) * dt;
     } else if (thr < 0) {
       if (vf > .5) { vf += 30 * thr * dt / Math.sqrt(t.mass); v.braking = true; }
-      else if (vf > -max * .28) vf += t.acc * .6 * thr * dt;
+      else if (vf > -max * .28) vf += acc * .6 * thr * dt;
     }
     if (vf > max) vf -= (vf - max) * Math.min(1, 2 * dt);
     vf -= vf * drag * dt + Math.sign(vf) * Math.min(Math.abs(vf), (thr ? .4 : 2.2) * dt);
@@ -226,7 +228,7 @@ const Ent = (() => {
 
   function damage(v, impact) {
     if (impact < 5 || v.dead) return;
-    v.hp -= (impact - 5) * .85 / Math.sqrt(Math.max(1, v.type.mass)) * (v.type.tank ? .1 : 1); // forgiving on purpose: wrecks should be rare
+    v.hp -= (impact - 5) * .85 / Math.sqrt(Math.max(1, v.type.mass)) * (v.type.tank ? .1 : 1) * (1 - .3 * ((v.tune && v.tune.armor) || 0)); // forgiving on purpose: wrecks should be rare
     if (v.hp <= 0) { v.hp = 0; v.dead = true; v.burn = 6; }
   }
 

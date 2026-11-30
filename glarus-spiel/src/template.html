@@ -39,6 +39,8 @@ body.playing #hud{display:block}
 #pausebtn,#fsbtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(14,20,18,.8);color:#fff;font:800 15px system-ui;cursor:pointer}
 #fsbtn{font-size:19px}
 #money{font:800 24px/1.1 ui-monospace,Menlo,Consolas,monospace;color:#a6f08c}
+#debt{font:700 14px ui-monospace,Menlo,Consolas,monospace;color:#ff8a7a}
+#debt:empty{display:none}
 #stars{font-size:26px;color:#ffd23a;letter-spacing:2px;min-height:34px}
 #stars i{font-style:normal;color:rgba(255,255,255,.25)}
 #stars.evading{animation:blink .5s infinite alternate}
@@ -65,13 +67,15 @@ body.playing #hud{display:block}
 #ride i{font-style:normal;color:#c8ff4a;margin-right:8px}
 #ride span{display:block;font-size:14px}
 #ride small{display:block;font-size:11px;opacity:.65}
-#thijack{display:none}
+#thijack,#ttune{display:none}
 @media (pointer:coarse){
+ body.inworkshop #ttune{display:block;right:calc(18px + env(safe-area-inset-right));bottom:calc(274px + env(safe-area-inset-bottom));width:66px;height:66px;border-color:#5ab8ff}
  body.nearbus #thijack{display:block;right:calc(18px + env(safe-area-inset-right));bottom:calc(274px + env(safe-area-inset-bottom));width:66px;height:66px;border-color:#ff8a7a}
  #ride{bottom:calc(20px + env(safe-area-inset-bottom))}
  body.riding #stickzone{display:none}
 }
-@media (pointer:coarse) and (orientation:landscape){body.nearbus #thijack{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}}
+@media (pointer:coarse) and (orientation:landscape){body.inworkshop #ttune{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}
+ body.nearbus #thijack{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}}
 #street{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;font:800 22px system-ui;opacity:0;transition:opacity .4s;white-space:nowrap}
 #street small{display:block;font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
 #street.on{opacity:1}
@@ -198,6 +202,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <div id="topright">
     <div id="topbtns"><button id="fsbtn" aria-label="Vollbild ein oder aus">⛶</button><button id="pausebtn" aria-label="Pause">II</button></div>
     <div id="money"></div>
+    <div id="debt"></div>
     <div id="stars"></div>
   </div>
   <canvas id="radar" aria-label="Radar, antippen für die Karte"></canvas>
@@ -219,6 +224,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <button class="tbtn" id="thorn" aria-label="Hupe">HUPE</button>
   <button class="tbtn" id="tboost">TURBO</button>
   <button class="tbtn" id="thijack">KAPERN</button>
+  <button class="tbtn" id="ttune">TUNING</button>
 </div>
 <div id="bigmap" hidden>
   <canvas id="mapcanvas"></canvas>

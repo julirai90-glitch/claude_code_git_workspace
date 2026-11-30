@@ -43,8 +43,12 @@ const { open } = require('./lib');
     if (dev === 'desktop') { await page.keyboard.down('ShiftLeft'); await wait(1100); await page.keyboard.up('ShiftLeft'); }
     else { await page.locator('#tboost').dispatchEvent('pointerdown'); await wait(1100); await page.locator('#tboost').dispatchEvent('pointerup'); }
     ok('turbo completes step 4', (await step()) === 4, await step());
-    await ev(() => { window.__manual = true; const g = __game; const old = g.Input.car; g.Input.car = () => ({ thr: 1, steer: 1, hand: true }); const v = g.Game.player.vehicle; v.vx = Math.cos(v.a) * 18; v.vy = Math.sin(v.a) * 18; v.surf = 'road';
-      for (let i = 0; i < 90 && g.Game.S.job.i === 4; i++) { v.vx += Math.cos(v.a) * .3; v.vy += Math.sin(v.a) * .3; g.Game.update(1 / 60, g.Input); } g.Input.car = old; v.vx = v.vy = 0; window.__manual = false; });
+    // drift on the open spot of the driving step, re-launched a few times if it bumps into something
+    await ev(() => { window.__manual = true; const g = __game, j = g.Game.S.job; const old = g.Input.car; g.Input.car = () => ({ thr: 1, steer: 1, hand: true }); const v = g.Game.player.vehicle;
+      for (let i = 0; i < 400 && g.Game.S.job && g.Game.S.job.i === 4; i++) {
+        if (i % 80 === 0) { v.x = j.goal.x; v.y = j.goal.y; v.vx = Math.cos(v.a) * 18; v.vy = Math.sin(v.a) * 18; }
+        v.vx += Math.cos(v.a) * .3; v.vy += Math.sin(v.a) * .3; g.Game.update(1 / 60, g.Input);
+      } g.Input.car = old; v.vx = v.vy = 0; window.__manual = false; });
     ok('drifting completes step 5', (await step()) === 5, await step());
     // 6 map: open it and tap a destination
     if (dev === 'desktop') await page.keyboard.press('KeyM'); else await page.locator('#radar').tap();

@@ -39,6 +39,8 @@ body.playing #hud{display:block}
 #pausebtn,#fsbtn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(14,20,18,.8);color:#fff;font:800 15px system-ui;cursor:pointer}
 #fsbtn{font-size:19px}
 #money{font:800 24px/1.1 ui-monospace,Menlo,Consolas,monospace;color:#a6f08c}
+#debt{font:700 14px ui-monospace,Menlo,Consolas,monospace;color:#ff8a7a}
+#debt:empty{display:none}
 #stars{font-size:26px;color:#ffd23a;letter-spacing:2px;min-height:34px}
 #stars i{font-style:normal;color:rgba(255,255,255,.25)}
 #stars.evading{animation:blink .5s infinite alternate}
@@ -65,13 +67,15 @@ body.playing #hud{display:block}
 #ride i{font-style:normal;color:#c8ff4a;margin-right:8px}
 #ride span{display:block;font-size:14px}
 #ride small{display:block;font-size:11px;opacity:.65}
-#thijack{display:none}
+#thijack,#ttune{display:none}
 @media (pointer:coarse){
+ body.inworkshop #ttune{display:block;right:calc(18px + env(safe-area-inset-right));bottom:calc(274px + env(safe-area-inset-bottom));width:66px;height:66px;border-color:#5ab8ff}
  body.nearbus #thijack{display:block;right:calc(18px + env(safe-area-inset-right));bottom:calc(274px + env(safe-area-inset-bottom));width:66px;height:66px;border-color:#ff8a7a}
  #ride{bottom:calc(20px + env(safe-area-inset-bottom))}
  body.riding #stickzone{display:none}
 }
-@media (pointer:coarse) and (orientation:landscape){body.nearbus #thijack{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}}
+@media (pointer:coarse) and (orientation:landscape){body.inworkshop #ttune{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}
+ body.nearbus #thijack{bottom:calc(176px + env(safe-area-inset-bottom));width:52px;height:52px}}
 #street{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;font:800 22px system-ui;opacity:0;transition:opacity .4s;white-space:nowrap}
 #street small{display:block;font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
 #street.on{opacity:1}
@@ -198,6 +202,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <div id="topright">
     <div id="topbtns"><button id="fsbtn" aria-label="Vollbild ein oder aus">⛶</button><button id="pausebtn" aria-label="Pause">II</button></div>
     <div id="money"></div>
+    <div id="debt"></div>
     <div id="stars"></div>
   </div>
   <canvas id="radar" aria-label="Radar, antippen für die Karte"></canvas>
@@ -219,6 +224,7 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
   <button class="tbtn" id="thorn" aria-label="Hupe">HUPE</button>
   <button class="tbtn" id="tboost">TURBO</button>
   <button class="tbtn" id="thijack">KAPERN</button>
+  <button class="tbtn" id="ttune">TUNING</button>
 </div>
 <div id="bigmap" hidden>
   <canvas id="mapcanvas"></canvas>
@@ -239,6 +245,7 @@ const TOWN = {
   longLogo: true,
   startRide: true,
   // busier streets on foot: centre, radius (m) and how many times the usual number of people
+  homes: [{ rooms: '1½ Zimmer', x: 2600, y: 2450, rent: 140 }, { rooms: '3½ Zimmer', x: 3300, y: 1500, rent: 230 }, { rooms: 'Altbau-Maisonette', x: 4140, y: 2420, rent: 380 }],
   crowds: [{ x: 4100, y: 2380, r: 270, factor: 3 }, { x: 4124, y: 2265, r: 120, factor: 4.5 }], // old town; Poststrasse
   tagline: 'Erster Tag im Volontariat. Um Mitternacht geht die Zeitung in den Druck.',
   saveKey: 'churfahrt-v1',
@@ -1545,11 +1552,13 @@ const Ent = (() => {
 
   const grad = { x: 0, y: 0 };
   // Arcade physics for a player-driven or free-rolling vehicle.
+  const NOTUNE = { engine: 0, armor: 0, turbo: 0 };
   function drive(v, ctl, dt) {
-    const t = v.type, c = Math.cos(v.a), s = Math.sin(v.a);
+    const t = v.type, c = Math.cos(v.a), s = Math.sin(v.a), tune = v.tune || NOTUNE;
+    const acc = t.acc * (1 + .18 * tune.engine); // tuned engines pull harder
     let vf = v.vx * c + v.vy * s, vr = -v.vx * s + v.vy * c;
     const surf = v.surf || 'road';
-    let max = t.max, grip = t.grip, drag = .12;
+    let max = t.max * (1 + .12 * tune.engine), grip = t.grip, drag = .12;
     if (!t.offroad && surf === 'grass') { max *= .62; grip *= .55; drag = .35; }
     if (surf === 'forest') { max *= t.offroad ? .75 : .28; grip *= .6; drag = t.offroad ? .2 : 1.4; }
     if (v.hp < 30) max *= .6;
@@ -1560,15 +1569,15 @@ const Ent = (() => {
       if (!road && along * Math.sign(vf || 1) > 0) max *= Math.max(.25, 1 - Math.hypot(g.x, g.y) * (t.tank ? .5 : 1.1));
     }
     const boost = ctl.boost && !v.dead;
-    if (boost) { max *= 1.3; if (vf > -1 && vf < max) vf += 17 * dt; }
+    if (boost) { max *= 1.3; if (vf > -1 && vf < max) vf += 17 * (1 + .35 * tune.turbo) * dt; }
     const thr = v.dead ? 0 : ctl.thr;
     v.braking = false;
     if (thr > 0) {
       if (vf < -.5) { vf += 30 * thr * dt / Math.sqrt(t.mass); v.braking = true; }
-      else vf += t.acc * thr * Math.max(0, 1 - (vf / max) ** 2) * dt;
+      else vf += acc * thr * Math.max(0, 1 - (vf / max) ** 2) * dt;
     } else if (thr < 0) {
       if (vf > .5) { vf += 30 * thr * dt / Math.sqrt(t.mass); v.braking = true; }
-      else if (vf > -max * .28) vf += t.acc * .6 * thr * dt;
+      else if (vf > -max * .28) vf += acc * .6 * thr * dt;
     }
     if (vf > max) vf -= (vf - max) * Math.min(1, 2 * dt);
     vf -= vf * drag * dt + Math.sign(vf) * Math.min(Math.abs(vf), (thr ? .4 : 2.2) * dt);
@@ -1731,7 +1740,7 @@ const Ent = (() => {
 
   function damage(v, impact) {
     if (impact < 5 || v.dead) return;
-    v.hp -= (impact - 5) * .85 / Math.sqrt(Math.max(1, v.type.mass)) * (v.type.tank ? .1 : 1); // forgiving on purpose: wrecks should be rare
+    v.hp -= (impact - 5) * .85 / Math.sqrt(Math.max(1, v.type.mass)) * (v.type.tank ? .1 : 1) * (1 - .3 * ((v.tune && v.tune.armor) || 0)); // forgiving on purpose: wrecks should be rare
     if (v.hp <= 0) { v.hp = 0; v.dead = true; v.burn = 6; }
   }
 
@@ -2624,7 +2633,7 @@ const TUTORIAL = (() => {
 // ---------- game state and rules ----------
 const Game = (() => {
   const SAVE_KEY = TOWN.saveKey;
-  const defaults = () => ({ money: 0, story: 0, collected: [], best: {}, sound: true, radio: 1, ghost: null, deeds: {} });
+  const defaults = () => ({ money: 0, debt: 0, home: null, rentClock: 0, garage: [], story: 0, collected: [], best: {}, sound: true, radio: 1, ghost: null, deeds: {} });
   let save = defaults();
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* private mode / file:// */ }
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* ignore */ } };
@@ -2667,15 +2676,35 @@ const Game = (() => {
   // what you have been up to (feeds the Extrablatt)
   function deed(name) { save.deeds = save.deeds || {}; save.deeds[name] = (save.deeds[name] || 0) + 1; persist(); }
 
+  // Earnings pay off open fines first.
   function money(amount, why) {
-    save.money = Math.max(0, save.money + Math.round(amount));
-    if (why) UI.popup((amount >= 0 ? '+' : '−') + ' CHF ' + Math.abs(Math.round(amount)) + '  ' + why, amount >= 0 ? '#8fe37a' : '#ff8a7a');
+    amount = Math.round(amount);
+    let toDebt = 0;
+    if (amount > 0 && save.debt > 0) { toDebt = Math.min(save.debt, amount); save.debt -= toDebt; }
+    save.money = Math.max(0, save.money + amount - toDebt);
+    if (why) UI.popup((amount >= 0 ? '+' : '−') + ' CHF ' + Math.abs(amount) + '  ' + why + (toDebt ? ` (CHF ${toDebt} an offene Bussen)` : ''), amount >= 0 ? '#8fe37a' : '#ff8a7a');
     persist();
+  }
+  // A bill: what you cannot pay is written up as an open fine.
+  function pay(cost, why) {
+    cost = Math.round(cost);
+    const paid = Math.min(save.money, cost), rest = cost - paid;
+    save.money -= paid;
+    if (rest > 0) save.debt = (save.debt || 0) + rest;
+    UI.popup(`− CHF ${cost}  ${why}` + (rest ? ` (CHF ${rest} angeschrieben)` : ''), '#ff8a7a');
+    persist();
+    return paid;
+  }
+  // purchases need cash on hand and no open fines
+  function canBuy(price) {
+    if (save.debt > 0) return 'Zuerst die offenen Bussen begleichen.';
+    if (save.money < price) return `Dafür fehlen dir CHF ${price - save.money}.`;
+    return '';
   }
 
   // ----- reset / start -----
   function reset(at = Places.start) {
-    player.ride = null; S.stopRequested = false;
+    player.ride = null; S.stopRequested = false; owned.clear(); ownT = 0;
     Ent.clear(); AI.reset(); Transit.reset();
     S.heat = 0; S.evade = 0; S.bust = 0; S.atHouse = false; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
@@ -2825,7 +2854,7 @@ const Game = (() => {
   function startChase(delay) { S.policeTimer = delay; S.contact = false; S.chaseT = 0; S.evade = 0; S.lastSeen = null; }
 
   function crime(points, label) {
-    if (S.job && S.job.type === 'tutorial') return;
+    if (S.job && (S.job.type === 'tutorial' || S.job.type === 'service')) return;
     const before = stars();
     if (!before && witnessed()) points = Math.max(points, 27 - S.heat);
     S.heat = Math.min(140, S.heat + points);
@@ -2891,14 +2920,24 @@ const Game = (() => {
     const had = !!S.job;
     const retry = S.job && S.job.type === 'story' ? S.job.index : null;
     if (had) endJob(false, null, true);
-    money(-fine, 'Busse');
     S.heat = 0; S.bust = 0;
     if (player.vehicle) { player.vehicle.keep = false; player.vehicle.tag = ''; player.vehicle = null; }
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
     player.x = policeStation.x; player.y = policeStation.y;
     Render.cam.x = player.x; Render.cam.y = player.y;
-    UI.dialog('Erwischt!', `Die Polizei setzt dich beim Posten ab. Busse: CHF ${fine}.` + (had ? ' Der Auftrag ist geplatzt.' : ''),
-      retry === null ? [{ label: 'Weiter' }] : [{ label: 'Auftrag nochmal', fn: () => { UI.resume(); startStory(retry); } }, { label: 'Frei herumfahren' }]);
+    const lost = had ? ' Der Auftrag ist geplatzt.' : '';
+    const h = home();
+    if (h) { player.x = h.door.x; player.y = h.door.y; Render.cam.x = player.x; Render.cam.y = player.y; }
+    if (save.money >= fine) {
+      pay(fine, 'Busse');
+      return UI.dialog('Erwischt!', `Die Polizei bringt dich ${h ? 'nach Hause' : 'zum Posten'}. Busse: CHF ${fine}, bezahlt.` + lost,
+        retry === null ? [{ label: 'Weiter' }] : [{ label: 'Auftrag nochmal', fn: () => { UI.resume(); startStory(retry); } }, { label: 'Frei herumfahren' }]);
+    }
+    // not enough cash: you choose
+    UI.dialog('Erwischt!', `Die Polizei bringt dich ${h ? 'nach Hause' : 'zum Posten'}. Busse: CHF ${fine}, du hast CHF ${save.money}.` + lost, [
+      { label: 'Zahlen, Rest anschreiben', sub: `CHF ${save.money} bezahlt, CHF ${fine - save.money} offene Busse`, fn: () => { pay(fine, 'Busse'); UI.resume(); } },
+      { label: 'Pflichtaufgabe leisten', sub: 'Mit dem Velo drei Adressen beliefern, dann ist die Busse erledigt', fn: () => { UI.resume(); startService(fine); } },
+    ]);
   }
 
   // ----- jobs (story missions and side modes) -----
@@ -3091,6 +3130,9 @@ const Game = (() => {
           { label: 'Frei herumfahren' },
         ]);
       }
+    } else if (job.type === 'service') {
+      if (success) { Sound.success(); UI.dialog('Pflicht erfüllt', `Die Busse von CHF ${job.fine} ist erledigt.`, [{ label: 'Weiter' }]); }
+      else { save.debt = (save.debt || 0) + job.fine; persist(); Sound.fail(); UI.dialog('Zeit um', `Die Busse von CHF ${job.fine} wird angeschrieben.`, [{ label: 'Weiter' }]); }
     } else if (job.type === 'tutorial') {
       if (!success) return;
       save.tutorialDone = true; persist(); Sound.success();
@@ -3122,6 +3164,141 @@ const Game = (() => {
       UI.dialog(record ? 'Neue Bestzeit!' : 'Runde beendet', `Deine Zeit: <b>${UI.fmt(time, true)}</b><br>Bestzeit: ${UI.fmt(record ? time : best, true)}<br>Die beste Runde fährt beim nächsten Mal als Geist mit.`,
         [{ label: 'Nochmal', fn: startLap }, { label: 'Frei herumfahren' }]);
     }
+  }
+
+  // ----- a flat of your own, with your vehicles parked outside -----
+  const homes = (TOWN.homes || []).map((h, i) => {
+    const n = World.nodes[World.nearestNode(h.x, h.y, World.isTrafficNode)];
+    const e = n.e.filter(World.trafficEdge).sort((a, b) => b.len - a.len)[0] || n.e[0], to = World.nodes[e.to];
+    const a = Math.atan2(to.y - n.y, to.x - n.x), side = e.r.w / 2 + 1;
+    // the door is beside the road; vehicles park along the kerb
+    const door = { x: n.x - Math.sin(a) * (side + 3), y: n.y + Math.cos(a) * (side + 3) };
+    if (World.insideBuilding(door.x, door.y)) { door.x = n.x - Math.sin(a) * side; door.y = n.y + Math.cos(a) * side; }
+    const bays = [];
+    for (let k = 0; k < 8; k++) {
+      const d = 7 + k * 6;
+      if (d > e.len - 2) break;
+      const x = n.x + Math.cos(a) * d - Math.sin(a) * (side - .2), y = n.y + Math.sin(a) * d + Math.cos(a) * (side - .2);
+      if (!World.insideBuilding(x, y)) bays.push({ x, y, a });
+    }
+    while (bays.length < 6) bays.push({ x: door.x + Math.cos(a) * (bays.length * 5 + 5), y: door.y + Math.sin(a) * (bays.length * 5 + 5), a });
+    return { ...h, i, x: n.x, y: n.y, door, bays, street: World.streetName(n.x, n.y) || World.district(n.x, n.y), district: World.district(n.x, n.y) };
+  });
+  const home = () => save.home === null || save.home === undefined ? null : homes[save.home] || null;
+  const SHOP = [ // vehicles for sale
+    { type: 'ebike', price: 800 }, { type: 'klein', price: 1200 }, { type: 'motorrad', price: 2500 },
+    { type: 'transporter', price: 2800 }, { type: 'limo', price: 3000 }, { type: 'sport', price: 8000 },
+  ];
+  const TUNING = { engine: [1200, 2400], armor: [1000, 2000], turbo: [900] };
+  function rentHome(i) {
+    const h = homes[i], price = h.rent * 3, no = canBuy(price);
+    if (no) return no;
+    save.money -= price; save.home = i; save.rentClock = 0; persist();
+    UI.popup(`Eingezogen: ${h.rooms}, ${h.street}`, '#ffb8e0'); Sound.success();
+    return '';
+  }
+  function leaveHome() { save.home = null; persist(); clearOwned(); }
+  function buyVehicle(type) {
+    const item = SHOP.find(s => s.type === type);
+    if (!home()) return 'Zuerst eine Wohnung mieten: dort steht der Parkplatz.';
+    if (save.garage.length >= 6) return 'Der Parkplatz ist voll (6 Fahrzeuge).';
+    const no = canBuy(item.price);
+    if (no) return no;
+    save.money -= item.price;
+    save.garage.push({ type, colour: pick(PAINT), tune: { engine: 0, armor: 0, turbo: 0 } });
+    persist(); Sound.success();
+    UI.popup(`${TYPES[type].name} gekauft – steht vor deiner Wohnung`, '#ffb8e0');
+    return '';
+  }
+  function tune(v, what) {
+    if (what === 'paint') {
+      const no = canBuy(150);
+      if (no) return no;
+      save.money -= 150; v.colour = PAINT[(PAINT.indexOf(v.colour) + 1) % PAINT.length];
+    } else {
+      v.tune = v.tune || { engine: 0, armor: 0, turbo: 0 };
+      const level = v.tune[what], price = TUNING[what][level];
+      if (price === undefined) return 'Schon ganz ausgebaut.';
+      const no = canBuy(price);
+      if (no) return no;
+      save.money -= price; v.tune[what]++;
+    }
+    if (v.owned !== undefined && save.garage[v.owned]) { save.garage[v.owned].colour = v.colour; save.garage[v.owned].tune = { ...v.tune || { engine: 0, armor: 0, turbo: 0 } }; }
+    persist(); Sound.pickup();
+    return '';
+  }
+  const owned = new Map();
+  function clearOwned() {
+    for (const [, v] of owned) { const i = Ent.vehicles.indexOf(v); if (i >= 0 && v !== player.vehicle) Ent.vehicles.splice(i, 1); }
+    owned.clear();
+  }
+  let ownT = 0, homeArmed = true;
+  function updateHome(dt) {
+    const h = home();
+    // rent falls due every quarter hour of play
+    if (h) {
+      save.rentClock = (save.rentClock || 0) + dt;
+      if (save.rentClock >= 900) { save.rentClock = 0; pay(h.rent, 'Miete'); }
+    }
+    if ((ownT -= dt) > 0) return;
+    ownT = 1;
+    const f = focus();
+    for (const [i, v] of owned) { // vehicles left far away drive themselves home
+      if (!Ent.vehicles.includes(v) || (v !== player.vehicle && dist(v.x, v.y, f.x, f.y) > 300)) {
+        const k = Ent.vehicles.indexOf(v);
+        if (k >= 0 && v !== player.vehicle) Ent.vehicles.splice(k, 1);
+        if (v !== player.vehicle) owned.delete(i);
+      }
+    }
+    if (!h) return;
+    const near = dist(f.x, f.y, h.x, h.y) < 200;
+    save.garage.forEach((g, i) => {
+      if (owned.has(i) || !near) return;
+      const b = h.bays[i % h.bays.length];
+      const v = Ent.makeVehicle(g.type, b.x, b.y, b.a, g.colour);
+      v.keep = true; v.owned = i; v.tune = { ...g.tune };
+      owned.set(i, v);
+    });
+    // at your door the police lose your trail, unless they are watching
+    const d = dist(f.x, f.y, h.door.x, h.door.y);
+    if (d > 14) homeArmed = true;
+    else if (d < 7 && homeArmed && stars() > 0) {
+      homeArmed = false;
+      const watched = Ent.vehicles.some(v => v.ai && v.ai.kind === 'police' && dist(v.x, v.y, f.x, f.y) < 45 && World.lineOfSight(v.x, v.y, f.x, f.y));
+      if (watched) UI.popup('Nicht unter den Augen der Polizei!', '#ff8a7a');
+      else { S.heat = 0; S.evade = 0; UI.popup('Zuhause – die Polizei verliert deine Spur', '#ffb8e0'); Sound.success(); }
+    }
+  }
+
+  // ----- community service instead of a fine -----
+  function startService(fine) {
+    leaveBus(true);
+    if (S.job) endJob(false, null, true);
+    const bike = spawnNear({ x: player.x, y: player.y }, 'velo', '#e9b923', 'mission');
+    bike.keep = true; bike.driver = true; player.vehicle = bike;
+    const list = [], from = focus();
+    for (let i = 0; i < 40 && list.length < 3; i++) {
+      const t = randomAddress(list.length ? list[list.length - 1] : from, 110, 320);
+      if (!list.some(o => dist(o.x, o.y, t.x, t.y) < 60)) list.push({ ...t, done: false });
+    }
+    const order = [from, ...list];
+    S.job = { type: 'service', fine, list, step: { k: 'multi', text: 'Pflichtaufgabe: Zeitungen austragen' }, clock: timeFor(order, 1.7) + 15 };
+    S.gps = null; S.routeTimer = 0;
+    UI.objective('Pflichtaufgabe: Zeitungen an drei Adressen. Danach ist die Busse erledigt.');
+  }
+  function updateService(dt, job) {
+    S.heat = 0; S.boost = 0; // no police, no turbo
+    const f = focus();
+    job.clock -= dt;
+    UI.timer(job.clock, true);
+    for (const t of job.list) {
+      if (t.done || dist(f.x, f.y, t.x, t.y) > 9 || f.speed > 7 || !player.vehicle) continue;
+      t.done = true; S.routeTimer = 0; burst(t.x, t.y); Sound.pickup(); UI.popup('Zugestellt: ' + t.name, '#8fe37a');
+    }
+    const left = job.list.filter(t => !t.done);
+    if (!left.length) return endJob(true);
+    UI.objective(`Pflichtaufgabe: noch ${left.length} – ${left.map(t => t.name).join(' · ')}`);
+    if (job.clock <= 0) endJob(false);
   }
 
   // ----- tutorial -----
@@ -3238,6 +3415,7 @@ const Game = (() => {
     const job = S.job;
     if (!job) return;
     if (job.type === 'tutorial') return updateTutorial(dt, input, job);
+    if (job.type === 'service') return updateService(dt, job);
     const f = focus();
     if (job.type === 'streets') {
       job.total += dt;
@@ -3347,6 +3525,12 @@ const Game = (() => {
 
   // Free ride in Chur: a car and a bike at hand, and you stand in the open next to them, easy to spot.
   function welcome() {
+    const h = home();
+    if (h) { // your own place: start at the door, your vehicles outside
+      player.x = h.door.x; player.y = h.door.y; ownT = 0; updateHome(0);
+      Render.cam.x = player.x; Render.cam.y = player.y;
+      if (save.garage.length) return;
+    }
     if (!TOWN.startRide) return;
     const car = spawnNear({ x: player.x, y: player.y }, 'klein', '#c8312b', '');
     car.keep = true;
@@ -3476,16 +3660,17 @@ const Game = (() => {
       else if (d < 5 && f.speed < 6 && S.offerArmed) { S.offerArmed = false; UI.brief(save.story); }
     }
     const v = player.vehicle;
+    S.workshop = v && !v.type.tank && Ent.speedOf(v) < 6 && garages.some(g => dist(v.x, v.y, g.x, g.y) < 8.5) ? v : null;
     if (v && !v.type.tank && Ent.speedOf(v) < 6) {
       for (const g of garages) {
         if (dist(v.x, v.y, g.x, g.y) > 8.5) continue;
         if (v.garaged) return;
         v.garaged = true;
+        UI.popup(Render.touchDevice ? 'Werkstatt – Knopf «Tuning» für mehr' : 'Werkstatt – T für Tuning', '#9fd6ff');
         if (v.hp >= 100 && stars() === 0) return;
-        const cost = Math.min(save.money, 50 + stars() * 50);
-        money(-cost, 'Werkstatt: repariert und umlackiert');
+        pay(50 + stars() * 50, 'Werkstatt: repariert und umlackiert');
         v.hp = 100; v.dead = false; v.burn = 0;
-        if (!['polizei', 'bus', 'traktor', 'taxi'].includes(v.type.id) && !v.type.bike) v.colour = pick(PAINT.filter(c => c !== v.colour));
+        if (!['polizei', 'bus', 'traktor', 'taxi'].includes(v.type.id) && !v.type.bike && v.owned === undefined) v.colour = pick(PAINT.filter(c => c !== v.colour));
         S.heat = 0; Sound.success();
         return;
       }
@@ -3579,7 +3764,7 @@ const Game = (() => {
       const ctl = racing ? { thr: 0, steer: 0, hand: true } : input.car(v);
       S.boosting = !racing && input.boost && S.boost > .02 && !v.dead;
       if (S.boosting) {
-        S.boost = Math.max(0, S.boost - dt * .33);
+        S.boost = Math.max(0, S.boost - dt * (.33 - .1 * ((v.tune && v.tune.turbo) || 0)));
         ctl.boost = true; if (ctl.thr <= 0 && !ctl.hand) ctl.thr = 1;
         const bx = v.x - Math.cos(v.a) * v.type.len * .52, by = v.y - Math.sin(v.a) * v.type.len * .52;
         for (let i = 0; i < 2; i++) Ent.particle({ x: bx, y: by, vx: -v.vx * .15 + (R() - .5) * 3, vy: -v.vy * .15 + (R() - .5) * 3, life: .2 + R() * .15, r: .35, col: pick(['#bfff6a', '#eaffb0', '#6fd04a']), grow: -.8 });
@@ -3732,6 +3917,7 @@ const Game = (() => {
     }
 
     medienhaus(input);
+    updateHome(dt);
     updateJob(dt, input);
     updatePolice(dt);
     interact();
@@ -3742,9 +3928,9 @@ const Game = (() => {
     Ent.updateEffects(dt);
   }
 
-  return { startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
+  return { homes, home, SHOP, TUNING, rentHome, leaveHome, buyVehicle, tune, pay, canBuy, startService, owned, startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
     endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
-    resetSave() { Object.assign(save, defaults()); persist(); } };
+    resetSave() { Object.assign(save, defaults()); persist(); clearOwned(); } };
 })();
 
 // ---------- sound: everything is synthesised, no audio files ----------
@@ -3967,6 +4153,7 @@ const Input = (() => {
         else if (e.code === 'KeyH') Sound.horn(true);
         else if (e.code === 'KeyV') UI.action('fullscreen');
         else if (e.code === 'KeyK') UI.action('hijack');
+        else if (e.code === 'KeyT') UI.action('tune');
       }
       keys.add(e.code);
     });
@@ -4001,6 +4188,7 @@ const Input = (() => {
       b.addEventListener('pointerdown', set(true));
       for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, set(false));
     }
+    $('ttune').addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); UI.action('tune'); });
     $('thijack').addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); UI.action('hijack'); });
     $('tenter').addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); UI.action('enter'); });
     document.addEventListener('contextmenu', e => e.preventDefault());
@@ -4074,6 +4262,8 @@ const UI = (() => {
     }
     const dot = (x, y, r, col) => { g.beginPath(); g.arc(x, y, r / scale, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 1.2 / scale; g.strokeStyle = '#111'; g.stroke(); };
     for (const w of Game.garages) dot(w.x, w.y, 3.5, '#5ab8ff');
+    const myHome = Game.home();
+    if (myHome) dot(myHome.door.x, myHome.door.y, 4.5, '#ff8fd0');
     for (const s of Game.collectibles) if (!Game.save.collected.includes(s.id) && dist(s.x, s.y, f.x, f.y) < 190) dot(s.x, s.y, 3.2, '#a9d65c');
     for (const v of Ent.vehicles) if (v.type.id === 'polizei' && v.ai && v.ai.kind === 'traffic') dot(v.x, v.y, 3.2, '#9db4ff'); // patrols
     for (const v of Ent.vehicles) if (v.ai && v.ai.kind === 'police') dot(v.x, v.y, 4, (Game.S.t * 4 | 0) % 2 ? '#3f7bff' : '#ff5a5a');
@@ -4147,6 +4337,8 @@ const UI = (() => {
       mark(t.x, t.y, '#c8ff4a', 4);
       if (view.z > 1.1) label(t.name, sx(t.x), sy(t.y) + 16, 10, '#e9ffb0');
     }
+    const myHome = Game.home();
+    if (myHome) { mark(myHome.door.x, myHome.door.y, '#ff8fd0', 8); label('Zuhause', sx(myHome.door.x), sy(myHome.door.y) - 13, 12, '#ffc8e8'); }
     for (const t of Game.garages) { mark(t.x, t.y, '#5ab8ff', 6); if (view.z > .3) label('Werkstatt', sx(t.x), sy(t.y) - 10, 11, '#9fd6ff'); }
     for (const t of Game.targets()) if (!t.garage) {
       mark(t.x, t.y, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a', 9);
@@ -4202,7 +4394,8 @@ const UI = (() => {
 
   // ----- menus -----
   const modal = $('modal');
-  let openedAt = 0;
+  let openedAt = 0, lastPress = 0;
+  addEventListener('pointerdown', () => { lastPress = performance.now(); }, true);
   function show(html, buttons, cls = '') {
     openedAt = performance.now();
     modal.hidden = false;
@@ -4217,6 +4410,8 @@ const UI = (() => {
       el.onclick = e => {
         // A dialog can pop up while a driving key is held: ignore keyboard "clicks" for a moment.
         if (mode === 'dialog' && e.detail === 0 && performance.now() - openedAt < 700) return;
+        // a tap that opened this menu must not also press a button in it: ignore clicks whose press began before it opened
+        if (e.detail > 0 && lastPress < openedAt && openedAt - lastPress < 1000) return;
         Sound.init(); Sound.blip(); b.fn ? b.fn() : resume();
       };
       holder.appendChild(el);
@@ -4303,6 +4498,7 @@ const UI = (() => {
       <tr><th>${TOWN.turbo} · zu Fuss rennen</th><td>Shift</td></tr>
       <tr><th>Karte, Navi-Ziel</th><td>M</td></tr>
       <tr><th>Hupe · Radio · Vollbild</th><td>H · R · V</td></tr>
+      <tr><th>Einkaufen</th><td>Pause → «Einkaufen»: Wohnung mieten, Fahrzeuge kaufen. In einer blauen Werkstatt: T (Handy: «Tuning»).</td></tr>
       ${Transit.available ? '<tr><th>Linienbus</th><td>Hält er, mit E mitfahren. Nochmals E: aussteigen am nächsten Halt. K: Bus kapern.</td></tr>' : ''}
       <tr><th>Pause</th><td>Esc oder P</td></tr>
       <tr><th>Touch</th><td>Links den Daumen dorthin schieben, wohin du willst. Rechts Turbo, Drift, Bremse, Einsteigen. Karte: auf das Radar tippen.</td></tr>
@@ -4310,6 +4506,7 @@ const UI = (() => {
       </table>
       <p><b>Fahrzeuge:</b> Autos, Lieferwagen, Bus, Traktor, Velo und Motorrad. Auf zwei Rädern fliegt man bei einem harten Stoss ab und steht wieder auf.</p>
       ${story}
+      <p><b>Geld:</b> Wer eine Busse nicht zahlen kann, lässt den Rest anschreiben oder leistet eine Pflichtaufgabe. Offene Bussen werden von späteren Einnahmen abgezogen; solange welche offen sind, kann man nichts kaufen. Die Miete fällt jede Viertelstunde Spielzeit an. Zuhause verliert die Polizei deine Spur, wenn sie dich nicht gerade sieht.</p>
       <p><b>${TOWN.turbo}:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Fahrzeug holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Fahrzeuge darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
       ${Transit.available ? `<p><b>Busse:</b> Die Linienbusse fahren nach dem echten Fahrplan zur Uhrzeit dieses Geräts (Datenstand ${Transit.version}, Quelle opentransportdata.swiss). Die Strecke zwischen den Haltestellen berechnet das Spiel und kann vom echten Weg abweichen. Feiertage kennt es nicht. Ein Klick oder Tipp auf ein Haltestellen-Schild zeigt die nächsten Abfahrten.</p>` : ''}
@@ -4335,6 +4532,48 @@ const UI = (() => {
     }
   }
 
+  // ----- shopping: flat, vehicles, fines -----
+  function shop(back, note) {
+    mode = 'dialog'; Input.release();
+    const s = Game.save, h = Game.home(), buttons = [];
+    const act = fn => () => { const why = fn(); shop(back, why); };
+    if (s.debt > 0) buttons.push({ label: `Offene Bussen begleichen (CHF ${s.debt})`, sub: s.money ? `Du hast CHF ${s.money}` : 'Kein Geld – erst verdienen', fn: act(() => {
+      if (!s.money) return 'Kein Geld zum Begleichen.';
+      const p = Math.min(s.money, s.debt); s.money -= p; s.debt -= p; Game.persist(); return '';
+    }) });
+    for (const o of Game.homes) {
+      const mine = h && h.i === o.i;
+      buttons.push({ label: `${mine ? '🏠 ' : ''}${o.rooms}, ${o.street}`, sub: mine ? `Dein Zuhause · Miete CHF ${o.rent} je Viertelstunde Spielzeit` : `${o.district} · Einzug CHF ${o.rent * 3}, dann CHF ${o.rent} je Viertelstunde Spielzeit`,
+        fn: act(() => mine ? 'Das ist schon dein Zuhause.' : Game.rentHome(o.i)) });
+    }
+    if (h) buttons.push({ label: 'Wohnung kündigen', sub: 'Deine Fahrzeuge warten in der Garage', fn: act(() => { Game.leaveHome(); return 'Gekündigt.'; }) });
+    for (const item of Game.SHOP) {
+      const n = s.garage.filter(g => g.type === item.type).length;
+      buttons.push({ label: `${TYPES[item.type].name} kaufen · CHF ${item.price}`, sub: (n ? `Du hast ${n} · ` : '') + (h ? 'steht dann vor deiner Wohnung' : 'braucht eine Wohnung'),
+        fn: act(() => Game.buyVehicle(item.type)) });
+    }
+    buttons.push({ label: 'Zurück', primary: true, fn: back });
+    show(`<h2>Einkaufen</h2><p class="small">Kontostand CHF ${s.money}${s.debt ? ` · <b style="color:#ff8a7a">offene Bussen CHF ${s.debt}</b>` : ''}${h ? ` · Zuhause: ${h.street}` : ''}</p>${note ? `<p style="color:#ffd35a">${note}</p>` : ''}`, buttons, 'wide');
+  }
+  function tuning(note) {
+    const v = Game.S.workshop;
+    if (!v) return;
+    mode = 'dialog'; Input.release();
+    const t = v.tune || { engine: 0, armor: 0, turbo: 0 }, P = Game.TUNING;
+    const step = (what, name, effect) => {
+      const price = P[what][t[what]];
+      return { label: price === undefined ? `${name}: ganz ausgebaut` : `${name} Stufe ${t[what] + 1} · CHF ${price}`, sub: effect,
+        fn: () => tuning(price === undefined ? 'Schon ganz ausgebaut.' : Game.tune(v, what)) };
+    };
+    show(`<h2>Werkstatt · ${v.type.name}</h2><p class="small">Kontostand CHF ${Game.save.money}${v.owned === undefined ? ' · Nicht dein Fahrzeug: Das Tuning bleibt nur, solange du es fährst.' : ' · Dein Fahrzeug: Das Tuning bleibt gespeichert.'}</p>${note ? `<p style="color:#ffd35a">${note}</p>` : ''}`, [
+      { label: 'Neu lackieren · CHF 150', sub: 'Nächste Farbe', fn: () => tuning(Game.tune(v, 'paint')) },
+      step('engine', 'Motor', 'Mehr Höchsttempo und Beschleunigung'),
+      step('armor', 'Panzerung', 'Weniger Schaden bei Unfällen'),
+      step('turbo', 'Turbo', 'Stärker und länger'),
+      { label: 'Fertig', primary: true },
+    ], 'wide');
+  }
+
   function pause() {
     mode = 'pause'; Input.release();
     const job = Game.S.job, s = Game.save;
@@ -4346,6 +4585,7 @@ const UI = (() => {
     } else if (s.story < STORY.length) buttons.push({ label: 'Nächster Auftrag', sub: STORY[s.story].title, fn: () => brief(s.story) });
     buttons.push({ label: s.sound ? 'Ton: an' : 'Ton: aus', fn: () => { s.sound = !s.sound; Sound.setEnabled(s.sound); Game.persist(); pause(); } });
     buttons.push({ label: 'Radio: ' + Sound.STATIONS[Sound.station].name, fn: () => { action('radio', true); pause(); } });
+    buttons.push({ label: 'Einkaufen', sub: 'Wohnung, Fahrzeuge, offene Bussen', fn: () => shop(pause) });
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(pause) });
     const fs = fullscreenButton(pause);
     if (fs) buttons.push(fs);
@@ -4481,6 +4721,8 @@ const UI = (() => {
     hudT -= dt;
     const f = Game.focus(), v = f.vehicle, S = Game.S, n = Game.stars();
     set('money', 'textContent', 'CHF ' + Game.save.money);
+    set('debt', 'textContent', Game.save.debt > 0 ? 'offen CHF ' + Game.save.debt : '');
+    document.body.classList.toggle('inworkshop', !!Game.S.workshop);
     set('stars', 'innerHTML', n ? '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>' : '');
     $('stars').classList.toggle('evading', n > 0 && S.evade > 0);
     set('speedbox', 'hidden', !v);
@@ -4539,6 +4781,7 @@ const UI = (() => {
     }
     if (name === 'fullscreen') { toggleFullscreen(); return; }
     if (name === 'hijack') { if (mode === 'play') Game.hijack(); return; }
+    if (name === 'tune') { if (mode === 'play') tuning(); return; }
     if (name === 'enter') { if (mode === 'play') Game.enterExit(); return; }
     if (name === 'map') { if (mode === 'map') closeMap(); else openMap(); return; }
     if (name === 'pause') {
@@ -4565,7 +4808,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { extrablatt, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { shop, tuning, extrablatt, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();
@@ -4736,6 +4979,8 @@ const UI = (() => {
       if (Math.abs(g.x - cam.x) > 200 || Math.abs(g.y - cam.y) > 200) continue;
       ring(g.x, g.y, 7, '#53b4ff');
     }
+    const myHome = Game.home();
+    if (myHome && Math.abs(myHome.door.x - cam.x) < 200 && Math.abs(myHome.door.y - cam.y) < 200) ring(myHome.door.x, myHome.door.y, 4, '#ff8fd0');
     for (const t of Game.targets()) if (!t.garage) ring(t.x, t.y, t.way ? 4 : t.offer ? 4.5 : 6, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a');
     // hidden Zigerstöckli: the little green cone
     for (const c of Game.collectibles) {
