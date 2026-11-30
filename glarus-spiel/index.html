@@ -180,6 +180,12 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
  #modalbox{padding:14px}
  .buttons button{padding:7px 12px;font-size:15px}
 }
+/* embedded in an article (wide but not tall): keep the tagline, put the menu in two columns so nothing scrolls */
+@media (max-height:760px) and (min-width:600px){
+ #modal.title #modalbox{width:min(640px,100%)}
+ #modal.title .buttons{display:grid;grid-template-columns:1fr 1fr}
+ .logo{font-size:clamp(40px,8vh,60px)}
+}
 #bigmap{position:fixed;inset:0;z-index:9;background:#1c241d}
 #mapcanvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #maphint{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));background:rgba(14,20,18,.86);padding:8px 12px;border-radius:10px;font-weight:600;max-width:calc(100vw - 90px);font-size:13px}
