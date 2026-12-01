@@ -27,8 +27,22 @@ const Game = (() => {
   })();
 
   const garages = (() => {
-    const out = World.pois.filter(p => p.t === 'fuel').map(p => World.snap(p.x, p.y));
-    for (const [x, y] of TOWN.extraGarages) out.push(World.snap(x, y));
+    // the workshop sits where the station really is (beside the road), not on the nearest junction
+    const spot = (x, y) => {
+      if (World.insideBuilding(x, y) || World.isWater(x, y)) ({ x, y } = World.snap(x, y));
+      // on a through road: move to the kerb side that is free
+      const on = World.roadAt(x, y, 0);
+      if (on && on.s.r.k <= 2) {
+        const s = on.s, l = dist(s.ax, s.ay, s.bx, s.by) || 1, nx = -(s.by - s.ay) / l, ny = (s.bx - s.ax) / l, off = s.r.w / 2 + 3.5;
+        for (const side of [1, -1]) {
+          const px = x + nx * off * side, py = y + ny * off * side;
+          if (!World.insideBuilding(px, py) && !World.isWater(px, py) && !World.roadAt(px, py, 0)) return { x: px, y: py };
+        }
+      }
+      return { x, y };
+    };
+    const out = World.pois.filter(p => p.t === 'fuel').map(p => spot(p.x, p.y));
+    for (const [x, y] of TOWN.extraGarages) out.push(spot(x, y));
     return out.filter((g, i) => out.findIndex(h => dist(g.x, g.y, h.x, h.y) < 60) === i);
   })();
   const policeStation = World.snap(...TOWN.police);

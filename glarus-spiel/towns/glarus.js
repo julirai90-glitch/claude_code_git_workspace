@@ -33,6 +33,7 @@ const TOWN = {
   },
   loop: ['rathaus', 'volksgarten', 'bahnhof', 'spital', 'kirche', 'rathaus'],
   police: [1769, 3507],
+  racks: [{ x: 1769, y: 3507, n: 8, types: ['velo', 'motorrad', 'velo', 'ebike'] }], // by the police
   extraGarages: [[1950, 3979]],
   landmarks: [['Rathaus', 1857, 3795], ['Stadtkirche', 1693, 3752], ['Bahnhof', 2162, 3778], ['Kunsthaus', 2163, 3926], ['Zaunplatz', 1893, 3962],
     ['Volksgarten', 2196, 4057], ['Kantonsspital', 1652, 3262], ['Anna Göldi-Museum', 2437, 4074], ['Kunsteisbahn', 1478, 2608], ['Badi', 1884, 3011],

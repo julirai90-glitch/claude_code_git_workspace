@@ -46,13 +46,36 @@ const World = (() => {
     }
   }
 
+  // Railway tracks are a barrier: cross them only where a road or path crosses (level crossings,
+  // bridges, underpasses). Track on a bridge is no barrier (you pass below); track laid in a street
+  // (e.g. the Arosa line in Chur) neither.
+  const RAIL = { dead: false, area: Infinity, p: [], rail: true };
+  const tmpR = [];
+  for (const r of D.rails) {
+    if (r.f) continue;
+    const p = m(r.p);
+    for (let i = 0; i + 2 < p.length; i += 2) {
+      const l = dist(p[i], p[i + 1], p[i + 2], p[i + 3]), n = Math.max(1, Math.ceil(l / 6));
+      for (let k = 0; k < n; k++) {
+        const ax = p[i] + (p[i + 2] - p[i]) * k / n, ay = p[i + 1] + (p[i + 3] - p[i + 1]) * k / n;
+        const bx = p[i] + (p[i + 2] - p[i]) * (k + 1) / n, by = p[i + 1] + (p[i + 3] - p[i + 1]) * (k + 1) / n;
+        const mx = (ax + bx) / 2, my = (ay + by) / 2;
+        const inStreet = roadGrid.query(mx - 6, my - 6, mx + 6, my + 6, tmpR).some(s => s.r.k <= 4 && segDist2(mx, my, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + .5) ** 2
+          && Math.abs(Math.cos(Math.atan2(s.by - s.ay, s.bx - s.ax) - Math.atan2(by - ay, bx - ax))) > .8);
+        if (inStreet) continue;
+        const e = { ax, ay, bx, by, b: RAIL };
+        edgeGrid.add(e, Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by));
+      }
+    }
+  }
+
   // Arcades, building passages and walls that crowd a street: along a drivable centre line there is
   // always a corridor a car fits through, whatever the footprint data says.
   const tmpPass = [];
   for (const e of edgeGrid.query(0, 0, W, H, []).slice()) {
     for (const s of roadGrid.query(Math.min(e.ax, e.bx) - 3, Math.min(e.ay, e.by) - 3, Math.max(e.ax, e.bx) + 3, Math.max(e.ay, e.by) + 3, tmpPass)) {
       const crosses = segsCross(e.ax, e.ay, e.bx, e.by, s.ax, s.ay, s.bx, s.by);
-      const near = !crosses && s.r.k <= 4 && Math.min(
+      const near = !crosses && !e.b.rail && s.r.k <= 4 && Math.min(
         segDist2(e.ax, e.ay, s.ax, s.ay, s.bx, s.by), segDist2(e.bx, e.by, s.ax, s.ay, s.bx, s.by),
         segDist2(s.ax, s.ay, e.ax, e.ay, e.bx, e.by), segDist2(s.bx, s.by, e.ax, e.ay, e.bx, e.by)) < 2.6 * 2.6;
       if (crosses || near) (e.pass || (e.pass = [])).push({ s, half: crosses ? s.r.w / 2 + .5 : 1.5 });
@@ -134,7 +157,7 @@ const World = (() => {
   const tmpE = [];
   function lineOfSight(ax, ay, bx, by) {
     for (const e of edgeGrid.query(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), tmpE))
-      if (!e.b.dead && segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
+      if (!e.b.dead && !e.b.rail && segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
     return true;
   }
 

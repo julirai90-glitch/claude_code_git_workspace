@@ -44,6 +44,33 @@ const { open } = require('./lib');
     }
     return { ok: use.length >= 10 && crossed === 0, tried: use.length, crossed, where };
   });
+  await check('railway tracks stop cars away from crossings; level crossings let them through', () => {
+    const g = window.__game, W = g.World;
+    const pts = [];
+    for (const r of W.rails.filter(r => r.main && !r.f)) for (let i = 0; i + 2 < r.p.length; i += 6) {
+      const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], l = Math.hypot(dx, dy) || 1;
+      const mx = r.p[i] + dx / 2, my = r.p[i + 1] + dy / 2, sx = mx - dy / l * 12, sy = my + dx / l * 12;
+      const ok = (x, y) => x > 30 && y > 30 && x < W.W - 30 && y < W.H - 30 && !W.insideBuilding(x, y) && !W.isWater(x, y);
+      if (ok(mx, my) && ok(sx, sy) && !W.roadAt(mx, my, 10)) pts.push([sx, sy, Math.atan2(my - sy, mx - sx), mx, my]);
+    }
+    const use = pts.filter((p, i) => i % Math.max(1, Math.floor(pts.length / 15)) === 0).slice(0, 15);
+    let crossed = 0;
+    for (const [x, y, a, mx, my] of use) {
+      const { trace } = window.__ram(x, y, a, 3);
+      if (trace.some(([px, py]) => (px - mx) * Math.cos(a) + (py - my) * Math.sin(a) > 6)) crossed++;
+    }
+    // a level crossing: drive along the road over it
+    let through = 0, tried = 0;
+    for (const [cx, cy] of W.crossings.slice(0, 4)) {
+      const on = W.roadAt(cx, cy, 2);
+      if (!on || on.s.r.k > 4) continue;
+      const s = on.s, l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1, a = Math.atan2(s.by - s.ay, s.bx - s.ax);
+      tried++;
+      const { trace } = window.__ram(cx - Math.cos(a) * 15, cy - Math.sin(a) * 15, a, 3);
+      if (trace.some(([px, py]) => (px - cx) * Math.cos(a) + (py - cy) * Math.sin(a) > 6)) through++;
+    }
+    return { ok: use.length >= 5 && crossed === 0 && (tried === 0 || through > 0), tried: use.length, crossed, crossings: tried, through };
+  });
   await check('map border holds on all four sides', () => {
     const W = window.__game.World;
     let out = 0;
