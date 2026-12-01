@@ -206,6 +206,14 @@ body.inline #modalbox{overscroll-behavior:auto}
 #maphint{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));background:rgba(14,20,18,.86);padding:8px 12px;border-radius:10px;font-weight:600;max-width:calc(100vw - 90px);font-size:13px}
 #mapbtns{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
 #mapbtns button{width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(14,20,18,.88);color:#fff;font:800 21px system-ui;cursor:pointer}
+#maptour{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(56px + env(safe-area-inset-bottom));width:min(460px,calc(100vw - 20px));background:rgba(14,20,18,.94);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#maptour p{margin:4px 0 10px;font-size:15px;line-height:1.4}
+#maptourstep{font-size:11px;opacity:.7;font-weight:700}
+#maptour div{display:flex;gap:8px;justify-content:flex-end}
+#maptour button{font:700 15px system-ui;padding:9px 14px;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+#maptour button.primary{background:#ffd23a;color:#14201a;border-color:#ffd23a}
+#radar.pulse{animation:radarpulse 1.2s ease-in-out infinite}
+@keyframes radarpulse{50%{box-shadow:0 0 0 8px rgba(255,210,58,.7),0 4px 18px rgba(0,0,0,.5)}}
 #maplegend{position:absolute;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 12px;background:rgba(14,20,18,.86);padding:7px 11px;border-radius:10px;font-size:12px;font-weight:600;max-width:calc(100vw - 20px)}
 #maplegend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
 #mapcredit{position:absolute;right:8px;top:auto;bottom:calc(48px + env(safe-area-inset-bottom));font-size:11px;opacity:.8;text-shadow:0 1px 2px #000}
@@ -253,7 +261,8 @@ body.inline #modalbox{overscroll-behavior:auto}
   <canvas id="mapcanvas"></canvas>
   <div id="maphint">Antippen setzt ein Navi-Ziel · Ziehen und Zoomen möglich</div>
   <div id="mapbtns"><button id="mapclose" aria-label="Karte schliessen">✕</button><button id="zoomin" aria-label="Vergrössern">+</button><button id="zoomout" aria-label="Verkleinern">−</button></div>
-  <div id="maplegend"><span style="--c:#ff5340">Du</span><span style="--c:#ffd23a">Ziel</span><span style="--c:#ff9d3a">Auftrag</span><span style="--c:#5ab8ff">Werkstatt</span></div>
+  <div id="maptour" hidden><span id="maptourstep"></span><p id="maptourtext"></p><div><button id="maptourskip">Überspringen</button><button id="maptournext" class="primary">Weiter</button></div></div>
+  <div id="maplegend"><span style="--c:#ff5340">Du</span><span style="--c:#ffd23a">Ziel</span><span style="--c:#ff9d3a">Auftrag</span><span style="--c:#5ab8ff">Werkstatt</span><span style="--c:#3a6bff">Polizei</span></div>
   <div id="mapcredit">© OpenStreetMap-Mitwirkende</div>
 </div>
 <div id="flash"></div>
@@ -4372,6 +4381,43 @@ const UI = (() => {
     const f = Game.focus();
     view.x = f.x; view.y = f.y;
     view.z = clamp(Math.min(innerWidth / 1500, innerHeight / 1500), .22, 1);
+    $('radar').classList.remove('pulse');
+    const h = Game.save.hints || (Game.save.hints = {});
+    if (!h.maptour && !(Game.S.job && Game.S.job.type === 'tutorial')) startTour(); else drawMap(); // the tutorial teaches the map itself
+  }
+
+  // ----- first visit to the map: a short guided tour of the places that matter -----
+  let tour = null;
+  function startTour() {
+    const f = Game.focus(), near = list => list.slice().sort((a, b) => dist(a.x, a.y, f.x, f.y) - dist(b.x, b.y, f.x, f.y))[0];
+    const steps = [{ x: f.x, y: f.y, text: 'Der rote Pfeil bist du.' }];
+    const g = near(Game.garages);
+    if (g) steps.push({ x: g.x, y: g.y, col: '#5ab8ff', text: 'Blau: Werkstatt. Dort anhalten repariert das Fahrzeug, verliert die Polizei und bietet Tuning.' });
+    const p = Game.policeStation;
+    steps.push({ x: p.x, y: p.y, col: '#3a6bff', text: 'Polizeiposten. Wer erwischt wird, landet hier und zahlt eine Busse. Ab CHF 1000 offenen Bussen ist Game over.' });
+    if (Transit.available) { const t = near(Transit.stops()); if (t) steps.push({ x: t.x, y: t.y, col: '#c8ff4a', text: 'Grün: Bushaltestellen nach echtem Fahrplan. Im Spiel das H-Schild antippen zeigt die Abfahrten; mit Ein/Aus steigt man zu.' }); }
+    const o = Game.storyMarker();
+    if (o) steps.push({ x: o.x, y: o.y, col: '#ff9d3a', text: `Orange: Hier wartet der nächste Auftrag (${o.name}).` });
+    const home = Game.home();
+    if (home) steps.push({ x: home.door.x, y: home.door.y, col: '#ff8fd0', text: 'Rosa: deine Wohnung. Fahrzeuge parkieren hier, und zuhause verliert dich die Polizei.' });
+    steps.push({ x: f.x, y: f.y, z: clamp(Math.min(innerWidth / 1500, innerHeight / 1500), .22, 1), text: 'Tipp irgendwohin auf die Karte: Die gelbe Linie führt dich hin. Mit ✕ gehts zurück ins Spiel.' });
+    tour = { steps, i: -1 };
+    $('maptour').hidden = false; $('maphint').hidden = true;
+    tourStep(1);
+  }
+  function tourStep(d) {
+    tour.i += d;
+    const st = tour.steps[tour.i];
+    if (!st) return endTour();
+    view.x = st.x; view.y = st.y; view.z = st.z || Math.max(view.z, .7);
+    $('maptourtext').textContent = st.text;
+    $('maptournext').textContent = tour.i === tour.steps.length - 1 ? 'Fertig' : 'Weiter';
+    $('maptourstep').textContent = `${tour.i + 1}/${tour.steps.length}`;
+    drawMap();
+  }
+  function endTour() {
+    tour = null; $('maptour').hidden = true; $('maphint').hidden = false;
+    Game.save.hints.maptour = 1; Game.persist();
     drawMap();
   }
   // keep the map filling the screen: no panning far past its edges
@@ -4421,6 +4467,12 @@ const UI = (() => {
       const name = t.name || (t.way ? 'Navi-Ziel' : 'Ziel');
       label(name, sx(t.x), sy(t.y) - 14, 13, '#ffe58a');
     }
+    { const p = Game.policeStation; mark(p.x, p.y, '#3a6bff', 7); if (view.z > .3) label('Polizei', sx(p.x), sy(p.y) - 11, 11, '#b8c8ff'); }
+    if (tour && tour.steps[tour.i]) { // pulse around the place being explained
+      const st = tour.steps[tour.i], r = 22 + 6 * Math.sin(performance.now() / 180);
+      g.beginPath(); g.arc(sx(st.x), sy(st.y), r, 0, TAU); g.lineWidth = 4; g.strokeStyle = st.col || '#fff'; g.stroke();
+      requestAnimationFrame(() => { if (tour && mode === 'map') drawMap(); });
+    }
     const f = Game.focus();
     g.save(); g.translate(sx(f.x), sy(f.y)); g.rotate(f.vehicle ? f.vehicle.a : Game.player.a);
     g.beginPath(); g.moveTo(13, 0); g.lineTo(-9, -9); g.lineTo(-4, 0); g.lineTo(-9, 9); g.closePath();
@@ -4450,7 +4502,7 @@ const UI = (() => {
     const up = e => {
       if (!view.pointers.delete(e.pointerId)) return;
       view.pinch = 0;
-      if (e.type === 'pointerup' && view.moved < 8 && !view.pointers.size) {
+      if (e.type === 'pointerup' && view.moved < 8 && !view.pointers.size && !tour) {
         const x = (e.clientX - innerWidth / 2) / view.z + view.x, y = (e.clientY - innerHeight / 2) / view.z + view.y;
         if (Game.S.job && Game.S.job.type === 'streets') return popup('Bei der Strassenkunde gibt es kein Navi.', '#ffd35a');
         Game.S.waypoint = World.snap(clamp(x, 0, World.W), clamp(y, 0, World.H));
@@ -4461,9 +4513,17 @@ const UI = (() => {
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { e.preventDefault(); view.z = clamp(view.z * Math.exp(-e.deltaY * .0015), .15, 2.2); drawMap(); }, { passive: false });
-    $('mapclose').onclick = closeMap;
+    $('mapclose').onclick = () => { if (tour) endTour(); closeMap(); };
+    $('maptournext').onclick = () => tourStep(1);
+    $('maptourskip').onclick = endTour;
     $('zoomin').onclick = () => { view.z = clamp(view.z * 1.4, .15, 2.2); drawMap(); };
     $('zoomout').onclick = () => { view.z = clamp(view.z / 1.4, .15, 2.2); drawMap(); };
+  }
+  // until the map has been opened once, the radar pulses and a tip points at it
+  function mapNudge() {
+    if ((Game.save.hints || {}).maptour) return;
+    $('radar').classList.add('pulse');
+    setTimeout(() => { if (mode === 'play') say('Tipp', Render.touchDevice ? 'Tipp auf den Radar: Die Karte zeigt, was wo ist.' : 'Klick auf den Radar oder drück M: Die Karte zeigt, was wo ist.'); }, 2500);
   }
   let mapClosedAt = 0;
   function closeMap() { if (mode !== 'map') return; mode = 'play'; mapClosedAt = performance.now(); $('bigmap').hidden = true; }
@@ -4510,7 +4570,7 @@ const UI = (() => {
     // embedded on a phone: playing means fullscreen, so the article stays scrollable around the frame
     const play = fn => () => { if (embedded && Render.touchDevice && canFullscreen() && !fsElement()) toggleFullscreen(); resume(); fn(); };
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : `Autos nehmen, ${TOWN.story ? 'Stadt' : 'Gegend'} erkunden, ${TOWN.collect.short} suchen`,
-      fn: play(() => { Game.reset(); Game.welcome(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
+      fn: play(() => { Game.reset(); Game.welcome(); objective(''); mapNudge(); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     let buttons = TOWN.story ? [
       { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
         fn: () => { Game.reset(); brief(done ? 0 : s.story); } },

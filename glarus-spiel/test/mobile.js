@@ -86,6 +86,12 @@ const { open } = require('./lib');
     await page.locator('#radar').tap();
     await page.waitForTimeout(300);
     ok('radar tap opens the map', await page.evaluate(() => __game.UI.mode === 'map'));
+    // the first visit shows the guided tour; skip it with a real tap
+    ok('first map visit starts the tour', await page.evaluate(() => !document.getElementById('maptour').hidden));
+    const skip = await page.locator('#maptourskip').boundingBox();
+    await page.touchscreen.tap(skip.x + skip.width / 2, skip.y + skip.height / 2);
+    await page.waitForTimeout(150);
+    ok('tour can be skipped and stays done', await page.evaluate(() => document.getElementById('maptour').hidden && __game.Game.save.hints.maptour === 1 && __game.UI.mode === 'map'));
     await shot('map');
     // pinch zoom, then tap to set a destination
     const cx = vp.width / 2, cy = vp.height / 2;
