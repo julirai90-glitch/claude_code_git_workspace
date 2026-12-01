@@ -23,11 +23,11 @@ const STORY = TOWN.jobs ? TOWN.jobs : !TOWN.story ? [] : [
     steps: [{ k: 'multi', to: ['bahnhof', 'volksgarten', 'spital'], time: 1.0, text: 'Liefere die Zigerbrötli aus',
       say: 'Drei Säcke, und wehe, du isst einen selber.' }] },
   { title: 'Die Pastete', who: 'Sepp', reward: 320, tod: .1,
-    brief: '«Eine Glarner Pastete für Netstal. Eine einzige. Wenn du irgendwo dagegen fährst, ist sie Matsch.»',
+    brief: '«Eine Glarner Pastete für Netstal. Eine einzige. Gut eingepackt, aber wenn du zu oft irgendwo dagegen fährst, ist sie Matsch.»',
     done: '«Kein Krümel verrutscht. Respekt.»',
     steps: [
       { k: 'go', to: 'rathaus', text: 'Hol die Pastete am Rathausplatz' },
-      { k: 'go', to: 'netstalBhf', fragile: true, time: 1.35, text: 'Bring die Pastete heil zum Bahnhof Netstal',
+      { k: 'go', to: 'netstalBhf', fragile: true, sturdy: 2, time: 1.55, text: 'Bring die Pastete heil zum Bahnhof Netstal',
         say: 'Ich höre jede Delle. Jede.' },
     ] },
   { title: 'Besuch von auswärts', who: 'Lea', reward: 340, tod: .2,

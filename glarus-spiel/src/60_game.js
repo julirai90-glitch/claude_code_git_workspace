@@ -1014,8 +1014,10 @@ const Game = (() => {
     Ent.damage(v, other && other.ai && other.ai.kind === 'police' ? impact * .55 : impact);
     const job = S.job;
     const st = job && job.step;
-    if (st && st.fragile && impact > 3.5) {
-      job.cargo = Math.max(0, job.cargo - (impact - 3) * 2.6);
+    // sturdy > 1: light bumps do nothing and hard ones hurt less
+    const sturdy = st && st.sturdy || 1;
+    if (st && st.fragile && impact > 3.5 + (sturdy - 1) * 1.5) {
+      job.cargo = Math.max(0, job.cargo - (impact - 3) * 2.6 / sturdy);
       if (job.cargo <= 0) endJob(false, st.broken || (st.fragile === 'Gast' ? 'Dem Gast ist schlecht. Er nimmt den Zug.' : 'Die Pastete ist Matsch.'));
     }
     S.drift = 0; S.combo = 0; S.comboT = 0;
