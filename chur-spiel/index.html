@@ -293,6 +293,7 @@ const TOWN = {
   mapLabels: [['Rossboden', 1700, 1900], ['Chur West', 2600, 2500], ['Altstadt', 4060, 2560], ['Chur', 3700, 1600]],
   collect: { name: 'Nusstorten', short: 'Torten', shape: 'torte' },
   turbo: 'Steinbock-Turbo',
+  racks: [{ x: 4066, y: 2327, n: 12, types: ['velo', 'velo', 'motorrad', 'ebike', 'velo', 'motorrad'] }], // Kornplatz, by the police
   radio: ['Calanda Welle', 'Plessur Nachtfahrt', 'Brambrüesch Chill'], // invented stations
   title: { x: 4100, y: 2250, rx: 380, ry: 260 },
   towers: null,
@@ -2204,6 +2205,18 @@ const AI = (() => {
       for (let u = -rad; u <= rad && n < 14; u += 2.9) for (let w = -rad; w <= rad && n < 14; w += 7) {
         const x = cx + Math.cos(ang) * u - Math.sin(ang) * w, y = cy + Math.sin(ang) * u + Math.cos(ang) * w;
         if (q() < .45 && inRing(x, y, p)) { const before = slots.length; add(x, y, ang + Math.PI / 2 * (q() < .5 ? 1 : -1)); n += slots.length - before; }
+      }
+    }
+    // bike stands the town asks for: a row of bikes and motorbikes around a point
+    for (const rack of TOWN.racks || []) {
+      let k = 0;
+      for (let r = 3; r < 30 && k < rack.n; r += 2.5) for (let i = 0; i < 16 && k < rack.n; i++) {
+        const a = i / 16 * Math.PI * 2, x = rack.x + Math.cos(a) * r, y = rack.y + Math.sin(a) * r;
+        const rd = World.roadAt(x, y, 0);
+        if (rd && rd.k !== 4) continue;
+        const before = slots.length;
+        add(x, y, a + Math.PI / 2);
+        if (slots.length > before) { slots[slots.length - 1].type = rack.types[k % rack.types.length]; k++; }
       }
     }
     // squares: mostly bikes, now and then a car or a delivery van

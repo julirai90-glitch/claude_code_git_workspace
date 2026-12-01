@@ -2146,6 +2146,18 @@ const AI = (() => {
         if (q() < .45 && inRing(x, y, p)) { const before = slots.length; add(x, y, ang + Math.PI / 2 * (q() < .5 ? 1 : -1)); n += slots.length - before; }
       }
     }
+    // bike stands the town asks for: a row of bikes and motorbikes around a point
+    for (const rack of TOWN.racks || []) {
+      let k = 0;
+      for (let r = 3; r < 30 && k < rack.n; r += 2.5) for (let i = 0; i < 16 && k < rack.n; i++) {
+        const a = i / 16 * Math.PI * 2, x = rack.x + Math.cos(a) * r, y = rack.y + Math.sin(a) * r;
+        const rd = World.roadAt(x, y, 0);
+        if (rd && rd.k !== 4) continue;
+        const before = slots.length;
+        add(x, y, a + Math.PI / 2);
+        if (slots.length > before) { slots[slots.length - 1].type = rack.types[k % rack.types.length]; k++; }
+      }
+    }
     // squares: mostly bikes, now and then a car or a delivery van
     for (const area of World.areas) {
       if (area.l !== 'plaza') continue;
