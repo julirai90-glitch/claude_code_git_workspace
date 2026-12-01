@@ -400,7 +400,11 @@ const Game = (() => {
     const st = job.steps[job.i];
     job.step = st; job.clock = null; job.stepTarget = null; job.list = null; job.hold = 0;
     if (st.k === 'enter') {
-      job.car = spawnNear(st.spawn.near, st.spawn.type, st.spawn.colour, 'mission');
+      if (st.spawn.at) { // an exact spot off the carriageway, parked along the nearest road
+        const [x, y] = st.spawn.at, r = World.roadAt(x, y, 8), a = r ? Math.atan2(r.s.by - r.s.ay, r.s.bx - r.s.ax) : 0;
+        for (let i = Ent.vehicles.length - 1; i >= 0; i--) { const v = Ent.vehicles[i]; if (v !== player.vehicle && dist(v.x, v.y, x, y) < 4) { if (v.slot) v.slot.v = null; Ent.vehicles.splice(i, 1); } }
+        job.car = Ent.makeVehicle(st.spawn.type, x, y, a, st.spawn.colour); job.car.tag = 'mission'; job.car.keep = true;
+      } else job.car = spawnNear(st.spawn.near, st.spawn.type, st.spawn.colour, 'mission');
       if (dist(job.car.x, job.car.y, player.x, player.y) < 3 && !player.vehicle) { player.x += 3.5; }
     } else if (st.k === 'go') {
       job.stepTarget = target(st.to);

@@ -51,7 +51,7 @@ TOWN.jobs = [
     brief: '«Willkommen. Die Zustellerin ist krank, du bist jung. Drei Adressen, ein E-Bike, los.»',
     done: '«Niemand hat reklamiert. Das ist in diesem Beruf das höchste Lob.»',
     steps: [
-      { k: 'enter', spawn: { type: 'ebike', near: 'sommerau', colour: '#c8312b' }, text: 'Nimm das rote E-Bike an der Strasse vor dem Medienhaus (E)' },
+      { k: 'enter', spawn: { type: 'ebike', near: 'medienhaus', at: [1842, 2456], colour: '#c8312b' }, text: 'Nimm das rote E-Bike vor dem Medienhaus (E)' },
       { k: 'multi', to: ['rasch', 'kino', 'trist'], time: 2, text: 'Trag die Zeitungen aus', say: 'Mit Strom geht es den Hang hinauf fast von allein.' },
     ] },
   { title: 'Der Anruf', who: 'Ladina', reward: 200, tod: 1, from: 'medienhaus',
