@@ -354,7 +354,8 @@ const UI = (() => {
     mode = 'title'; document.body.classList.remove('playing');
     Input.release();
     const s = Game.save, done = s.story >= STORY.length;
-    const play = fn => () => { resume(); fn(); };
+    // embedded on a phone: playing means fullscreen, so the article stays scrollable around the frame
+    const play = fn => () => { if (embedded && Render.touchDevice && canFullscreen() && !fsElement()) toggleFullscreen(); resume(); fn(); };
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : `Autos nehmen, ${TOWN.story ? 'Stadt' : 'Gegend'} erkunden, ${TOWN.collect.short} suchen`,
       fn: play(() => { Game.reset(); Game.welcome(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     let buttons = TOWN.story ? [
@@ -739,7 +740,13 @@ const UI = (() => {
     $('skip').onclick = () => { if (mode === 'play') Game.tutorialNext(); $('skip').blur(); };
     $('fsbtn').onclick = () => toggleFullscreen();
     $('fsbtn').hidden = !canFullscreen() && !embedded;
-    const fsChanged = () => { $('fsbtn').textContent = fsElement() ? '⤡' : '⛶'; setTimeout(Render.resize, 100); };
+    const fsChanged = () => {
+      $('fsbtn').textContent = fsElement() ? '⤡' : '⛶'; setTimeout(Render.resize, 100);
+      document.body.classList.toggle('inline', embedded && !fsElement());
+      // leaving fullscreen inside an article on a phone: stop, so the page can be scrolled again
+      if (!fsElement() && embedded && Render.touchDevice && mode === 'play') pause();
+    };
+    document.body.classList.toggle('inline', embedded);
     document.addEventListener('fullscreenchange', fsChanged);
     document.addEventListener('webkitfullscreenchange', fsChanged);
     // A tap that closed the map can still arrive as a click on the radar underneath: ignore it.

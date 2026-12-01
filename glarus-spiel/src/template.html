@@ -197,6 +197,10 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
  .buttons button small{display:none}
  .buttons button.primary small{display:block}
 }
+/* in an article: while no game runs, swipes scroll the page instead of the game */
+body.inline:not(.playing) #game{touch-action:pan-y}
+body.inline:not(.playing) #stickzone,body.inline:not(.playing) .tbtn{pointer-events:none}
+body.inline #modalbox{overscroll-behavior:auto}
 #bigmap{position:fixed;inset:0;z-index:9;background:#1c241d}
 #mapcanvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #maphint{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));background:rgba(14,20,18,.86);padding:8px 12px;border-radius:10px;font-weight:600;max-width:calc(100vw - 90px);font-size:13px}

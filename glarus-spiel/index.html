@@ -197,6 +197,10 @@ th{white-space:nowrap;color:#ffd23a;font-weight:600}
  .buttons button small{display:none}
  .buttons button.primary small{display:block}
 }
+/* in an article: while no game runs, swipes scroll the page instead of the game */
+body.inline:not(.playing) #game{touch-action:pan-y}
+body.inline:not(.playing) #stickzone,body.inline:not(.playing) .tbtn{pointer-events:none}
+body.inline #modalbox{overscroll-behavior:auto}
 #bigmap{position:fixed;inset:0;z-index:9;background:#1c241d}
 #mapcanvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #maphint{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));background:rgba(14,20,18,.86);padding:8px 12px;border-radius:10px;font-weight:600;max-width:calc(100vw - 90px);font-size:13px}
@@ -4505,7 +4509,8 @@ const UI = (() => {
     mode = 'title'; document.body.classList.remove('playing');
     Input.release();
     const s = Game.save, done = s.story >= STORY.length;
-    const play = fn => () => { resume(); fn(); };
+    // embedded on a phone: playing means fullscreen, so the article stays scrollable around the frame
+    const play = fn => () => { if (embedded && Render.touchDevice && canFullscreen() && !fsElement()) toggleFullscreen(); resume(); fn(); };
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : `Autos nehmen, ${TOWN.story ? 'Stadt' : 'Gegend'} erkunden, ${TOWN.collect.short} suchen`,
       fn: play(() => { Game.reset(); Game.welcome(); objective(''); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     let buttons = TOWN.story ? [
@@ -4890,7 +4895,13 @@ const UI = (() => {
     $('skip').onclick = () => { if (mode === 'play') Game.tutorialNext(); $('skip').blur(); };
     $('fsbtn').onclick = () => toggleFullscreen();
     $('fsbtn').hidden = !canFullscreen() && !embedded;
-    const fsChanged = () => { $('fsbtn').textContent = fsElement() ? '⤡' : '⛶'; setTimeout(Render.resize, 100); };
+    const fsChanged = () => {
+      $('fsbtn').textContent = fsElement() ? '⤡' : '⛶'; setTimeout(Render.resize, 100);
+      document.body.classList.toggle('inline', embedded && !fsElement());
+      // leaving fullscreen inside an article on a phone: stop, so the page can be scrolled again
+      if (!fsElement() && embedded && Render.touchDevice && mode === 'play') pause();
+    };
+    document.body.classList.toggle('inline', embedded);
     document.addEventListener('fullscreenchange', fsChanged);
     document.addEventListener('webkitfullscreenchange', fsChanged);
     // A tap that closed the map can still arrive as a click on the radar underneath: ignore it.
@@ -5302,6 +5313,7 @@ const UI = (() => {
 
   function present() {
     render();
+    document.body.classList.toggle('playing', UI.mode === 'play');
     if (UI.mode !== 'title') UI.frame(1 / 60);
     let siren = 999;
     const f = Game.focus();

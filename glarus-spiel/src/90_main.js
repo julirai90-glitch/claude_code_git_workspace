@@ -396,6 +396,7 @@
 
   function present() {
     render();
+    document.body.classList.toggle('playing', UI.mode === 'play');
     if (UI.mode !== 'title') UI.frame(1 / 60);
     let siren = 999;
     const f = Game.focus();
