@@ -3889,6 +3889,17 @@ const Game = (() => {
   function update(dt, input) {
     S.t += dt;
     if (save.debt >= DEBT_LIMIT && UI.mode === 'play') return gameOver();
+    // first time wanted, first time out of sight: explain once per device
+    if (stars() > 0) {
+      save.hints = save.hints || {};
+      if (!save.hints.wanted) {
+        save.hints.wanted = 1; persist();
+        UI.say('Tipp', 'Gesucht! Abhängen: ausser Sicht fahren, bis die Sterne verblassen – oder in einer blauen Werkstatt anhalten' + (home() ? ', oder nach Hause fahren.' : '.'));
+      } else if (!save.hints.evade && S.evade > 0) {
+        save.hints.evade = 1; persist();
+        UI.say('Tipp', 'Gut so: Die Sterne blinken, die Polizei sieht dich nicht. Weiter verstecken!');
+      }
+    }
     const v = player.vehicle;
     Ent.keepSafe = v && !v.type.tank ? v : null;
     // time of day

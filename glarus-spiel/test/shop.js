@@ -112,6 +112,15 @@ const { open } = require('./lib');
     g.UI.resume(); s.story = 0;
     return { ok: r.over && !r.money && !r.debt && !r.garage && r.story === 3, ...r };
   });
+  await check('first stars bring a hint, first escape from sight another, each only once', () => {
+    const g = window.__game, s = g.Game.save, S = g.Game.S, say = () => document.getElementById('say');
+    g.Game.reset(); g.UI.resume(); s.hints = {};
+    S.heat = 60; g.advance(.1); const a = !say().hidden && /Gesucht/.test(say().textContent);
+    S.evade = 1; S.heat = 60; g.advance(.1); const b = /Gut so/.test(say().textContent);
+    g.UI.say(null); S.heat = 60; S.evade = 1; g.advance(.1); const c = say().hidden;
+    S.heat = 0; S.evade = 0;
+    return { ok: a && b && c && s.hints.wanted && s.hints.evade, a, b, c };
+  });
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();
   process.exit(failed || errors.length ? 1 : 0);
