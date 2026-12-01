@@ -47,7 +47,7 @@ const Game = (() => {
   })();
   const policeStation = World.snap(...TOWN.police);
 
-  // Two speed cameras on main roads near the centre (positions invented). 50 km/h; the fine grows with the excess.
+  // Two speed cameras on main roads near the centre (positions invented). Over 50 km/h: one star.
   const SPEED_LIMIT = 50;
   const radars = (() => {
     const c = Places.start, out = [];
@@ -82,10 +82,9 @@ const Game = (() => {
     for (const r of radars) {
       if (kmh <= SPEED_LIMIT + 3 || S.t - r.last < 8 || dist(v.x, v.y, r.rx, r.ry) > 9) continue;
       r.last = S.t;
-      const fine = Math.min(300, Math.round((40 + (kmh - SPEED_LIMIT) * 4) / 10) * 10);
-      UI.flash();
-      pay(fine, `Radar: ${kmh} statt ${SPEED_LIMIT} km/h`);
-      deed('radar');
+      UI.flash(); deed('radar');
+      // the camera costs nothing directly: it puts the police on your trail (at least one star)
+      crime(Math.max(5, 26 - S.heat), `geblitzt mit ${kmh} statt ${SPEED_LIMIT} km/h`);
     }
   }
 
