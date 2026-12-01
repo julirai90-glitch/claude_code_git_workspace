@@ -28,6 +28,7 @@ const TOWN = {
   mapLabels: [['Hombrechtikon', 2000, 2050], ['Feldbach', 3250, 3500], ['Lützelsee', 2400, 1250], ['Uerikon', 900, 3900]],
   collect: { name: 'Öpfelchüechli', short: 'Chüechli', shape: 'torte' },
   turbo: 'Seebueb-Turbo',
+  radio: ['Feldbacher Welle', 'Seestrasse Nachtfahrt', 'Lützelsee Chill'], // invented stations
   title: { x: 2000, y: 2250, rx: 300, ry: 260 },
   towers: null,
   ring: null,

@@ -287,6 +287,7 @@ const TOWN = {
   mapLabels: [['Hombrechtikon', 2000, 2050], ['Feldbach', 3250, 3500], ['Lützelsee', 2400, 1250], ['Uerikon', 900, 3900]],
   collect: { name: 'Öpfelchüechli', short: 'Chüechli', shape: 'torte' },
   turbo: 'Seebueb-Turbo',
+  radio: ['Feldbacher Welle', 'Seestrasse Nachtfahrt', 'Lützelsee Chill'], // invented stations
   title: { x: 2000, y: 2250, rx: 300, ry: 260 },
   towers: null,
   ring: null,
@@ -4002,6 +4003,8 @@ const Sound = (() => {
     { name: 'Linth Nachtfahrt', bpm: 104, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], root: 57, kind: 'synth' },
     { name: 'Glärnisch Chill', bpm: 78, chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [2, 5, 9, 12], [-5, -1, 2, 5]], root: 53, kind: 'lofi' },
   ];
+  // each town names its own stations (same three styles)
+  if (TOWN.radio) TOWN.radio.forEach((n, i) => { STATIONS[i].name = n; });
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   const mel = rng(77);
   function playStep(t) {

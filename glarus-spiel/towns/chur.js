@@ -34,6 +34,7 @@ const TOWN = {
   mapLabels: [['Rossboden', 1700, 1900], ['Chur West', 2600, 2500], ['Altstadt', 4060, 2560], ['Chur', 3700, 1600]],
   collect: { name: 'Nusstorten', short: 'Torten', shape: 'torte' },
   turbo: 'Steinbock-Turbo',
+  radio: ['Calanda Welle', 'Plessur Nachtfahrt', 'Brambrüesch Chill'], // invented stations
   title: { x: 4100, y: 2250, rx: 380, ry: 260 },
   towers: null,
   ring: null,

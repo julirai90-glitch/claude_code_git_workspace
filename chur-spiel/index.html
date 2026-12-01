@@ -293,6 +293,7 @@ const TOWN = {
   mapLabels: [['Rossboden', 1700, 1900], ['Chur West', 2600, 2500], ['Altstadt', 4060, 2560], ['Chur', 3700, 1600]],
   collect: { name: 'Nusstorten', short: 'Torten', shape: 'torte' },
   turbo: 'Steinbock-Turbo',
+  radio: ['Calanda Welle', 'Plessur Nachtfahrt', 'Brambrüesch Chill'], // invented stations
   title: { x: 4100, y: 2250, rx: 380, ry: 260 },
   towers: null,
   ring: null,
@@ -4074,6 +4075,8 @@ const Sound = (() => {
     { name: 'Linth Nachtfahrt', bpm: 104, chords: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], root: 57, kind: 'synth' },
     { name: 'Glärnisch Chill', bpm: 78, chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [2, 5, 9, 12], [-5, -1, 2, 5]], root: 53, kind: 'lofi' },
   ];
+  // each town names its own stations (same three styles)
+  if (TOWN.radio) TOWN.radio.forEach((n, i) => { STATIONS[i].name = n; });
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   const mel = rng(77);
   function playStep(t) {
