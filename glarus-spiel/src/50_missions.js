@@ -28,7 +28,7 @@ const STORY = TOWN.jobs ? TOWN.jobs : !TOWN.story ? [] : [
     steps: [
       { k: 'go', to: 'rathaus', text: 'Hol die Pastete am Rathausplatz' },
       { k: 'go', to: 'netstalBhf', fragile: true, sturdy: 2, time: 1.55, text: 'Bring die Pastete heil zum Bahnhof Netstal',
-        say: 'Ich höre jede Delle. Jede.' },
+        say: 'Sanft bremsen, sanft lenken. Die Pastete dankt es dir.' },
     ] },
   { title: 'Besuch von auswärts', who: 'Lea', reward: 340, tod: .2,
     brief: '«Ein Gast aus Zürich will Glarus sehen. Er wird schnell bleich. Fahr zügig, aber sanft.»',
