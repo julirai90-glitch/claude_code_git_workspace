@@ -471,10 +471,10 @@ const World = (() => {
       for (let k = 0; k < n; k++) {
         const ax = p[i] + (p[i + 2] - p[i]) * k / n, ay = p[i + 1] + (p[i + 3] - p[i + 1]) * k / n;
         const bx = p[i] + (p[i + 2] - p[i]) * (k + 1) / n, by = p[i + 1] + (p[i + 3] - p[i + 1]) * (k + 1) / n;
-        const mx = (ax + bx) / 2, my = (ay + by) / 2;
-        const inStreet = roadGrid.query(mx - 6, my - 6, mx + 6, my + 6, tmpR).some(s => s.r.k <= 4 && segDist2(mx, my, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + .5) ** 2
-          && Math.abs(Math.cos(Math.atan2(s.by - s.ay, s.bx - s.ax) - Math.atan2(by - ay, bx - ax))) > .8);
-        if (inStreet) continue;
+        // no barrier where the track lies on a road surface: level crossings, under or over bridges, street track
+        const near = (x, y, s) => segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 1.2) ** 2;
+        if (roadGrid.query(Math.min(ax, bx) - 8, Math.min(ay, by) - 8, Math.max(ax, bx) + 8, Math.max(ay, by) + 8, tmpR).some(s => s.r.k <= 4
+          && (segsCross(ax, ay, bx, by, s.ax, s.ay, s.bx, s.by) || near(ax, ay, s) || near(bx, by, s) || near((ax + bx) / 2, (ay + by) / 2, s)))) continue;
         const e = { ax, ay, bx, by, b: RAIL };
         edgeGrid.add(e, Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by));
       }
