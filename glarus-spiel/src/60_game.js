@@ -47,6 +47,48 @@ const Game = (() => {
   })();
   const policeStation = World.snap(...TOWN.police);
 
+  // Two speed cameras on main roads near the centre (positions invented). 50 km/h; the fine grows with the excess.
+  const SPEED_LIMIT = 50;
+  const radars = (() => {
+    const c = Places.start, out = [];
+    const cands = [];
+    for (const r of World.roads) {
+      if (r.k > 1) continue;
+      for (let i = 0; i + 2 < r.p.length; i += 2) {
+        const ax = r.p[i], ay = r.p[i + 1], bx = r.p[i + 2], by = r.p[i + 3], l = dist(ax, ay, bx, by);
+        if (l < 25) continue;
+        const mx = (ax + bx) / 2, my = (ay + by) / 2, d = dist(mx, my, c.x, c.y);
+        if (d < 120 || d > 900) continue;
+        cands.push({ mx, my, nx: -(by - ay) / l, ny: (bx - ax) / l, w: r.w, d });
+      }
+    }
+    cands.sort((a, b) => a.d - b.d);
+    for (const k of cands) {
+      if (out.length >= 2) break;
+      if (out.some(o => dist(o.rx, o.ry, k.mx, k.my) < 350)) continue;
+      for (const side of [1, -1]) {
+        const x = k.mx + k.nx * (k.w / 2 + 1.6) * side, y = k.my + k.ny * (k.w / 2 + 1.6) * side;
+        if (World.insideBuilding(x, y) || World.isWater(x, y)) continue;
+        out.push({ x, y, rx: k.mx, ry: k.my, last: -99 });
+        break;
+      }
+    }
+    return out;
+  })();
+  function checkRadars() {
+    const v = player.vehicle;
+    if (!v || (S.job && (S.job.type === 'tutorial' || S.job.type === 'service'))) return;
+    const kmh = Math.round(Ent.speedOf(v) * 3.6);
+    for (const r of radars) {
+      if (kmh <= SPEED_LIMIT + 3 || S.t - r.last < 8 || dist(v.x, v.y, r.rx, r.ry) > 9) continue;
+      r.last = S.t;
+      const fine = Math.min(300, Math.round((40 + (kmh - SPEED_LIMIT) * 4) / 10) * 10);
+      UI.flash();
+      pay(fine, `Radar: ${kmh} statt ${SPEED_LIMIT} km/h`);
+      deed('radar');
+    }
+  }
+
   const focus = () => {
     const b = player.ride;
     if (b) return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, speed: Ent.speedOf(b), vehicle: null, riding: b };
@@ -329,7 +371,7 @@ const Game = (() => {
     // not enough cash: you choose
     UI.dialog('Erwischt!', `Die Polizei bringt dich ${h ? 'nach Hause' : 'zum Posten'}. Busse: CHF ${fine}, du hast CHF ${save.money}.` + lost, [
       { label: 'Zahlen, Rest anschreiben', sub: `CHF ${save.money} bezahlt, CHF ${fine - save.money} offene Busse` + ((save.debt || 0) + fine - save.money >= DEBT_LIMIT ? ' · Achtung: ab CHF 1000 ist Game over' : ''), fn: () => { pay(fine, 'Busse'); UI.resume(); } },
-      { label: 'Pflichtaufgabe leisten', sub: 'Mit dem Velo drei Adressen beliefern, dann ist die Busse erledigt', fn: () => { UI.resume(); startService(fine); } },
+      { label: 'Pflichtaufgabe leisten', sub: 'Drei Adressen beliefern, mit dem Velo oder zu Fuss, dann ist die Busse erledigt', fn: () => { UI.resume(); startService(fine); } },
     ]);
   }
 
@@ -689,7 +731,7 @@ const Game = (() => {
     job.clock -= dt;
     UI.timer(job.clock, true);
     for (const t of job.list) {
-      if (t.done || dist(f.x, f.y, t.x, t.y) > 9 || f.speed > 7 || !player.vehicle) continue;
+      if (t.done || dist(f.x, f.y, t.x, t.y) > 9 || f.speed > 7) continue; // by bike or on foot
       t.done = true; S.routeTimer = 0; burst(t.x, t.y); Sound.pickup(); UI.popup('Zugestellt: ' + t.name, '#8fe37a');
     }
     const left = job.list.filter(t => !t.done);
@@ -1167,6 +1209,7 @@ const Game = (() => {
   function update(dt, input) {
     S.t += dt;
     if (save.debt >= DEBT_LIMIT && UI.mode === 'play') return gameOver();
+    checkRadars();
     // first time wanted, first time out of sight: explain once per device
     if (stars() > 0) {
       save.hints = save.hints || {};
@@ -1354,6 +1397,6 @@ const Game = (() => {
   }
 
   return { homes, home, SHOP, TUNING, rentHome, leaveHome, buyVehicle, tune, pay, canBuy, startService, owned, startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
-    endJob, welcome, targets, storyMarker, collectibles, garages, policeStation, crime, money, teleport, spawnNear,
+    endJob, welcome, targets, storyMarker, collectibles, garages, radars, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); clearOwned(); } };
 })();

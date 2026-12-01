@@ -164,6 +164,13 @@
       if (Math.abs(g.x - cam.x) > 200 || Math.abs(g.y - cam.y) > 200) continue;
       ring(g.x, g.y, 7, '#53b4ff');
     }
+    for (const r of Game.radars) { // a grey speed camera box on a post
+      if (Math.abs(r.x - cam.x) > 200 || Math.abs(r.y - cam.y) > 200) continue;
+      ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(r.x - .6, r.y - .3, 1.6, 1.6);
+      ctx.fillStyle = '#5d6166'; ctx.fillRect(r.x - .8, r.y - .8, 1.6, 1.6);
+      ctx.fillStyle = '#f2c230'; ctx.fillRect(r.x - .8, r.y - .8, 1.6, .35);
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(r.x, r.y + .1, .35, 0, TAU); ctx.fill();
+    }
     const myHome = Game.home();
     if (myHome && Math.abs(myHome.door.x - cam.x) < 200 && Math.abs(myHome.door.y - cam.y) < 200) ring(myHome.door.x, myHome.door.y, 4, '#ff8fd0');
     for (const t of Game.targets()) if (!t.garage) ring(t.x, t.y, t.way ? 4 : t.offer ? 4.5 : 6, t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a');

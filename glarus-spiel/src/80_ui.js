@@ -305,6 +305,7 @@ const UI = (() => {
       const name = t.name || (t.way ? 'Navi-Ziel' : 'Ziel');
       label(name, sx(t.x), sy(t.y) - 14, 13, '#ffe58a');
     }
+    for (const r of Game.radars) { mark(r.x, r.y, '#9aa0a6', 5); if (view.z > .5) label('Radar', sx(r.x), sy(r.y) - 9, 10, '#d8dde2'); }
     { const p = Game.policeStation; mark(p.x, p.y, '#3a6bff', 7); if (view.z > .3) label('Polizei', sx(p.x), sy(p.y) - 11, 11, '#b8c8ff'); }
     if (tour && tour.steps[tour.i]) { // pulse around the place being explained
       const st = tour.steps[tour.i], r = 22 + 6 * Math.sin(performance.now() / 180);
@@ -483,7 +484,7 @@ const UI = (() => {
       </table>
       <p><b>Fahrzeuge:</b> Autos, Lieferwagen, Bus, Traktor, Velo und Motorrad. Auf zwei Rädern fliegt man bei einem harten Stoss ab und steht wieder auf.</p>
       ${story}
-      <p><b>Geld:</b> Wer eine Busse nicht zahlen kann, lässt den Rest anschreiben oder leistet eine Pflichtaufgabe. Offene Bussen werden von späteren Einnahmen abgezogen; solange welche offen sind, kann man nichts kaufen. Ab CHF 1000 offenen Bussen ist das Spiel vorbei (Game over): Geld, Wohnung und Fahrzeuge sind weg, Aufträge und Fundstücke bleiben. Die Miete fällt jede Viertelstunde Spielzeit an. Zuhause verliert die Polizei deine Spur, wenn sie dich nicht gerade sieht.</p>
+      <p><b>Geld:</b> Wer eine Busse nicht zahlen kann, lässt den Rest anschreiben oder leistet eine Pflichtaufgabe. Offene Bussen werden von späteren Einnahmen abgezogen; solange welche offen sind, kann man nichts kaufen. In der Stadt gilt Tempo 50; zwei Radarkästen blitzen. Ab CHF 1000 offenen Bussen ist das Spiel vorbei (Game over): Geld, Wohnung und Fahrzeuge sind weg, Aufträge und Fundstücke bleiben. Die Miete fällt jede Viertelstunde Spielzeit an. Zuhause verliert die Polizei deine Spur, wenn sie dich nicht gerade sieht.</p>
       <p><b>${TOWN.turbo}:</b> Drifts und haarscharfe Überholmanöver füllen den grünen Balken.</p>
       <p><b>Polizei:</b> Wer Leute umfährt, jemanden aus dem Fahrzeug holt oder die Polizei rammt, wird gesucht (★). Leere parkierte Fahrzeuge darf man nehmen. Streifenwagen (hellblau auf dem Radar) ahnden auch Blechschäden. Ausser Sicht bleiben – oder in einer blauen <b>Werkstatt</b> anhalten. Zu Fuss verletzt sich in diesem Spiel niemand.</p>
       ${Transit.available ? `<p><b>Busse:</b> Die Linienbusse fahren nach dem echten Fahrplan zur Uhrzeit dieses Geräts (Datenstand ${Transit.version}, Quelle opentransportdata.swiss). Die Strecke zwischen den Haltestellen berechnet das Spiel und kann vom echten Weg abweichen. Feiertage kennt es nicht. Ein Klick oder Tipp auf ein Haltestellen-Schild zeigt die nächsten Abfahrten.</p>` : ''}
@@ -596,6 +597,7 @@ const UI = (() => {
     if (n('knocked')) list.push([`Rempler in der Stadt: ${plural(n('knocked'), 'Einmal', 'Mal')} unsanft zu Boden`, 'Alle Betroffenen standen wieder auf und schimpften.']);
     if (n('carjack')) list.push([plural(n('carjack'), 'Fahrzeug kurzerhand ausgeliehen', 'Fahrzeuge kurzerhand ausgeliehen'), 'Eine Rückgabe ist laut den Besitzern nicht in Sicht.']);
     if (n('splash')) list.push(['Lenkperson sucht Abkühlung', `${plural(n('splash'), 'Einmal', 'Mal')} im Wasser. ${TOWN.waterLabels[0] === 'Rhein' ? 'Der Rhein' : 'Die ' + TOWN.waterLabels[0]} blieb gelassen.`]);
+    if (n('radar')) list.push([plural(n('radar'), 'Blitzer schlägt einmal zu', 'Mal geblitzt'), 'Die Fotos sind laut Polizei «gestochen scharf».']);
     if (n('busted')) list.push(['Polizei schnappt Verkehrssünder', 'Die Busse wurde gleich vor Ort bezahlt.']);
     if (n('thrown')) list.push(['Zweirad wirft Fahrperson ab', 'Ausser dem Stolz ist nichts verletzt.']);
     if (!list.length) list.push([`Nichts passiert in ${TOWN.towns[0]}`, 'Die Redaktion ist ratlos und füllt die Front mit dem Wetter.'], ['Volontariat hält sich an alle Regeln', 'Kolleginnen und Kollegen sind besorgt.']);
