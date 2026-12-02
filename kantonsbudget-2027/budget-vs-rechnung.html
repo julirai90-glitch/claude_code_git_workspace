@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budget und Rechnung</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#5f6670; --line:#c9ced4; --bg:#fff;
+          --def:#fbe9e7; --defink:#b0413e; --sur:#2e7d4f; --est:#8a9099; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Open Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .wrap { padding:12px 16px; max-width:760px; margin:0 auto; }
+  h1 { font-size:20px; line-height:1.25; margin:0 0 4px; }
+  .lead { font-size:14px; color:var(--muted); margin:0 0 8px; line-height:1.4; }
+  .key { font-size:12px; color:var(--muted); margin:0 0 4px; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; }
+  .key svg { vertical-align:middle; }
+  svg.chart { display:block; width:100%; overflow:visible; }
+  .yr { font-size:13px; fill:var(--ink); }
+  .yr.est { fill:var(--est); }
+  .vb { font-size:11px; fill:var(--muted); }
+  .vr { font-size:13px; font-weight:700; fill:var(--ink); }
+  .vr.est { font-weight:400; fill:var(--est); }
+  .zone { font-size:12px; font-weight:600; letter-spacing:.02em; }
+  .tick { font-size:11px; fill:var(--muted); }
+  .row:hover .hit { fill:rgba(0,64,112,.05); }
+  .tip { position:fixed; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:6px;
+    padding:6px 8px; font-size:12px; box-shadow:0 2px 8px rgba(0,0,0,.12); max-width:250px; display:none; line-height:1.4; }
+  .notes { font-size:11px; color:var(--muted); line-height:1.4; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sieben Mal Defizit budgetiert, sieben Mal mit Überschuss abgeschlossen</h1>
+  <p class="lead">Gesamtergebnis des Kantons Graubünden in Millionen Franken: vom Budget (Punkt) zur Rechnung (Pfeilspitze). Von 2018 bis 2024 schloss die Rechnung im Schnitt rund 130 Millionen besser ab als budgetiert.</p>
+  <div class="key">
+    <span><svg width="34" height="10"><circle cx="4" cy="5" r="3.5" fill="#8a9099"/><line x1="8" y1="5" x2="26" y2="5" stroke="var(--sur)" stroke-width="2.5"/><path d="M26,1 L33,5 L26,9 Z" fill="var(--sur)"/></svg> Budget → Rechnung</span>
+    <span><svg width="34" height="10"><circle cx="4" cy="5" r="3.5" fill="#8a9099"/><line x1="8" y1="5" x2="26" y2="5" stroke="var(--est)" stroke-width="2" stroke-dasharray="4 3"/><path d="M26,1 L33,5 L26,9 Z" fill="var(--est)"/></svg> Budget → Erwartung</span>
+  </div>
+  <svg class="chart" id="chart" role="img" aria-label="Pfeildiagramm: In jedem Jahr von 2018 bis 2024 budgetierte der Kanton ein Defizit und schloss mit einem Überschuss ab."></svg>
+  <p class="notes">* 2025 ohne einmalige Einlagen von 235 Mio. (Klimafonds 200 Mio., Vorfinanzierung Infrastrukturen 35 Mio.); mit Einlagen schloss die Rechnung 2025 mit einem Defizit von 218,5 Mio. ab. 2026: Die Regierung erwartet ein «in etwa ausgeglichenes» Gesamtergebnis (Stand Oktober 2026), Rechnung noch nicht vorliegend. Quellen: Bericht der GPK zum Budget 2027 (4.11.2026), S. 7; Budgetbotschaft 2027, S. 13 und 16.</p>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+// Gesamtergebnis (3. Stufe), CHF million; negative = deficit. Sources: GPK report p.7; Botschaft 2027 pp.13, 16.
+const data = [
+  { y:"2018", b:-23.2, r:2.7 },
+  { y:"2019", b:-33.7, r:53.6 },
+  { y:"2020", b:-33.1, r:81.9 },
+  { y:"2021", b:-32.2, r:134.3 },
+  { y:"2022", b:-9.9,  r:205.6 },
+  { y:"2023", b:-10.4, r:162.4 },
+  { y:"2024", b:-50.1, r:87.7 },
+  { y:"2025*", b:-90.0, r:16.5, note:"ohne einmalige Einlagen von 235 Mio.; mit Einlagen: –218,5 Mio." },
+  { y:"2026", b:-111.3, r:0, est:true, note:"Erwartung der Regierung: «in etwa ausgeglichen»; Rechnung liegt noch nicht vor." }
+];
+const NS = "http://www.w3.org/2000/svg";
+const fmt = v => (v > 0 ? "+" : v < 0 ? "–" : "") + Math.abs(v).toFixed(1).replace(".", ",");
+const fmtTick = v => (v > 0 ? "+" : v < 0 ? "–" : "") + Math.abs(v);
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  parent.appendChild(e); return e;
+}
+function draw() {
+  const svg = document.getElementById("chart");
+  svg.innerHTML = "";
+  const W = svg.clientWidth, narrow = W < 480;
+  const left = narrow ? 44 : 56, right = narrow ? 44 : 56, top = 26, rowH = narrow ? 34 : 36, bottom = 22;
+  const H = top + rowH * data.length + bottom;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  const lo = narrow ? -175 : -160, hi = 230;
+  const x = v => left + (v - lo) / (hi - lo) * (W - left - right);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  // deficit zone
+  el("rect", { x: x(lo), y: top - 6, width: x(0) - x(lo), height: rowH * data.length + 6, fill: css("--def") }, svg);
+  el("text", { x: x(0) - 6, y: top - 12, "text-anchor": "end", class: "zone", fill: css("--defink") }, svg, "◀ Defizit");
+  el("text", { x: x(0) + 6, y: top - 12, class: "zone", fill: css("--sur") }, svg, "Überschuss ▶");
+  // gridlines and ticks
+  for (const t of [-100, 0, 100, 200]) {
+    el("line", { x1: x(t), x2: x(t), y1: top - 6, y2: top + rowH * data.length,
+      stroke: t === 0 ? "#6b7280" : "#e3e6ea", "stroke-width": t === 0 ? 1.5 : 1 }, svg);
+    el("text", { x: x(t), y: H - 6, "text-anchor": "middle", class: "tick" }, svg, t === 0 ? "0" : fmtTick(t));
+  }
+  const tip = document.getElementById("tip");
+  data.forEach((d, i) => {
+    const cy = top + rowH * i + rowH / 2;
+    const g = el("g", { class: "row" }, svg);
+    el("rect", { class: "hit", x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: "transparent" }, g);
+    el("text", { x: 0, y: cy, dy: "0.35em", class: "yr" + (d.est ? " est" : "") }, g, d.y);
+    const col = d.est ? css("--est") : css("--sur");
+    const x0 = x(d.b), x1 = x(d.r);
+    el("line", { x1: x0 + 4, x2: x1 - 8, y1: cy, y2: cy, stroke: col, "stroke-width": d.est ? 2 : 2.5,
+      "stroke-dasharray": d.est ? "4 3" : "none", "stroke-linecap": "round" }, g);
+    el("path", { d: `M${x1 - 9},${cy - 5} L${x1},${cy} L${x1 - 9},${cy + 5} Z`, fill: col }, g);
+    el("circle", { cx: x0, cy, r: 4, fill: "#8a9099" }, g);
+    el("text", { x: x0 - 7, y: cy, dy: "0.35em", "text-anchor": "end", class: "vb" }, g, fmt(d.b));
+    el("text", { x: x1 + 5, y: cy, dy: "0.35em", class: "vr" + (d.est ? " est" : "") }, g, d.est ? "ca. 0" : fmt(d.r));
+    g.addEventListener("mousemove", ev => {
+      tip.innerHTML = `<b>${d.y.replace("*", "")}</b><br>Budget: ${fmt(d.b)} Mio.<br>${d.est ? "Erwartung: ca. 0" : "Rechnung: " + fmt(d.r) + " Mio."}`
+        + (d.est ? "" : `<br>Unterschied: ${fmt(d.r - d.b)} Mio.`) + (d.note ? `<br><span style="color:#5f6670">${d.note}</span>` : "");
+      tip.style.display = "block";
+      tip.style.left = Math.min(ev.clientX + 12, window.innerWidth - 260) + "px"; tip.style.top = (ev.clientY + 12) + "px";
+    });
+    g.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  });
+}
+draw();
+let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 150); });
+</script>
+</body>
+</html>
