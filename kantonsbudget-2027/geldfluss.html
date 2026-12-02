@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geldfluss Kanton Graubünden</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#5f6670; --line:#d9dde2; --bg:#fff;
+          --tax:#004070; --bund:#c0392b; --gem:#2e8b57; --own:#8a6d3b; --res:#7a7f87; --out:#9aa3ad; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Open Sans",-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  .wrap { padding:12px 16px; max-width:900px; margin:0 auto; }
+  h1 { font-size:20px; line-height:1.25; margin:0 0 4px; }
+  .lead { font-size:14px; color:var(--muted); margin:0 0 10px; }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px;
+    margin-right:5px; vertical-align:-1px; background:var(--c); }
+  svg { display:block; width:100%; }
+  .lbl { font-size:12px; fill:var(--ink); paint-order:stroke; stroke:#fff; stroke-width:3px; stroke-linejoin:round; }
+  .lbl .v { fill:var(--muted); }
+  .mid { font-size:13px; font-weight:700; fill:#fff; }
+  .link { fill:none; stroke-opacity:.28; transition:stroke-opacity .15s; }
+  .link.hi { stroke-opacity:.6; }
+  .tip { position:fixed; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:6px;
+    padding:6px 8px; font-size:12px; box-shadow:0 2px 8px rgba(0,0,0,.12); max-width:260px; display:none; }
+  .notes { font-size:11px; color:var(--muted); line-height:1.4; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Woher das Geld des Kantons kommt und wohin es geht</h1>
+  <p class="lead">Budget 2027, in Millionen Franken. Total Ausgaben: 2677 Millionen</p>
+  <div class="legend">
+    <span style="--c:var(--tax)">Kantonssteuern</span>
+    <span style="--c:var(--bund)">Bund</span>
+    <span style="--c:var(--gem)">Gemeinden</span>
+    <span style="--c:var(--own)">Eigene Einnahmen</span>
+    <span style="--c:var(--res)">Reserven</span>
+  </div>
+  <svg id="chart" role="img" aria-label="Sankey-Diagramm der Einnahmen und Ausgaben des Kantons Graubünden im Budget 2027"></svg>
+  <p class="notes">Ausgaben = «Gesamtausgaben» gemäss Kanton (laufende Ausgaben und Bruttoinvestitionen), ohne interne Verrechnungen, durchlaufende Bundesbeiträge (412 Mio., v. a. Direktzahlungen an die Landwirtschaft) und Abschreibungen. «Aus Reserven» = Finanzierungsfehlbetrag (Defizit der Erfolgsrechnung plus nicht selbst finanzierte Investitionen), gedeckt durch Eigenkapital. Vom Grossen Rat noch nicht beschlossen. Eigene Berechnung. Quelle: Kanton Graubünden, Budgetbotschaft 2027 (S. 17, 89, 381–384) und Budget 2027 Einzelkonten.</p>
+</div>
+<div class="tip" id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+<script>
+// Data: Budget 2027, CHF million. Sources sum to Gesamtausgaben 2677.2.
+const G = { tax:"--tax", bund:"--bund", gem:"--gem", own:"--own", res:"--res", out:"--out" };
+const sources = [
+  ["Steuern natürliche Personen", 706.0, "tax", "Einkommens-, Vermögens- und Quellensteuern"],
+  ["Weitere Steuern", 194.4, "tax", "Grundstückgewinn-, Erbschafts- und Motorfahrzeugsteuern"],
+  ["Steuern Unternehmen", 117.0, "tax", "Gewinn- und Kapitalsteuern"],
+  ["Bundesbeiträge", 376.0, "bund", "Beiträge des Bundes an Aufgaben des Kantons (laufend und Investitionen), z. B. Prämienverbilligung, Ergänzungsleistungen, Schutzbauten"],
+  ["Anteil an Bundessteuern", 217.3, "bund", "Kantonsanteil an Bundessteuern und -abgaben (direkte Bundessteuer, Verrechnungssteuer, LSVA u. a.)"],
+  ["Finanzausgleich des Bundes", 211.1, "bund", "Nationaler Finanzausgleich (NFA) inkl. Ergänzungsbeiträge"],
+  ["Gemeinden", 87.2, "gem", "Beiträge und Entschädigungen der Gemeinden, z. B. an Spitalkosten und Ressourcenausgleich"],
+  ["Gebühren, Bussen, Verkäufe", 214.6, "own", "Entgelte: Gebühren, Rückerstattungen, Bussen, Verkaufserlöse"],
+  ["Beteiligungen und Zinsen", 152.7, "own", "Finanzertrag, v. a. Gewinnablieferung und Dividenden der GKB"],
+  ["Wasserzinsen", 72.1, "own", "Wasserzinsen, Konzessionen und Regalien"],
+  ["Nationalbank", 60.8, "own", "Anteil am Gewinn der Schweizerischen Nationalbank (vierfache Ausschüttung angenommen)"],
+  ["Übrige", 45.8, "own", "Andere Kantone, öffentliche Unternehmen, Darlehensrückzahlungen"],
+  ["Aus Reserven", 222.2, "res", "Finanzierungsfehlbetrag: wird aus dem Eigenkapital gedeckt"]
+];
+const uses = [
+  ["Beiträge an Dritte", 1490.7, "Zahlungen an Spitäler, Heime, Schulen, Verkehrsbetriebe, Versicherte u. a. (laufend 1216 Mio., Investitionsbeiträge 275 Mio.). Grösste Bereiche: Soziales 417, Bildung 364, Gesundheit 353, Umwelt/Naturgefahren 174, Verkehr 117 Mio."],
+  ["Personal", 492.9, "Löhne und Sozialbeiträge der kantonalen Verwaltung, Polizei, Gerichte usw."],
+  ["Sach- und Betriebsaufwand", 362.2, "Material, Dienstleistungen, Unterhalt von Strassen und Gebäuden, Mieten, IT"],
+  ["Eigene Investitionen", 228.9, "Bauten, Strassen, Informatikprojekte, Darlehen"],
+  ["Finanzausgleich an Gemeinden", 83.6, "Ressourcen-, Gebirgs- und Schullastenausgleich für Gemeinden"],
+  ["Übrige Transfers", 18.8, "Entschädigungen an Gemeinwesen, Ertragsanteile"]
+];
+const SHORT = {"Steuern natürliche Personen": "Steuern Private", "Weitere Steuern": "Weitere Steuern", "Steuern Unternehmen": "Steuern Firmen", "Bundesbeiträge": "Bundesbeiträge", "Anteil an Bundessteuern": "Bundessteuer-Anteil", "Finanzausgleich des Bundes": "Finanzausgleich", "Gemeinden": "Gemeinden", "Gebühren, Bussen, Verkäufe": "Gebühren", "Beteiligungen und Zinsen": "GKB, Zinsen", "Wasserzinsen": "Wasserzinsen", "Nationalbank": "Nationalbank", "Übrige": "Übrige", "Aus Reserven": "Reserven", "Beiträge an Dritte": "Beiträge", "Personal": "Personal", "Sach- und Betriebsaufwand": "Sachaufwand", "Eigene Investitionen": "Investitionen", "Finanzausgleich an Gemeinden": "An Gemeinden", "Übrige Transfers": "Übrige"};
+const fmt = v => Math.round(v).toLocaleString("de-CH").replace(/,/g,"'");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function draw() {
+  const svg = d3.select("#chart");
+  const W = document.getElementById("chart").clientWidth;
+  const narrow = W < 560;
+  const H = narrow ? 640 : 600;
+  svg.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H).selectAll("*").remove();
+
+  const nodes = sources.map(s => ({ name:s[0], g:s[2], info:s[3], side:"L" }))
+    .concat([{ name:"Kanton", g:"out", side:"M" }])
+    .concat(uses.map(u => ({ name:u[0], g:"out", info:u[2], side:"R" })));
+  const mid = sources.length;
+  const links = sources.map((s,i) => ({ source:i, target:mid, value:s[1] }))
+    .concat(uses.map((u,j) => ({ source:mid, target:mid+1+j, value:u[1] })));
+
+  const nodeW = narrow ? 10 : 14;
+  const sk = d3.sankey().nodeWidth(nodeW).nodePadding(narrow ? 7 : 8)
+    .nodeSort(null).linkSort(null)
+    .extent([[0, 4], [W, H - 4]]);
+  const g = sk({ nodes: nodes.map(d => ({...d})), links: links.map(d => ({...d})) });
+
+  const col = d => css(G[d.g] || "--out");
+  const tip = document.getElementById("tip");
+  const show = (ev, html) => { tip.innerHTML = html; tip.style.display = "block";
+    const x = Math.min(ev.clientX + 12, window.innerWidth - 270); tip.style.left = x + "px"; tip.style.top = (ev.clientY + 12) + "px"; };
+  const hide = () => { tip.style.display = "none"; };
+
+  const link = svg.append("g").selectAll("path").data(g.links).join("path")
+    .attr("class","link").attr("d", d3.sankeyLinkHorizontal())
+    .attr("stroke", d => d.source.side === "L" ? col(d.source) : css("--out"))
+    .attr("stroke-width", d => Math.max(1, d.width))
+    .on("mousemove", (ev,d) => { d3.select(ev.currentTarget).classed("hi", true);
+      const n = d.source.side === "L" ? d.source : d.target;
+      show(ev, `<b>${n.name}</b>: ${fmt(d.value)} Mio. Fr.<br>${n.info || ""}`); })
+    .on("mouseleave", ev => { d3.select(ev.currentTarget).classed("hi", false); hide(); });
+
+  svg.append("g").selectAll("rect").data(g.nodes).join("rect")
+    .attr("x", d => d.x0).attr("y", d => d.y0)
+    .attr("width", d => d.side === "M" ? d.x1 - d.x0 : d.x1 - d.x0)
+    .attr("height", d => Math.max(1, d.y1 - d.y0))
+    .attr("rx", 2)
+    .attr("fill", d => d.side === "M" ? css("--tax") : col(d))
+    .on("mousemove", (ev,d) => show(ev, `<b>${d.name}</b>: ${fmt(d.value)} Mio. Fr.${d.info ? "<br>" + d.info : ""}`))
+    .on("mouseleave", hide);
+
+  // Labels: left nodes labelled to the right of the bar, right nodes to the left.
+  const lab = svg.append("g").selectAll("text").data(g.nodes.filter(d => d.side !== "M")).join("text")
+    .attr("class","lbl").style("font-size", narrow ? "11px" : null)
+    .attr("x", d => d.side === "L" ? d.x1 + 5 : d.x0 - 5)
+    .attr("y", d => (d.y0 + d.y1) / 2).attr("dy", "0.35em")
+    .attr("text-anchor", d => d.side === "L" ? "start" : "end");
+  lab.append("tspan").text(d => (narrow ? (SHORT[d.name] || d.name) : d.name) + " ");
+  lab.append("tspan").attr("class","v").text(d => fmt(d.value));
+
+  // Middle node label (rotated, inside the bar)
+  const m = g.nodes[mid];
+  svg.append("rect").attr("x", m.x0 - 3).attr("y", m.y0).attr("width", m.x1 - m.x0 + 6)
+    .attr("height", m.y1 - m.y0).attr("rx", 3).attr("fill", css("--tax"));
+  svg.append("text").attr("class","mid")
+    .attr("transform", `translate(${(m.x0 + m.x1) / 2},${(m.y0 + m.y1) / 2}) rotate(-90)`)
+    .attr("text-anchor","middle").attr("dy","0.35em")
+    .text(narrow ? "Kanton: " + fmt(m.value) : "Kanton Graubünden: " + fmt(m.value));
+}
+draw();
+let t; window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(draw, 150); });
+</script>
+</body>
+</html>
