@@ -36,10 +36,10 @@
     <span style="--c:var(--bund)">Bund</span>
     <span style="--c:var(--gem)">Gemeinden</span>
     <span style="--c:var(--own)">Eigene Einnahmen</span>
-    <span style="--c:var(--res)">Reserven</span>
+    <span style="--c:var(--res)">Fehlbetrag</span>
   </div>
   <svg id="chart" role="img" aria-label="Sankey-Diagramm der Einnahmen und Ausgaben des Kantons Graubünden im Budget 2027"></svg>
-  <p class="notes">Ausgaben = «Gesamtausgaben» gemäss Kanton (laufende Ausgaben und Bruttoinvestitionen), ohne interne Verrechnungen, durchlaufende Bundesbeiträge (412 Mio., v. a. Direktzahlungen an die Landwirtschaft) und Abschreibungen. «Aus Reserven» = Finanzierungsfehlbetrag (Defizit der Erfolgsrechnung plus nicht selbst finanzierte Investitionen), gedeckt durch Eigenkapital. Vom Grossen Rat noch nicht beschlossen. Eigene Berechnung. Quelle: Kanton Graubünden, Budgetbotschaft 2027 (S. 17, 89, 381–384) und Budget 2027 Einzelkonten.</p>
+  <p class="notes">Ausgaben = «Gesamtausgaben» gemäss Kanton (laufende Ausgaben und Bruttoinvestitionen), ohne interne Verrechnungen, durchlaufende Bundesbeiträge (412 Mio., v. a. Direktzahlungen an die Landwirtschaft) und Abschreibungen. Defizit und Investitionslücke ergeben zusammen den Finanzierungsfehlbetrag von 222 Mio.: So viel Geld gibt der Kanton mehr aus, als er einnimmt; gedeckt aus vorhandenen Mitteln. Vom Grossen Rat noch nicht beschlossen. Eigene Berechnung. Quelle: Kanton Graubünden, Budgetbotschaft 2027 (S. 17, 89, 381–384, 397) und Budget 2027 Einzelkonten.</p>
 </div>
 <div class="tip" id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -60,7 +60,8 @@ const sources = [
   ["Wasserzinsen", 72.1, "own", "Wasserzinsen, Konzessionen und Regalien"],
   ["Nationalbank", 60.8, "own", "Anteil am Gewinn der Schweizerischen Nationalbank (vierfache Ausschüttung angenommen)"],
   ["Übrige", 45.8, "own", "Andere Kantone, öffentliche Unternehmen, Darlehensrückzahlungen"],
-  ["Aus Reserven", 222.2, "res", "Finanzierungsfehlbetrag: wird aus dem Eigenkapital gedeckt"]
+  ["Defizit", 99.3, "res", "Budgetiertes Defizit der Erfolgsrechnung (Aufwandüberschuss). Um diesen Betrag sinkt das Eigenkapital des Kantons."],
+  ["Investitionslücke", 122.9, "res", "Der Kanton investiert mehr, als er abschreibt. Dieser Teil der Investitionen ist nicht durch laufende Einnahmen gedeckt; dafür entstehen Bauten und Strassen als Vermögen."]
 ];
 const uses = [
   ["Beiträge an Dritte", 1490.7, "Zahlungen an Spitäler, Heime, Schulen, Verkehrsbetriebe, Versicherte u. a. (laufend 1216 Mio., Investitionsbeiträge 275 Mio.). Grösste Bereiche: Soziales 417, Bildung 364, Gesundheit 353, Umwelt/Naturgefahren 174, Verkehr 117 Mio."],
