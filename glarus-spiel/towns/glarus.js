@@ -19,7 +19,7 @@ const TOWN = {
     done: '«Titelbild gerettet. Die Druckerei hat nicht einmal gemerkt, wie knapp es war.»',
     steps: [
       { k: 'go', to: 'zaun', text: 'Hol die Speicherkarte beim Fotografen auf dem Zaunplatz' },
-      { k: 'go', to: 'medienhaus', fragile: true, broken: 'Die Speicherkarte ist im Dreck gelandet. Kein Titelbild.', time: 1.3, text: 'Bring die Karte heil in die Redaktion – Redaktionsschluss!' },
+      { k: 'go', to: 'medienhaus', fragile: true, label: 'Speicherkarte', broken: 'Die Speicherkarte ist im Dreck gelandet. Kein Titelbild.', time: 1.3, text: 'Bring die Karte heil in die Redaktion – Redaktionsschluss!' },
     ] },
   finale: { title: 'Die Landsgemeinde ist eröffnet', extra: 'Danach gibt es traditionell Kalberwurst, Kartoffelstock und Dörrzwetschgen.',
     epilogue: ['Ring voll, Mikrofon an', 'Am Montag liegt die Zeitung in der Redaktion an der Rathausgasse: Die Landsgemeinde verlief ohne Zwischenfälle. Dass das Mikrofon erst in letzter Minute aus Netstal kam, steht nirgends. Vreni hat dafür gesorgt.'] },

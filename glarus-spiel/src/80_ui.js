@@ -731,7 +731,7 @@ const UI = (() => {
     const cargo = S.job && S.job.step && S.job.step.fragile;
     set('cargo', 'hidden', !cargo);
     if (cargo) {
-      set('cargolabel', 'textContent', S.job.step.fragile === 'Gast' ? 'Wohlbefinden Gast' : 'Pastete');
+      set('cargolabel', 'textContent', S.job.step.label || (S.job.step.fragile === 'Gast' ? 'Wohlbefinden Gast' : 'Pastete'));
       $('cargobar').firstElementChild.style.width = S.job.cargo + '%';
     }
     set('skip', 'hidden', !(S.job && S.job.type === 'tutorial'));
