@@ -63,12 +63,20 @@ function el(tag, attrs, parent, text) {
   if (text !== undefined) e.textContent = text;
   parent.appendChild(e); return e;
 }
+// Fit-to-frame: the CMS iframe has a fixed height, so the chart fills whatever the rest of the page leaves free.
+function fitHeight(svg, minH) {
+  svg.setAttribute("height", 0); svg.style.height = "0px";
+  const rest = document.querySelector(".wrap").getBoundingClientRect().height;
+  svg.style.height = "";
+  return Math.max(minH, Math.min(1400, Math.floor(window.innerHeight - rest - 2)));
+}
 function draw() {
   const svg = document.getElementById("chart");
   svg.innerHTML = "";
   const W = svg.clientWidth, narrow = W < 480;
-  const left = narrow ? 44 : 56, right = narrow ? 44 : 56, top = 26, rowH = narrow ? 34 : 36, bottom = 22;
-  const H = top + rowH * data.length + bottom;
+  const left = narrow ? 44 : 56, right = narrow ? 44 : 56, top = 26, bottom = 22, minRow = narrow ? 34 : 36;
+  const H = fitHeight(svg, top + minRow * data.length + bottom);
+  const rowH = (H - top - bottom) / data.length;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
   const lo = narrow ? -175 : -160, hi = 230;
   const x = v => left + (v - lo) / (hi - lo) * (W - left - right);

@@ -75,11 +75,18 @@ const SHORT = {"Steuern natürliche Personen": "Steuern Private", "Weitere Steue
 const fmt = v => Math.round(v).toLocaleString("de-CH").replace(/,/g,"'");
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
+// Fit-to-frame: the CMS iframe has a fixed height, so the chart fills whatever the rest of the page leaves free.
+function fitHeight(svg, minH) {
+  svg.setAttribute("height", 0); svg.style.height = "0px";
+  const rest = document.querySelector(".wrap").getBoundingClientRect().height;
+  svg.style.height = "";
+  return Math.max(minH, Math.min(1400, Math.floor(window.innerHeight - rest - 2)));
+}
 function draw() {
   const svg = d3.select("#chart");
   const W = document.getElementById("chart").clientWidth;
   const narrow = W < 560;
-  const H = narrow ? 640 : 600;
+  const H = fitHeight(document.getElementById("chart"), narrow ? 640 : 600);
   svg.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H).selectAll("*").remove();
 
   const nodes = sources.map(s => ({ name:s[0], g:s[2], info:s[3], side:"L" }))
