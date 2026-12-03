@@ -3,15 +3,32 @@
 Fahrspiel aus der Vogelperspektive auf dem echten Stadtplan von Glarus, Ennenda, Netstal und Riedern.
 Eine Datei, kein Server, keine Bibliotheken: **`index.html` im Browser öffnen**.
 
-## Stand (29.11.2026) – Einstieg für neue Sessions
+## Stand (03.12.2026) – Einstieg für neue Sessions
 
-**Online (gh-pages, öffentlich):**
+**Online (gh-pages, öffentlich), alle drei aus demselben Kern:**
 - Glarus «Zigerkurier»: <https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-spiel/>
 - Chur «Redaktionsschluss»: <https://julirai90-glitch.github.io/claude_code_git_workspace/chur-spiel/>
+- Hombrechtikon «Hombifahrt» (nur Freie Fahrt, ohne Busse): <https://julirai90-glitch.github.io/claude_code_git_workspace/hombrechtikon-spiel/>
 
-Beide Spiele teilen den Kern in diesem Ordner: `src/` (Engine), `towns/glarus.js` und `towns/chur.js` (Orte,
-Aufträge, Einstellungen). `python3 build/bundle.py` baut beide `index.html`. Entstanden im Nachtauftrag
-28./29.11.2026 (`GUTEN-MORGEN.md`, `KRITIK.md` = Verlauf jener Nacht), am 29.11. tagsüber stark erweitert.
+Kern: `src/` (Engine), `towns/*.js` (Orte, Aufträge, Einstellungen). `python3 build/bundle.py` baut alle drei `index.html`.
+Entstanden im Nachtauftrag 28./29.11.2026 (`GUTEN-MORGEN.md`, `KRITIK.md`), seither laufend erweitert.
+Artikel-Bausteine, redigierter Einstieg und Bildlinks: lokale, nicht eingecheckte `ARTIKEL.md`.
+
+**Neu 30.11.–3.12. (Entscheide des Users)**
+- Glarus: Start vor dem Rathaus (Auto + Motorrad). Redaktion Rathausgasse 22 (`medienhaus`, Schild «REDAKTION»):
+  Extrablatt (3× hupen), goldenes Velo nach 20 Stöckli, Nebenauftrag «Landsgemeinde-Fotos» (Angebot beim Anhalten),
+  Epilog nach dem Finale. Pastete robuster (`sturdy`), Hinweistext freundlicher. «Zigerbrüüt» (nicht «Zigerbrötli»).
+- Chur: Frühzustellung zu drei Adressen ~500 m vom Medienhaus; E-Bike auf dem Trottoir (`spawn.at`), weil das Navi
+  von der Zufahrt ums Gebäude einen Umweg ums Haus schickt. Eigene Radiosender. Velo-/Motorradplatz Kornplatz (`racks`).
+- Alle: mehr parkierte Autos nur an Wohnstrassen (Parkplätze und Hauptstrassen unverändert: sonst scheitern Testaufträge);
+  Velos auf Plätzen/Fussgängergassen; Uhrzeit oben rechts; Game over ab CHF 1000 offenen Bussen (Geld, Wohnung,
+  Fahrzeuge weg; Aufträge und Fundstücke bleiben); Pflichtaufgabe auch zu Fuss; zwei Radarkästen pro Ort
+  (über 53 km/h → 1 Stern, keine Busse – Wunsch des Users); Geleise sperren ausser wo eine Strasse/ein Weg sie berührt;
+  Werkstätten an der echten Tankstellenposition (auf Hauptstrassen an den Rand gerückt); Polizei auf der Karte.
+- Einbettung: Menü zweispaltig bzw. schlank in niedrigen/schmalen Rahmen; auf dem Handy «Im Vollbild spielen» (iPhone:
+  eigener Tab); Seite scrollt über dem Spiel, solange kein Spiel läuft; Spielstart wechselt ins Vollbild.
+- Einführung: einmalige Tipps beim ersten Stern und beim ersten Blinken; Kartenführung beim ersten Öffnen der Karte
+  (Radar pulsiert bis dahin). Turbo-Knopf im Hochformat oben rechts; Radar rutscht unter die Spalte oben rechts.
 
 **Entscheide des Users (29.11.)**
 - Chur ist ein eigenes Spiel (eigener Link), heisst «Redaktionsschluss»: 10 Aufträge als Volontär:in, Basis Medienhaus.
@@ -33,12 +50,21 @@ Aufträge, Einstellungen). `python3 build/bundle.py` baut beide `index.html`. En
 - Karten: Hausdurchfahrten und Wände an Strassen sind über einen Fahrkorridor passierbar gemacht (sonst blockierten
   OSM-Grundrisse Strassen); Verkehr meidet Sackgassen.
 
+**Fallen (neu)**
+- `test/lib.js`: `TOWN=<ort>` öffnet `../<ort>-spiel/`. Einige Tests sind Glarus-spezifisch (`edges` Linth, `keyboard`
+  Menüreihenfolge, `mobile` erwartet Aufträge); für Hombrechtikon laufen `soak sweep shop tutorial`.
+- Der Testfahrer reagiert empfindlich auf jede Änderung an parkierten Fahrzeugen (Chur-Aufträge 3/6 scheiterten
+  zeitweise, einzeln wiederholt bestanden). Bei Dichteänderungen immer alle Missionen beider Städte laufen lassen.
+- Parkierte Fahrzeuge erscheinen nur ausserhalb des Bildes; Screenshots nach Teleport brauchen `AI.populate(1, pos, true)`.
+- Scrollen im Artikel nachgestellt mit Host-Seite + iframe und CDP-Touch (Android): vorher 0 px, nachher ~400 px.
+
 **Offene Punkte**
-1. *User:* Einverständnis von Somedia für Medienhaus/Name, bevor der Chur-Link breit geteilt wird.
-2. *User:* auf echtem Handy spielen (Polizei-Härte, Panzerverfolgung Auftrag 7, Länge der Chur-Aufträge, Ton, Mehrverkehr).
-3. *User:* Embed im CMS-Entwurf testen (Code in `../chur-spiel/EMBED.md`; Vollbild nur, wenn `allowfullscreen` erhalten bleibt).
+1. *User:* Einverständnis von Somedia für Medienhaus/Redaktion/Name (Chur und Glarus), bevor breit geteilt wird.
+2. *User:* auf echten Geräten prüfen (Android + iPhone, im CMS): Scrollen, Vollbild, Kartenführung, Radar-Stern.
+3. *User:* Artikel Glarus (Bausteine in `ARTIKEL.md`), später Chur; gegenseitig verlinken.
 4. *Claude, ab Dezember 2027:* Fahrplan neu einlesen (eingebaut: 2026 bis 12.12.2026, 2027 bis 11.12.2027).
-5. *Ideen, nicht beauftragt:* Linie selbst fahren (Bus Stufe 2), Echtzeit (Stufe 3, braucht Server + Key),
+5. *Ideen, nicht beauftragt:* weitere Orte per Zug (z. B. St. Moritz, freischalten nach Abschluss), Aufträge und Busse
+   für Hombrechtikon (GTFS-ZIPs neu laden), Linie selbst fahren (Bus Stufe 2), Echtzeit (Stufe 3, braucht Server + Key),
    journalistische Datenfahrt (siehe lokale, nicht eingecheckte `IDEEN.md`).
 
 **Dateien**
@@ -46,13 +72,14 @@ Aufträge, Einstellungen). `python3 build/bundle.py` baut beide `index.html`. En
 | Pfad | Inhalt |
 |---|---|
 | `src/*.js`, `src/template.html` | Spielkern (Welt, Grafik, Fahrzeuge, KI, Busse, Aufträge, Tutorial, Regeln, Ton, Oberfläche) |
-| `towns/glarus.js`, `towns/chur.js` | Ortseinstellungen; Chur-Aufträge in `TOWN.jobs` |
+| `towns/glarus.js`, `towns/chur.js`, `towns/hombrechtikon.js` | Ortseinstellungen; Chur-Aufträge in `TOWN.jobs` |
+| `ARTIKEL.md` (lokal, gitignored) | Artikel-Bausteine, Titel, Bildlinks |
 | `build/fetch_osm.sh`, `build/build_map.py` | OSM-Abzug → `data/map.json` (je Stadt; `raw-osm.json` gitignored) |
 | `build/fetch_height.py` | swisstopo-Höhenraster → `../chur-spiel/data/height.json` |
 | `build/build_bus.py` | GTFS-ZIPs → `data/bus.json` (je Stadt) |
 | `build/check_addresses.py` | Stichprobe Adressen gegen swisstopo |
 | `build/bundle.py`, `build/screenshots.js` | Bündeln; Screenshots für die Übergabe |
-| `test/` | `run.sh` (alles, beide Städte), `missions.js`, `shop.js`, `tutorial.js` (je mit `TOWN=chur` für Chur), `modes`, `edges`, `keyboard`, `mobile`, `chur`, `soak`, `sweep` |
+| `test/` | `run.sh` (alles, drei Orte), `missions.js`, `shop.js`, `tutorial.js` (je mit `TOWN=chur` für Chur), `modes`, `edges`, `keyboard`, `mobile`, `chur`, `soak`, `sweep` |
 | `GUTEN-MORGEN.md`, `KRITIK.md`, `IDEE.md`, `STAND.md` | Nachtauftrag 28./29.11. (historisch) |
 
 ## Spielen
