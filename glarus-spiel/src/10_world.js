@@ -69,12 +69,28 @@ const World = (() => {
     }
   }
 
+  // Landsgemeinde ring benches (Glarus): solid only while they are set up (the game decides via setBenches)
+  let benchesUp = () => false;
+  const BENCH = { area: Infinity, p: [], bench: true, get dead() { return !benchesUp(); } };
+  if (TOWN.ring) for (let ring = 0; ring < 6; ring++) {
+    const r = 10 + ring * 3;
+    for (let q = 0; q < 4; q++) {
+      const a0 = q * Math.PI / 2 + .09, a1 = (q + 1) * Math.PI / 2 - .09, n = Math.ceil((a1 - a0) * r / 2);
+      for (let k = 0; k < n; k++) {
+        const u = a0 + (a1 - a0) * k / n, v = a0 + (a1 - a0) * (k + 1) / n;
+        const e = { ax: TOWN.ring.x + Math.cos(u) * r, ay: TOWN.ring.y + Math.sin(u) * r, bx: TOWN.ring.x + Math.cos(v) * r, by: TOWN.ring.y + Math.sin(v) * r, b: BENCH };
+        edgeGrid.add(e, Math.min(e.ax, e.bx), Math.min(e.ay, e.by), Math.max(e.ax, e.bx), Math.max(e.ay, e.by));
+      }
+    }
+  }
+
   // Arcades, building passages and walls that crowd a street: along a drivable centre line there is
   // always a corridor a car fits through, whatever the footprint data says.
   const tmpPass = [];
   for (const e of edgeGrid.query(0, 0, W, H, []).slice()) {
     for (const s of roadGrid.query(Math.min(e.ax, e.bx) - 3, Math.min(e.ay, e.by) - 3, Math.max(e.ax, e.bx) + 3, Math.max(e.ay, e.by) + 3, tmpPass)) {
       const crosses = segsCross(e.ax, e.ay, e.bx, e.by, s.ax, s.ay, s.bx, s.by);
+      if (e.b.bench) continue;
       const near = !crosses && !e.b.rail && s.r.k <= 4 && Math.min(
         segDist2(e.ax, e.ay, s.ax, s.ay, s.bx, s.by), segDist2(e.bx, e.by, s.ax, s.ay, s.bx, s.by),
         segDist2(s.ax, s.ay, e.ax, e.ay, e.bx, e.by), segDist2(s.bx, s.by, e.ax, e.ay, e.bx, e.by)) < 2.6 * 2.6;
@@ -157,7 +173,7 @@ const World = (() => {
   const tmpE = [];
   function lineOfSight(ax, ay, bx, by) {
     for (const e of edgeGrid.query(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), tmpE))
-      if (!e.b.dead && !e.b.rail && segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
+      if (!e.b.dead && !e.b.rail && !e.b.bench && segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
     return true;
   }
 
@@ -188,7 +204,7 @@ const World = (() => {
     for (let t = 0; t <= len; t += .8) {
       const x = a.x + (b.x - a.x) * t / len, y = a.y + (b.y - a.y) * t / len;
       for (const e of edgeGrid.query(x - .9, y - .9, x + .9, y + .9, tmpC))
-        if (!passable(e, x, y) && segDist2(x, y, e.ax, e.ay, e.bx, e.by) < .81) return false;
+        if (!e.b.bench && !passable(e, x, y) && segDist2(x, y, e.ax, e.ay, e.bx, e.by) < .81) return false;
     }
     return true;
   }
@@ -343,7 +359,7 @@ const World = (() => {
 
   const zones = (D.zones || []).map(z => ({ n: z.n, x: z.x / 10, y: z.y / 10, a: z.a }));
 
-  return { zones, hills, elevation, slope, pinched, passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
+  return { setBenches: f => { benchesUp = f; }, benchesUp: () => benchesUp(), zones, hills, elevation, slope, pinched, passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
     nodes, nodeGrid, mainComp, nearestNode, trafficEdge, isTrafficNode, route, routeFrom, pathLength, driveDistance, snap, poi,
     roadAt, areaAt, isWater, surface, insideBuilding, lineOfSight, streetName, district, names: D.names, osm: D.osm };
 })();

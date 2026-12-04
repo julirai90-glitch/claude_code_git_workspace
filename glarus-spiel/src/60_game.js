@@ -1292,7 +1292,7 @@ const Game = (() => {
           let nx = player.x + m.x * sp * dt, ny = player.y + m.y * sp * dt;
           const r = .4;
           for (const e of World.edgeGrid.query(nx - r, ny - r, nx + r, ny + r, nearVehicles)) {
-            if (e.pass && World.passable(e, nx, ny, true)) continue;
+            if (e.b.dead || (e.pass && World.passable(e, nx, ny, true))) continue;
             const d2 = segDist2(nx, ny, e.ax, e.ay, e.bx, e.by);
             if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2); nx += (nx - SEG.x) / d * (r - d); ny += (ny - SEG.y) / d * (r - d); }
           }

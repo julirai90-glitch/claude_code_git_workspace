@@ -47,10 +47,21 @@
 
   // The Landsgemeinde ring on the Zaunplatz is set up once the benches have arrived (position approximate).
   const RING = TOWN.ring;
+  const benchesUp = () => { const job = Game.S.job; return Game.save.story > 4 || !!(job && job.type === 'story' && job.def.finale); };
+  World.setBenches(benchesUp);
+  // people sitting on the benches (fixed seats, chosen once)
+  const crowd = [];
+  if (RING) {
+    const q = rng(1291);
+    for (let i = 0; i < 70; i++) {
+      const ring = Math.floor(q() * 6), r = 10 + ring * 3 + .9, quarter = Math.floor(q() * 4);
+      const a = quarter * Math.PI / 2 + .15 + q() * (Math.PI / 2 - .3);
+      crowd.push({ x: RING.x + Math.cos(a) * r, y: RING.y + Math.sin(a) * r, a: a + Math.PI, shirt: pick(['#c8312b', '#2f5fae', '#3c7d4f', '#e9b923', '#555', '#8a5cc2', '#f2f2f2'], q), hair: pick(['#2b1d14', '#6b4a2b', '#c9a66b', '#888', '#111'], q), step: 0, moving: false, down: 0 });
+    }
+  }
   function drawRingBenches() {
-    const job = Game.S.job;
     if (!RING) return;
-    const benches = Game.save.story > 4 || (job && job.type === 'story' && job.def.finale);
+    const benches = benchesUp();
     if (!benches || Math.abs(RING.x - cam.x) > 200 || Math.abs(RING.y - cam.y) > 200) return;
     ctx.fillStyle = 'rgba(196,170,120,.45)'; ctx.beginPath(); ctx.arc(RING.x, RING.y, 27, 0, TAU); ctx.fill();
     ctx.lineCap = 'butt';
@@ -59,6 +70,7 @@
       ctx.lineWidth = 1.1; ctx.strokeStyle = ring % 2 ? '#9a6a3c' : '#b07d48';
       for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.arc(RING.x, RING.y, r, q * Math.PI / 2 + .09, (q + 1) * Math.PI / 2 - .09); ctx.stroke(); }
     }
+    for (const p of crowd) Render.drawPerson(p);
     ctx.fillStyle = '#7d5530'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, 4);
     ctx.fillStyle = '#c8312b'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, .7);
     for (let i = 0; i < 12; i++) { // Glarus flags around the ring (red field, St Fridolin as a small dark figure with staff)

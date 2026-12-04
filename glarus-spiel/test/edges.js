@@ -71,6 +71,14 @@ const { open } = require('./lib');
     }
     return { ok: use.length >= 5 && crossed === 0 && (tried === 0 || through > 0), tried: use.length, crossed, crossings: tried, through };
   });
+  await check('Landsgemeinde benches stop cars only while they are set up', () => {
+    const g = window.__game, R = TOWN.ring;
+    if (!R) return { ok: true, skipped: true };
+    const through = story => { g.Game.save.story = story; const { trace } = window.__ram(R.x + 3, R.y - 40, Math.PI / 2, 3); return trace.some(([, py]) => py > R.y); };
+    const up = through(6), down = through(0);
+    g.Game.save.story = 0;
+    return { ok: !up && down, blockedWhenUp: !up, openWhenDown: down };
+  });
   await check('map border holds on all four sides', () => {
     const W = window.__game.World;
     let out = 0;

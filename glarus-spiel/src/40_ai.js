@@ -27,7 +27,9 @@ const AI = (() => {
   function nextNode(from, at) {
     const n = nodes[at], came = nodes[from];
     const h = Math.atan2(n.y - came.y, n.x - came.x);
-    let opts = n.e.filter(e => e.to !== from && World.trafficEdge(e) && (!(e.r.f & 2) || e.fwd));
+    // while the Landsgemeinde benches stand, traffic keeps off the Zaunplatz
+    const ringFree = e => !(TOWN.ring && World.benchesUp() && dist(nodes[e.to].x, nodes[e.to].y, TOWN.ring.x, TOWN.ring.y) < 32);
+    let opts = n.e.filter(e => e.to !== from && World.trafficEdge(e) && (!(e.r.f & 2) || e.fwd) && ringFree(e));
     const through = opts.filter(e => !deadEnd[e.to]);
     if (through.length) opts = through;
     if (!opts.length) return from;
@@ -349,6 +351,7 @@ const AI = (() => {
       for (const s of slotGrid.query(focus.x - 150, focus.y - 150, focus.x + 150, focus.y + 150, [])) {
         if (s.v || s.used || (!initial && onScreen(s.x, s.y)) || dist(s.x, s.y, focus.x, focus.y) > 150) continue;
         if (Ent.vehicles.some(v => dist(v.x, v.y, s.x, s.y) < 5)) continue;
+        if (TOWN.ring && World.benchesUp() && dist(s.x, s.y, TOWN.ring.x, TOWN.ring.y) < 31) continue; // no parking on the Landsgemeinde ring
         s.v = Ent.makeVehicle(s.type, s.x, s.y, s.a, s.colour);
         s.colour = s.v.colour; s.v.slot = s;
       }

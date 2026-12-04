@@ -555,12 +555,28 @@ const World = (() => {
     }
   }
 
+  // Landsgemeinde ring benches (Glarus): solid only while they are set up (the game decides via setBenches)
+  let benchesUp = () => false;
+  const BENCH = { area: Infinity, p: [], bench: true, get dead() { return !benchesUp(); } };
+  if (TOWN.ring) for (let ring = 0; ring < 6; ring++) {
+    const r = 10 + ring * 3;
+    for (let q = 0; q < 4; q++) {
+      const a0 = q * Math.PI / 2 + .09, a1 = (q + 1) * Math.PI / 2 - .09, n = Math.ceil((a1 - a0) * r / 2);
+      for (let k = 0; k < n; k++) {
+        const u = a0 + (a1 - a0) * k / n, v = a0 + (a1 - a0) * (k + 1) / n;
+        const e = { ax: TOWN.ring.x + Math.cos(u) * r, ay: TOWN.ring.y + Math.sin(u) * r, bx: TOWN.ring.x + Math.cos(v) * r, by: TOWN.ring.y + Math.sin(v) * r, b: BENCH };
+        edgeGrid.add(e, Math.min(e.ax, e.bx), Math.min(e.ay, e.by), Math.max(e.ax, e.bx), Math.max(e.ay, e.by));
+      }
+    }
+  }
+
   // Arcades, building passages and walls that crowd a street: along a drivable centre line there is
   // always a corridor a car fits through, whatever the footprint data says.
   const tmpPass = [];
   for (const e of edgeGrid.query(0, 0, W, H, []).slice()) {
     for (const s of roadGrid.query(Math.min(e.ax, e.bx) - 3, Math.min(e.ay, e.by) - 3, Math.max(e.ax, e.bx) + 3, Math.max(e.ay, e.by) + 3, tmpPass)) {
       const crosses = segsCross(e.ax, e.ay, e.bx, e.by, s.ax, s.ay, s.bx, s.by);
+      if (e.b.bench) continue;
       const near = !crosses && !e.b.rail && s.r.k <= 4 && Math.min(
         segDist2(e.ax, e.ay, s.ax, s.ay, s.bx, s.by), segDist2(e.bx, e.by, s.ax, s.ay, s.bx, s.by),
         segDist2(s.ax, s.ay, e.ax, e.ay, e.bx, e.by), segDist2(s.bx, s.by, e.ax, e.ay, e.bx, e.by)) < 2.6 * 2.6;
@@ -643,7 +659,7 @@ const World = (() => {
   const tmpE = [];
   function lineOfSight(ax, ay, bx, by) {
     for (const e of edgeGrid.query(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), tmpE))
-      if (!e.b.dead && !e.b.rail && segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
+      if (!e.b.dead && !e.b.rail && !e.b.bench && segsCross(ax, ay, bx, by, e.ax, e.ay, e.bx, e.by)) return false;
     return true;
   }
 
@@ -674,7 +690,7 @@ const World = (() => {
     for (let t = 0; t <= len; t += .8) {
       const x = a.x + (b.x - a.x) * t / len, y = a.y + (b.y - a.y) * t / len;
       for (const e of edgeGrid.query(x - .9, y - .9, x + .9, y + .9, tmpC))
-        if (!passable(e, x, y) && segDist2(x, y, e.ax, e.ay, e.bx, e.by) < .81) return false;
+        if (!e.b.bench && !passable(e, x, y) && segDist2(x, y, e.ax, e.ay, e.bx, e.by) < .81) return false;
     }
     return true;
   }
@@ -829,7 +845,7 @@ const World = (() => {
 
   const zones = (D.zones || []).map(z => ({ n: z.n, x: z.x / 10, y: z.y / 10, a: z.a }));
 
-  return { zones, hills, elevation, slope, pinched, passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
+  return { setBenches: f => { benchesUp = f; }, benchesUp: () => benchesUp(), zones, hills, elevation, slope, pinched, passable, W, H, buildings, bGrid, edgeGrid, roads, roadGrid, areas, areaGrid, water, rails, walls, crossings, pois, addrs,
     nodes, nodeGrid, mainComp, nearestNode, trafficEdge, isTrafficNode, route, routeFrom, pathLength, driveDistance, snap, poi,
     roadAt, areaAt, isWater, surface, insideBuilding, lineOfSight, streetName, district, names: D.names, osm: D.osm };
 })();
@@ -2028,7 +2044,9 @@ const AI = (() => {
   function nextNode(from, at) {
     const n = nodes[at], came = nodes[from];
     const h = Math.atan2(n.y - came.y, n.x - came.x);
-    let opts = n.e.filter(e => e.to !== from && World.trafficEdge(e) && (!(e.r.f & 2) || e.fwd));
+    // while the Landsgemeinde benches stand, traffic keeps off the Zaunplatz
+    const ringFree = e => !(TOWN.ring && World.benchesUp() && dist(nodes[e.to].x, nodes[e.to].y, TOWN.ring.x, TOWN.ring.y) < 32);
+    let opts = n.e.filter(e => e.to !== from && World.trafficEdge(e) && (!(e.r.f & 2) || e.fwd) && ringFree(e));
     const through = opts.filter(e => !deadEnd[e.to]);
     if (through.length) opts = through;
     if (!opts.length) return from;
@@ -2350,6 +2368,7 @@ const AI = (() => {
       for (const s of slotGrid.query(focus.x - 150, focus.y - 150, focus.x + 150, focus.y + 150, [])) {
         if (s.v || s.used || (!initial && onScreen(s.x, s.y)) || dist(s.x, s.y, focus.x, focus.y) > 150) continue;
         if (Ent.vehicles.some(v => dist(v.x, v.y, s.x, s.y) < 5)) continue;
+        if (TOWN.ring && World.benchesUp() && dist(s.x, s.y, TOWN.ring.x, TOWN.ring.y) < 31) continue; // no parking on the Landsgemeinde ring
         s.v = Ent.makeVehicle(s.type, s.x, s.y, s.a, s.colour);
         s.colour = s.v.colour; s.v.slot = s;
       }
@@ -4028,7 +4047,7 @@ const Game = (() => {
           let nx = player.x + m.x * sp * dt, ny = player.y + m.y * sp * dt;
           const r = .4;
           for (const e of World.edgeGrid.query(nx - r, ny - r, nx + r, ny + r, nearVehicles)) {
-            if (e.pass && World.passable(e, nx, ny, true)) continue;
+            if (e.b.dead || (e.pass && World.passable(e, nx, ny, true))) continue;
             const d2 = segDist2(nx, ny, e.ax, e.ay, e.bx, e.by);
             if (d2 < r * r && d2 > 1e-6) { const d = Math.sqrt(d2); nx += (nx - SEG.x) / d * (r - d); ny += (ny - SEG.y) / d * (r - d); }
           }
@@ -5144,10 +5163,21 @@ const UI = (() => {
 
   // The Landsgemeinde ring on the Zaunplatz is set up once the benches have arrived (position approximate).
   const RING = TOWN.ring;
+  const benchesUp = () => { const job = Game.S.job; return Game.save.story > 4 || !!(job && job.type === 'story' && job.def.finale); };
+  World.setBenches(benchesUp);
+  // people sitting on the benches (fixed seats, chosen once)
+  const crowd = [];
+  if (RING) {
+    const q = rng(1291);
+    for (let i = 0; i < 70; i++) {
+      const ring = Math.floor(q() * 6), r = 10 + ring * 3 + .9, quarter = Math.floor(q() * 4);
+      const a = quarter * Math.PI / 2 + .15 + q() * (Math.PI / 2 - .3);
+      crowd.push({ x: RING.x + Math.cos(a) * r, y: RING.y + Math.sin(a) * r, a: a + Math.PI, shirt: pick(['#c8312b', '#2f5fae', '#3c7d4f', '#e9b923', '#555', '#8a5cc2', '#f2f2f2'], q), hair: pick(['#2b1d14', '#6b4a2b', '#c9a66b', '#888', '#111'], q), step: 0, moving: false, down: 0 });
+    }
+  }
   function drawRingBenches() {
-    const job = Game.S.job;
     if (!RING) return;
-    const benches = Game.save.story > 4 || (job && job.type === 'story' && job.def.finale);
+    const benches = benchesUp();
     if (!benches || Math.abs(RING.x - cam.x) > 200 || Math.abs(RING.y - cam.y) > 200) return;
     ctx.fillStyle = 'rgba(196,170,120,.45)'; ctx.beginPath(); ctx.arc(RING.x, RING.y, 27, 0, TAU); ctx.fill();
     ctx.lineCap = 'butt';
@@ -5156,6 +5186,7 @@ const UI = (() => {
       ctx.lineWidth = 1.1; ctx.strokeStyle = ring % 2 ? '#9a6a3c' : '#b07d48';
       for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.arc(RING.x, RING.y, r, q * Math.PI / 2 + .09, (q + 1) * Math.PI / 2 - .09); ctx.stroke(); }
     }
+    for (const p of crowd) Render.drawPerson(p);
     ctx.fillStyle = '#7d5530'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, 4);
     ctx.fillStyle = '#c8312b'; ctx.fillRect(RING.x - 3.4, RING.y - 2, 6.8, .7);
     for (let i = 0; i < 12; i++) { // Glarus flags around the ring (red field, St Fridolin as a small dark figure with staff)
