@@ -59,8 +59,9 @@ Artikel-Bausteine, redigierter Einstieg und Bildlinks: lokale, nicht eingecheckt
 - Scrollen im Artikel nachgestellt mit Host-Seite + iframe und CDP-Touch (Android): vorher 0 px, nachher ~400 px.
 
 **Offene Punkte**
-1. *User:* Einverständnis von Somedia für Medienhaus/Redaktion/Name (Chur und Glarus), bevor breit geteilt wird.
-2. *User:* auf echten Geräten prüfen (Android + iPhone, im CMS): Scrollen, Vollbild, Kartenführung, Radar-Stern.
+1. *Erledigt (04.12.2026, laut User):* Einverständnis von Somedia; Test auf echten Geräten im CMS.
+2. *Beobachten:* Polizei zu Fuss – seltener Fall, in dem man trotz Polizist entkam, abgesichert (Ausstieg nie im Gebäude,
+   Durchzwängen an Ecken), Ursache nie direkt beobachtet. Testfahrer: Chur-Aufträge 3/4/6 scheitern gelegentlich.
 3. *User:* Artikel Glarus (Bausteine in `ARTIKEL.md`), später Chur; gegenseitig verlinken.
 4. *Claude, ab Dezember 2027:* Fahrplan neu einlesen (eingebaut: 2026 bis 12.12.2026, 2027 bis 11.12.2027).
 5. *Ideen, nicht beauftragt:* weitere Orte per Zug (z. B. St. Moritz, freischalten nach Abschluss), Aufträge und Busse
