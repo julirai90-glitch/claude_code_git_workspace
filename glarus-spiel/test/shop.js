@@ -135,7 +135,7 @@ const { open } = require('./lib');
     return { ok: slow === 0 && fast === 1 && onFoot, slow, fast, onFoot };
   });
   await check('on foot the police get out and catch a sprinter, also on a meadow', () => {
-    const g = window.__game, S = g.Game.S, p = g.Game.player;
+    const g = window.__game, S = g.Game.S, p = g.Game.player; window.__trace = [];
     g.Game.reset(); g.UI.resume(); g.Game.save.money = 1000;
     const n = g.World.nodes[g.World.nearestNode(p.x + 60, p.y)];
     const cop = g.Ent.makeVehicle('polizei', n.x, n.y, 0); g.AI.attachPolice(cop);
@@ -144,11 +144,11 @@ const { open } = require('./lib');
     g.Input.walk = () => { const a = Math.atan2(p.y - cop.y, p.x - cop.x); return { x: Math.cos(a), y: Math.sin(a) }; };
     Object.defineProperty(g.Input, 'sprint', { get: () => true, configurable: true });
     let t = 0, officers = 0, minD = 999; const b0 = (g.Game.save.deeds || {}).busted || 0;
-    while (t < 70 && ((g.Game.save.deeds || {}).busted || 0) === b0) { g.advance(.5); t += .5; officers = Math.max(officers, g.Game.officers.length); minD = Math.min(minD, ...g.Game.officers.map(o => Math.hypot(o.x - p.x, o.y - p.y)), 999); }
+    while (t < 70 && ((g.Game.save.deeds || {}).busted || 0) === b0) { g.advance(.5); t += .5; officers = Math.max(officers, g.Game.officers.length); minD = Math.min(minD, ...g.Game.officers.map(o => Math.hypot(o.x - p.x, o.y - p.y)), 999); if (window.__trace) window.__trace.push([t, g.UI.mode, g.Game.stars(), Math.round(S.heat), S.bust.toFixed(1), Math.round(Math.min(999, ...g.Game.officers.map(o => Math.hypot(o.x - p.x, o.y - p.y)))), (S.evade || 0).toFixed(1), g.Game.officers.length].join(' ')); }
     const caught = ((g.Game.save.deeds || {}).busted || 0) > b0;
     g.Input.walk = oldWalk; if (d0) Object.defineProperty(g.Input, 'sprint', d0); else delete g.Input.sprint;
     g.UI.resume(); S.heat = 0;
-    return { ok: caught && officers > 0, caught, seconds: t, officers, minD: Math.round(minD * 10) / 10, home: g.Game.save.home, stars: g.Game.stars(), pos: [Math.round(p.x), Math.round(p.y)] };
+    return { ok: caught && officers > 0, caught, seconds: t, officers, minD: Math.round(minD * 10) / 10, home: g.Game.save.home, trace: caught ? undefined : window.__trace.join(' | '), stars: g.Game.stars(), pos: [Math.round(p.x), Math.round(p.y)] };
   });
   await check('bike clearly faster than running', () => {
     const g = window.__game;
