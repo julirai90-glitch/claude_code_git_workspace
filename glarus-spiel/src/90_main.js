@@ -295,10 +295,16 @@
       const sx = x => (x - cam.x) * cam.s + vw / 2, sy = y => (y - cam.y) * cam.s + vh / 2;
       // arrows to targets outside the screen
       const f = Game.focus();
-      for (const t of Game.targets()) {
+      const list = Game.targets();
+      // wanted: small blue arrows to the two nearest workshops (stopping there loses the police)
+      const job = Game.S.job;
+      if (Game.stars() > 0 && f.vehicle && !(job && job.step && job.step.k === 'escape'))
+        list.push(...Game.garages.slice().sort((a, b) => dist(a.x, a.y, f.x, f.y) - dist(b.x, b.y, f.x, f.y)).slice(0, 2).map(g => ({ x: g.x, y: g.y, shop: true })));
+      for (const t of list) {
         if (t.garage) continue;
         const x = sx(t.x), y = sy(t.y);
         if (x > 30 && x < vw - 30 && y > 90 && y < vh - 30) {
+          if (t.shop) continue; // the blue ring on the ground is visible anyway
           const h = 46 + Math.sin(time * 5) * 6;
           ctx.fillStyle = t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a'; ctx.strokeStyle = '#151515'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x, y - h + 24); ctx.lineTo(x - 11, y - h + 6); ctx.lineTo(x + 11, y - h + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -317,12 +323,13 @@
         }
         arrows.push([px, py]);
         ctx.save(); ctx.translate(px, py);
+        if (t.shop) ctx.scale(.72, .72);
         ctx.font = '700 12px system-ui'; ctx.textAlign = 'center';
-        const label = Math.round(dist(f.x, f.y, t.x, t.y) / 10) * 10 + ' m';
+        const label = (t.shop ? 'Werkstatt ' : '') + Math.round(dist(f.x, f.y, t.x, t.y) / 10) * 10 + ' m';
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText(label, 0, 27); ctx.fillStyle = '#fff'; ctx.fillText(label, 0, 27);
         ctx.rotate(a);
         ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath();
-        ctx.fillStyle = t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#151515'; ctx.stroke();
+        ctx.fillStyle = t.shop ? '#5ab8ff' : t.way ? '#7fd8ff' : t.offer ? '#ff9d3a' : '#ffd23a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#151515'; ctx.stroke();
         ctx.restore();
       }
       // name the fountain you are standing at
