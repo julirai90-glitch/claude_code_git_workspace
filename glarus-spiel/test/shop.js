@@ -134,6 +134,26 @@ const { open } = require('./lib');
     g.Game.endJob(false, null, true); s.money = 0;
     return { ok: slow === 0 && fast === 1 && onFoot, slow, fast, onFoot };
   });
+  await check('on foot the police get out and catch a sprinter, also on a meadow', () => {
+    const g = window.__game, S = g.Game.S, p = g.Game.player;
+    g.Game.reset(); g.UI.resume(); g.Game.save.money = 1000;
+    const n = g.World.nodes[g.World.nearestNode(p.x + 60, p.y)];
+    const cop = g.Ent.makeVehicle('polizei', n.x, n.y, 0); g.AI.attachPolice(cop);
+    S.heat = 60; S.policeTimer = 99;
+    const oldWalk = g.Input.walk; const d0 = Object.getOwnPropertyDescriptor(g.Input, 'sprint');
+    g.Input.walk = () => { const a = Math.atan2(p.y - cop.y, p.x - cop.x); return { x: Math.cos(a), y: Math.sin(a) }; };
+    Object.defineProperty(g.Input, 'sprint', { get: () => true, configurable: true });
+    let t = 0, officers = 0, minD = 999; const b0 = (g.Game.save.deeds || {}).busted || 0;
+    while (t < 70 && ((g.Game.save.deeds || {}).busted || 0) === b0) { g.advance(.5); t += .5; officers = Math.max(officers, g.Game.officers.length); minD = Math.min(minD, ...g.Game.officers.map(o => Math.hypot(o.x - p.x, o.y - p.y)), 999); }
+    const caught = ((g.Game.save.deeds || {}).busted || 0) > b0;
+    g.Input.walk = oldWalk; if (d0) Object.defineProperty(g.Input, 'sprint', d0); else delete g.Input.sprint;
+    g.UI.resume(); S.heat = 0;
+    return { ok: caught && officers > 0, caught, seconds: t, officers, minD: Math.round(minD * 10) / 10, home: g.Game.save.home, stars: g.Game.stars(), pos: [Math.round(p.x), Math.round(p.y)] };
+  });
+  await check('bike clearly faster than running', () => {
+    const g = window.__game;
+    return { ok: TYPES.velo.max >= 1.7 * 6, velo: Math.round(TYPES.velo.max * 3.6), sprint: 6 * 3.6 };
+  });
   console.log(failed ? `${failed} failed` : 'all passed');
   await browser.close();
   process.exit(failed || errors.length ? 1 : 0);

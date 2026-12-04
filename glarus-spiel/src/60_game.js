@@ -289,6 +289,7 @@ const Game = (() => {
     }
   }
 
+  const officers = [], trail = [];
   function updatePolice(dt) {
     const f = focus(), n = stars();
     const cops = Ent.vehicles.filter(v => v.ai && v.ai.kind === 'police' && !v.dead);
@@ -296,6 +297,7 @@ const Game = (() => {
       if (cops.length >= Math.min(4, n)) break;
       if (isPatrol(v) && dist(v.x, v.y, f.x, f.y) < 110) { AI.attachPolice(v); cops.push(v); }
     }
+    if (n === 0 || player.vehicle || player.ride) { officers.length = 0; trail.length = 0; }
     if (n === 0) {
       S.evade = 0; S.bust = 0;
       if (S.heat > 0) S.heat = Math.max(0, S.heat - .6 * dt);
@@ -321,6 +323,32 @@ const Game = (() => {
       const d = dist(v.x, v.y, f.x, f.y);
       if (d < 30 || (d < 85 && World.lineOfSight(v.x, v.y, f.x, f.y))) seen = true;
       if (!player.ride && !(player.vehicle && player.vehicle.type.tank) && f.speed < (player.vehicle && !(S.job && S.job.step && S.job.step.k === 'escape') ? 4.5 : 2.5) && d < (player.vehicle ? (v.type.len + player.vehicle.type.len) / 2 + 1.4 : 3.6)) caught = true;
+    }
+    // on foot: officers get out and run after you (a little faster than a sprint), also across meadows
+    if (!player.vehicle && !player.ride) {
+      // your footsteps: officers who cannot see you follow the way you took
+      const last = trail[trail.length - 1];
+      if (!last || dist(last.x, last.y, f.x, f.y) > 1.5) { trail.push({ x: f.x, y: f.y }); if (trail.length > 300) { trail.shift(); for (const o of officers) o.ti = Math.max(0, (o.ti || 0) - 1); } }
+      for (const v of cops) if (officers.length < Math.min(3, n) && dist(v.x, v.y, f.x, f.y) < 45 && !officers.some(o => o.car === v))
+        officers.push({ car: v, x: v.x + Math.cos(v.a + Math.PI / 2) * 1.6, y: v.y + Math.sin(v.a + Math.PI / 2) * 1.6, a: 0, shirt: '#1f3f8f', hair: '#111', step: 0, moving: true, down: 0 });
+      for (let i = officers.length - 1; i >= 0; i--) {
+        const o = officers[i], d = dist(o.x, o.y, f.x, f.y);
+        if (d > 140) { officers.splice(i, 1); continue; }
+        if (d < 85 && World.lineOfSight(o.x, o.y, f.x, f.y)) seen = true;
+        if (o.ti === undefined) { let bi = 0, bd = 1e9; trail.forEach((p, k) => { const e = dist(p.x, p.y, o.x, o.y); if (e < bd) { bd = e; bi = k; } }); o.ti = bi; }
+        let tx = f.x, ty = f.y;
+        if (!World.lineOfSight(o.x, o.y, f.x, f.y) && trail[o.ti]) {
+          while (o.ti < trail.length - 1 && dist(o.x, o.y, trail[o.ti].x, trail[o.ti].y) < 1.2) o.ti++;
+          tx = trail[o.ti].x; ty = trail[o.ti].y;
+        } else o.ti = trail.length - 1;
+        const a = Math.atan2(ty - o.y, tx - o.x), sp = 6.4 * dt;
+        for (const t of [0, .7, -.7, 1.4, -1.4]) { // step around buildings
+          const nx = o.x + Math.cos(a + t) * sp, ny = o.y + Math.sin(a + t) * sp;
+          if (!World.insideBuilding(nx, ny) && !World.isWater(nx, ny)) { o.x = nx; o.y = ny; o.a = a + t; break; }
+        }
+        o.step += sp * 2.6;
+        if (d < 1.3) caught = true;
+      }
     }
     S.bust = caught ? S.bust + dt : Math.max(0, S.bust - dt * 2);
     if (S.bust > 2.6) return busted();
@@ -1285,7 +1313,10 @@ const Game = (() => {
       if (player.down > 0) player.down -= dt;
       else {
         const m = input.walk();
-        const sp = (input.sprint ? 8.2 : 5) * (World.surface(player.x, player.y) === 'forest' ? .7 : 1);
+        // sprinting tires you out after about six seconds; it comes back while walking
+        const sprint = input.sprint && (S.stamina ?? 1) > 0;
+        S.stamina = clamp((S.stamina ?? 1) + (sprint ? -dt / 6 : dt / 8), 0, 1);
+        const sp = (sprint ? 6 : 3.8) * (World.surface(player.x, player.y) === 'forest' ? .7 : 1); // walking 14, sprinting 22 km/h
         player.moving = !!(m.x || m.y);
         if (player.moving) {
           player.a = Math.atan2(m.y, m.x);
@@ -1396,6 +1427,6 @@ const Game = (() => {
   }
 
   return { homes, home, SHOP, TUNING, rentHome, leaveHome, buyVehicle, tune, pay, canBuy, startService, owned, startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
-    endJob, welcome, targets, storyMarker, collectibles, garages, radars, policeStation, crime, money, teleport, spawnNear,
+    endJob, welcome, officers, targets, storyMarker, collectibles, garages, radars, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); clearOwned(); } };
 })();

@@ -363,6 +363,7 @@
     if (UI.mode !== 'title') { drawRoute(); drawGroundMarkers(); }
     const inView = (o, p = 8) => o.x > x0 - p && o.x < x1 + p && o.y > y0 - p && o.y < y1 + p;
     for (const p of Ent.peds) if (inView(p)) Render.drawPerson(p);
+    for (const p of Game.officers) if (inView(p)) Render.drawPerson(p);
     if (!Game.player.vehicle && !Game.player.ride && UI.mode !== 'title') Render.drawPerson(Game.player);
     drawGhost();
     const own = Game.player.vehicle || Game.player.ride;
