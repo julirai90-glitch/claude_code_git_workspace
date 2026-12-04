@@ -3,7 +3,7 @@
 Fahrspiel aus der Vogelperspektive auf dem echten Stadtplan von Glarus, Ennenda, Netstal und Riedern.
 Eine Datei, kein Server, keine Bibliotheken: **`index.html` im Browser öffnen**.
 
-## Stand (03.12.2026) – Einstieg für neue Sessions
+## Stand (04.12.2026) – Einstieg für neue Sessions
 
 **Online (gh-pages, öffentlich), alle drei aus demselben Kern:**
 - Glarus «Zigerkurier»: <https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-spiel/>
@@ -50,6 +50,19 @@ Artikel-Bausteine, redigierter Einstieg und Bildlinks: lokale, nicht eingecheckt
 - Karten: Hausdurchfahrten und Wände an Strassen sind über einen Fahrkorridor passierbar gemacht (sonst blockierten
   OSM-Grundrisse Strassen); Verkehr meidet Sackgassen.
 
+**Neu 04.12.2026**
+- Chur «Live in zwei Minuten»: eigener Balken «Ruhige Fahrt» und Fehlertext (vorher fiel er auf «Pastete» zurück;
+  Schritte mit `fragile` brauchen `label` + `broken`). Glarus Nebenauftrag: Balken «Speicherkarte».
+- Glarus: Landsgemeinde-Bänke sind fest, solange sie stehen (`World.setBenches`, Kanten mit `b.bench`), ~70 Leute darauf;
+  kein Parkieren, kein Verkehr durch den Ring. Sieben weitere Orte auf der Karte (Burgkapelle, Landesbibliothek,
+  Gerichtshaus, St. Fridolinskirche, Bourbaki-Denkmal, Güterschuppen, Glarnerhof; Göldi-Museum war schon da).
+- Polizei zu Fuss: Polizisten steigen aus (`officers`), folgen der Spur des Spielers, ~23 km/h; Sprint ermüdet nach ~6 s.
+  Gehen 14, Sprint 22, Velo 40, E-Bike 49 km/h. Bei Fahndung im Fahrzeug: blaue Pfeile zu den zwei nächsten Werkstätten.
+- Social-Clip Glarus (9:16, 1080×1920, 45 s, ohne Ton): Einsteigen am Rathausplatz → Altstadt → Drift neben dem Ring →
+  Verfolgung. Generator `build/social_clip.js`; Datei in Julians Google Drive («zigerkurier-social-45s-v6.mp4»).
+- Hosting: GitHub Pages, weiches Limit 100 GB/Monat für das ganze Repo (Docs, abgerufen 04.12.2026); ein Aufruf
+  ≈ 0,67 MB (Glarus), 0,86 MB (Chur), 0,51 MB (Hombrechtikon) komprimiert → rund 150'000 Glarus-Starts.
+
 **Fallen (neu)**
 - `test/lib.js`: `TOWN=<ort>` öffnet `../<ort>-spiel/`. Einige Tests sind Glarus-spezifisch (`edges` Linth, `keyboard`
   Menüreihenfolge, `mobile` erwartet Aufträge); für Hombrechtikon laufen `soak sweep shop tutorial`.
@@ -80,6 +93,7 @@ Artikel-Bausteine, redigierter Einstieg und Bildlinks: lokale, nicht eingecheckt
 | `build/build_bus.py` | GTFS-ZIPs → `data/bus.json` (je Stadt) |
 | `build/check_addresses.py` | Stichprobe Adressen gegen swisstopo |
 | `build/bundle.py`, `build/screenshots.js` | Bündeln; Screenshots für die Übergabe |
+| `build/social_clip.js` | Hochformat-Clip Glarus rendern (Einzelbilder → ffmpeg) |
 | `test/` | `run.sh` (alles, drei Orte), `missions.js`, `shop.js`, `tutorial.js` (je mit `TOWN=chur` für Chur), `modes`, `edges`, `keyboard`, `mobile`, `chur`, `soak`, `sweep` |
 | `GUTEN-MORGEN.md`, `KRITIK.md`, `IDEE.md`, `STAND.md` | Nachtauftrag 28./29.11. (historisch) |
 
