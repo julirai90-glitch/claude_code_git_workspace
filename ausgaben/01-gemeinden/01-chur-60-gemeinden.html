@@ -14,6 +14,7 @@
   .lead { font-size: 14px; color: #555; margin-bottom: 24px; line-height: 1.5; }
   .chart-wrap { height: 200px; }
   .source { font-size: 11px; color: #aaa; margin-top: 16px; }
+  @media (max-width: 520px) { body { padding: 0; } .wrap { padding: 12px 2px; border-radius: 0; } h2 { font-size: 17px; } }
 </style>
 </head>
 <body>
@@ -70,7 +71,7 @@ segments.forEach(function(seg, i) {
 
 new Chart(document.getElementById('chart'), {
   type: 'bar',
-  data: { labels: ['Chur', '60 kleinste Gemeinden'], datasets: datasets },
+  data: { labels: ['Chur', ['60 kleinste','Gemeinden']], datasets: datasets },
   options: {
     responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'nearest', intersect: true },
@@ -89,7 +90,7 @@ new Chart(document.getElementById('chart'), {
       }
     },
     scales: {
-      x: { stacked: true, grid: { display: false }, ticks: { font: { size: 13, weight: '600' }, color: '#161616' } },
+      x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, font: { size: 13, weight: '600' }, color: '#161616' } },
       y: { stacked: true, grid: { color: '#E8E4E0' }, beginAtZero: true, max: 42000,
         ticks: { color: '#999', callback: function(v) { return (v/1000).toFixed(0)+'k'; } } }
     }

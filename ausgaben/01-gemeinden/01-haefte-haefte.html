@@ -14,6 +14,7 @@
   .lead { font-size: 14px; color: #555; margin-bottom: 24px; line-height: 1.5; }
   .chart-wrap { height: 160px; }
   .source { font-size: 11px; color: #aaa; margin-top: 16px; }
+  @media (max-width: 520px) { body { padding: 0; } .wrap { padding: 12px 2px; border-radius: 0; } h2 { font-size: 17px; } }
 </style>
 </head>
 <body>
@@ -87,7 +88,7 @@ rest88.forEach(function(m, i) {
 
 new Chart(document.getElementById('chart'), {
   type: 'bar',
-  data: { labels: ['13 grösste Gemeinden', '88 übrige Gemeinden'], datasets: datasets },
+  data: { labels: [['13 grösste','Gemeinden'], ['88 übrige','Gemeinden']], datasets: datasets },
   options: {
     indexAxis: 'y', responsive: true, maintainAspectRatio: false,
     interaction: { mode: 'nearest', intersect: true },
@@ -107,8 +108,8 @@ new Chart(document.getElementById('chart'), {
       }
     },
     scales: {
-      x: { stacked: true, grid: { color: '#E8E4E0' }, ticks: { color: '#999', callback: function(v) { return (v/1000).toFixed(0)+'k'; } } },
-      y: { stacked: true, grid: { display: false }, ticks: { font: { size: 13, weight: '600' }, color: '#161616' } }
+      x: { stacked: true, max: 125000, grid: { color: '#E8E4E0' }, ticks: { color: '#999', stepSize: 25000, autoSkip: false, maxRotation: 0, callback: function(v) { return v % 50000 === 0 ? (v/1000).toFixed(0)+'k' : ''; } } },
+      y: { stacked: true, grid: { display: false }, ticks: { font: { size: 12, weight: '600' }, color: '#161616' } }
     }
   }
 });
