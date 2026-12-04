@@ -1971,7 +1971,7 @@ const AI = (() => {
     const n = nodes[at], came = nodes[from];
     const h = Math.atan2(n.y - came.y, n.x - came.x);
     // while the Landsgemeinde benches stand, traffic keeps off the Zaunplatz
-    const ringFree = e => !(TOWN.ring && World.benchesUp() && dist(nodes[e.to].x, nodes[e.to].y, TOWN.ring.x, TOWN.ring.y) < 32);
+    const ringFree = e => !(TOWN.ring && World.benchesUp() && segDist2(TOWN.ring.x, TOWN.ring.y, n.x, n.y, nodes[e.to].x, nodes[e.to].y) < 28 * 28);
     let opts = n.e.filter(e => e.to !== from && World.trafficEdge(e) && (!(e.r.f & 2) || e.fwd) && ringFree(e));
     const through = opts.filter(e => !deadEnd[e.to]);
     if (through.length) opts = through;
@@ -2337,6 +2337,7 @@ const AI = (() => {
         const a = Math.atan2(to.y - n.y, to.x - n.x), off = laneOffset(e);
         const x = n.x - Math.sin(a) * off, y = n.y + Math.cos(a) * off;
         if (Ent.vehicles.some(v => dist(v.x, v.y, x, y) < 9)) continue;
+        if (TOWN.ring && World.benchesUp() && dist(x, y, TOWN.ring.x, TOWN.ring.y) < 40) continue;
         const r = R();
         const patrols = Ent.vehicles.filter(v => v.type.id === 'polizei' && v.ai).length;
         let type = patrols < 2 && R() < .3 ? 'polizei' : r < .27 ? 'klein' : r < .55 ? 'limo' : r < .65 ? 'transporter' : r < .71 ? 'sport' : r < .76 ? 'taxi' : r < .81 ? 'bus' : r < .86 ? 'traktor' : r < .93 ? 'velo' : 'motorrad';
