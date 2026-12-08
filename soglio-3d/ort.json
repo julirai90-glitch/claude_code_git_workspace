@@ -34,5 +34,6 @@
       "Centro Sanitario Bregaglia"
     ]
   ],
-  "start_zoom": 0.45
+  "start_zoom": 0.45,
+  "start_year": 1919
 }

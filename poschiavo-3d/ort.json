@@ -47,5 +47,6 @@
       "Ospedale San Sisto"
     ]
   ],
-  "start_zoom": 0.7
+  "start_zoom": 0.7,
+  "start_year": 1919
 }

@@ -184,3 +184,11 @@ Playwright: nur `chromium-1243` vorhanden.
   Meta `f: 1`, Statistik `vereinfacht`. Seite: grau-blau auf der Karte, Infobox «Form vereinfacht», Höhe «geschätzt».
 - Ergänzt: 1'396 Gebäude in 18 Orten (Davos 210, Domat/Ems 162, Maienfeld 136, Klosters 129, Scuol 117, Ilanz 113,
   Thusis 107 … Chur 60, Soglio 2). Chur/Davos/St. Moritz dabei mit GWR-Export 20.11.2026 neu gebaut.
+
+## Zeitstrahl: Startjahr je Ort (08.12.2026)
+- Regel (Setzung, mit Julian abgesprochen): Hat mindestens die Hälfte der Gebäude von vor 1919 ein genaues Baujahr,
+  beginnt der Zeitstrahl 1850 (Arosa, Chur, Maienfeld, Scuol, St. Moritz, Zuoz); sonst 1919 (`"start_year": 1919` in
+  `ort.json`, die übrigen 12). Bei neuen Orten diesen Anteil prüfen.
+- Ab 1850: «vor 1919» ohne Jahr und Sammelwert 1900 sind grau («ohne genaues Jahr») und in keinem Balken.
+- Ab 1919: alles Ältere in einem Balken «vor 1919».
+- Anlass: Der alte erste Balken «vor 1800» enthielt auch Gebäude ohne genaues Jahr.
