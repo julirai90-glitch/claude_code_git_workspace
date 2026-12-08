@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Und Ihre Gemeinde?</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 8px; }
+  h1 { font-size: 18px; line-height: 1.25; margin: 0; }
+  .src { font-size: 11.5px; color: #5f6870; margin: 0; }
+  a { color: #1d4ed8; }
+  select { font: inherit; font-size: 17px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.3); border-radius: 8px; background: #fff; color: inherit; }
+  #facts { margin: 0; font-size: 13px; color: #5f6870; }
+  #rows { display: flex; flex-direction: column; gap: 9px; }
+  .row { display: grid; grid-template-columns: 78px 1fr 48px; align-items: center; gap: 8px; font-size: 13.5px; }
+  .track { position: relative; height: 24px; background: #f0efec; border-radius: 3px; }
+  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+  .mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #111; }
+  .row b { text-align: right; font-size: 15px; }
+  .key { font-size: 12px; color: #5f6870; margin: 0; }
+  .key i { display: inline-block; width: 2px; height: 12px; background: #111; margin: 0 5px; vertical-align: -2px; }
+  #say { margin: 0; }
+  #links { display: flex; flex-wrap: wrap; gap: 8px; }
+  #links a { border: 1px solid #1d4ed8; border-radius: 8px; padding: 7px 12px; text-decoration: none; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><label for="g">Und Ihre Gemeinde?</label></h1>
+  <select id="g"></select>
+  <p id="facts"></p>
+  <div id="rows"></div>
+  <p class="key">Farbig: Gemeinde <i></i> Kantonsschnitt</p>
+  <p id="say" aria-live="polite"></p>
+  <div id="links"></div>
+  <p class="src">Bauperiode der heute stehenden Wohngebäude. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.</p>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const pct = x => Math.round(x * 100) + " %";
+const sum = (w, idx) => idx.reduce((s, i) => s + w[i], 0);
+const share = (g, idx) => sum(g.wohn, idx) / g.wohn.reduce((a, b) => a + b, 0);
+const GROUPS = [["vor 1919", [0], "#45206b", "aus der Zeit vor 1919"], ["1919–1960", [1, 2], "#b8408a", "aus den Jahren 1919 bis 1960"],
+  ["1961–2000", [3, 4, 5, 6, 7, 8], "#ef7d3c", "aus den Jahren 1961 bis 2000"], ["seit 2001", [9, 10, 11, 12], "#d9b52a", "aus der Zeit seit 2001"]];
+fetch("atlas.json").then(r => r.json()).then(A => {
+  const canton = { wohn: A.gemeinden[0].wohn.map((_, i) => A.gemeinden.reduce((s, g) => s + g.wohn[i], 0)) };
+  const list = [...A.gemeinden].sort((a, b) => a.name.localeCompare(b.name, "de-CH"));
+  $("g").append(...list.map(g => new Option(g.name, g.bfs)));
+  function show() {
+    const g = list.find(x => x.bfs === +$("g").value), n = g.wohn.reduce((a, b) => a + b, 0);
+    $("facts").textContent = `${n.toLocaleString("de-CH")} Wohngebäude` + (g.einwohner ? ` · ${g.einwohner.toLocaleString("de-CH")} Einwohnerinnen und Einwohner` : "")
+      + (n < 300 ? ". Kleiner Bestand: Schon wenige Häuser verschieben die Anteile." : "");
+    const v = GROUPS.map(x => share(g, x[1])), k = GROUPS.map(x => share(canton, x[1]));
+    $("rows").innerHTML = GROUPS.map((x, i) => `<div class="row"><span>${x[0]}</span><div class="track"><div class="fill" style="width:${v[i] * 100}%;background:${x[2]}"></div><div class="mark" style="left:${k[i] * 100}%" title="Kanton ${pct(k[i])}"></div></div><b>${pct(v[i])}</b></div>`).join("");
+    const d = v.map((x, i) => x - k[i]), i = d.indexOf(Math.max(...d));
+    $("say").innerHTML = `Auffällig im Vergleich zum Kanton: <b>${pct(v[i])}</b> der Wohngebäude stammen ${GROUPS[i][3]} (Kanton: ${pct(k[i])}).`;
+    const models = A.modelle.filter(m => m.bfs === g.bfs);
+    $("links").innerHTML = models.map(m => `<a href="../${m.ordner}/" target="_blank" rel="noopener">${m.name} in 3D →</a>`).join("")
+      + `<a href="./?g=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Mehr zu dieser Gemeinde →</a>`;
+  }
+  $("g").value = 3901;
+  $("g").addEventListener("change", show);
+  show();
+}).catch(() => { $("say").textContent = "Die Daten konnten nicht geladen werden."; });
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Wie alt sind Graubündens Häuser? Die Karte</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 8px; }
+  h1 { font-size: 18px; line-height: 1.25; margin: 0; }
+  .src { font-size: 11.5px; color: #5f6870; margin: 0; }
+  a { color: #1d4ed8; }
+  .seg { display: flex; border: 1px solid rgba(0,0,0,.18); border-radius: 8px; overflow: hidden; }
+  .seg button { flex: 1; font: inherit; font-size: 14px; min-height: 40px; border: 0; background: #fff; cursor: pointer; color: inherit; }
+  .seg button + button { border-left: 1px solid rgba(0,0,0,.18); }
+  .seg button[aria-pressed="true"] { background: #1d2125; color: #fff; }
+  #map { flex: 1; min-height: 0; width: 100%; touch-action: manipulation; }
+  #map path { stroke: #fff; stroke-width: .6; vector-effect: non-scaling-stroke; cursor: pointer; }
+  #map path.sel { stroke: #000; stroke-width: 2; }
+  #map text { font-weight: 600; paint-order: stroke; stroke: #fff; stroke-linejoin: round; pointer-events: none; }
+  #map circle { fill: #111; pointer-events: none; }
+  #read { margin: 0; min-height: 2.8em; font-size: 14px; }
+  #legend { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; color: #5f6870; }
+  #legend i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">Wann die heutigen Wohnhäuser gebaut wurden</h1>
+  <div class="seg" role="group" aria-label="Zeitraum">
+    <button data-m="alt" aria-pressed="true">vor 1919</button>
+    <button data-m="boom" aria-pressed="false">1961–1980</button>
+    <button data-m="neu" aria-pressed="false">seit 2001</button>
+  </div>
+  <svg id="map" role="img" aria-label="Karte der Bündner Gemeinden"></svg>
+  <p id="read" aria-live="polite">Gemeinde antippen.</p>
+  <div id="legend"></div>
+  <p class="src">Anteil an den heute stehenden Wohngebäuden. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026 · <a href="./" target="_blank" rel="noopener">Ganzer Atlas</a></p>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const pct = x => Math.round(x * 100) + " %";
+const sum = (w, idx) => idx.reduce((s, i) => s + w[i], 0);
+const share = (g, idx) => sum(g.wohn, idx) / g.wohn.reduce((a, b) => a + b, 0);
+const M = {
+  alt:  { idx: [0], text: "vor 1919", mark: ["Rossa", "Laax", "Chur"], c: ["#f3eef8", "#d9c8e8", "#b79bd3", "#9268b9", "#6c3d98", "#45206b"] },
+  boom: { idx: [3, 4], text: "zwischen 1961 und 1980", mark: ["Laax", "Rossa", "Chur"], c: ["#fdf0e6", "#fbd3b3", "#f6ad7c", "#ec844d", "#d65f2d", "#a7401b"] },
+  neu:  { idx: [9, 10, 11, 12], text: "seit 2001", mark: ["Bonaduz", "Calanca", "Chur"], c: ["#fbf8dc", "#f2e9a1", "#e5d466", "#cdb63a", "#a8901e", "#7a6810"] },
+};
+const NS = "http://www.w3.org/2000/svg";
+const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+let A, metric = "alt", sel = null, paths = {}, X0, Y1, W, H, canton;
+// same class limits as the full atlas: sixths of all 100 municipalities, rounded to whole percent
+function breaks(m) {
+  const s = A.gemeinden.map(g => share(g, M[m].idx)).sort((a, b) => a - b);
+  return [1, 2, 3, 4, 5].map(i => Math.round(s[Math.floor(i * s.length / 6)] * 100) / 100);
+}
+function read() {
+  const t = M[metric].text, k = pct(share(canton, M[metric].idx));
+  const g = sel && A.gemeinden.find(x => x.bfs === sel);
+  $("read").innerHTML = g
+    ? `<b>${g.name}:</b> ${pct(share(g, M[metric].idx))} der Wohngebäude wurden ${t} gebaut. Kanton: ${k}.`
+    : `Kanton: <b>${k}</b> der Wohngebäude wurden ${t} gebaut. Gemeinde antippen.`;
+}
+function labels() {
+  const svg = $("map");
+  svg.querySelectorAll(".lab").forEach(e => e.remove());
+  if (!svg.clientWidth) return;
+  // constant size on screen, whatever the frame
+  const unit = 1 / Math.min(svg.clientWidth / W, svg.clientHeight / H), size = 12.5 * unit;
+  M[metric].mark.forEach(n => {
+    const g = A.gemeinden.find(x => x.name === n), x = g.punkt[0] - X0, y = Y1 - g.punkt[1], left = x > W * .72 || n === "Laax";
+    const t = el("text", { x: x + (left ? -5 : 5) * unit, y: y + 4 * unit, "font-size": size, "stroke-width": 3.5 * unit, "text-anchor": left ? "end" : "start", class: "lab" });
+    t.textContent = `${n} ${pct(share(g, M[metric].idx))}`;
+    svg.append(el("circle", { cx: x, cy: y, r: 2.8 * unit, class: "lab" }), t);
+  });
+}
+function paint() {
+  const br = breaks(metric), c = M[metric].c;
+  A.gemeinden.forEach(g => { const v = share(g, M[metric].idx); paths[g.bfs].setAttribute("fill", c[br.filter(b => v >= b).length]); });
+  const p = br.map(b => Math.round(b * 100));
+  const lab = [`unter ${p[0]} %`, ...p.slice(1).map((b, i) => `${p[i]}–${b} %`), `ab ${p[4]} %`];
+  $("legend").innerHTML = c.map((col, i) => `<span><i style="background:${col}"></i>${lab[i]}</span>`).join("");
+  read(); labels();
+}
+fetch("atlas.json").then(r => r.json()).then(a => {
+  A = a;
+  canton = { wohn: A.gemeinden[0].wohn.map((_, i) => A.gemeinden.reduce((s, g) => s + g.wohn[i], 0)) };
+  const pts = A.gemeinden.flatMap(g => g.ringe.flat()), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  X0 = Math.min(...xs) - 1; Y1 = Math.max(...ys) + 1; W = Math.max(...xs) - X0 + 1; H = Y1 - Math.min(...ys) + 1;
+  $("map").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  A.gemeinden.forEach(g => {
+    const d = g.ringe.map(r => "M" + r.map(([x, y]) => (x - X0).toFixed(2) + "," + (Y1 - y).toFixed(2)).join("L") + "Z").join("");
+    const p = el("path", { d, "fill-rule": "evenodd" });
+    p.addEventListener("click", () => {
+      if (sel) paths[sel].classList.remove("sel");
+      sel = g.bfs; p.classList.add("sel"); $("map").append(p); read(); labels();
+    });
+    $("map").append(p); paths[g.bfs] = p;
+  });
+  paint();
+  addEventListener("resize", labels);
+}).catch(() => { $("read").textContent = "Die Daten konnten nicht geladen werden."; });
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  if (!A) return;
+  metric = b.dataset.m;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  paint();
+}));
+</script>
+</body>
+</html>
