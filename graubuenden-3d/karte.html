@@ -52,6 +52,12 @@ const M = {
   neu:  { idx: [9, 10, 11, 12], text: "seit 2001", mark: ["Bonaduz", "Calanca", "Chur"], c: ["#fbf8dc", "#f2e9a1", "#e5d466", "#cdb63a", "#a8901e", "#7a6810"] },
 };
 const NS = "http://www.w3.org/2000/svg";
+// tell the municipality embed further down the article (separate iframe, same origin; no help from the CMS page needed).
+// sessionStorage covers the case that it is lazy-loaded only later.
+function tell(bfs) {
+  try { sessionStorage.setItem("gr-gemeinde", bfs); } catch (e) {}
+  try { new BroadcastChannel("gr-gemeinde").postMessage(bfs); } catch (e) {}
+}
 const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 let A, metric = "alt", sel = null, paths = {}, X0, Y1, W, H, canton;
 // same class limits as the full atlas: sixths of all 100 municipalities, rounded to whole percent
@@ -98,7 +104,7 @@ fetch("atlas.json").then(r => r.json()).then(a => {
     const p = el("path", { d, "fill-rule": "evenodd" });
     p.addEventListener("click", () => {
       if (sel) paths[sel].classList.remove("sel");
-      sel = g.bfs; p.classList.add("sel"); $("map").append(p); read(); labels();
+      sel = g.bfs; p.classList.add("sel"); $("map").append(p); read(); labels(); tell(g.bfs);
     });
     $("map").append(p); paths[g.bfs] = p;
   });

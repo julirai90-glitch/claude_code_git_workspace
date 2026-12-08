@@ -63,9 +63,13 @@ fetch("atlas.json").then(r => r.json()).then(A => {
     $("links").innerHTML = models.map(m => `<a href="../${m.ordner}/" target="_blank" rel="noopener">${m.name} in 3D →</a>`).join("")
       + `<a href="./?g=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Mehr zu dieser Gemeinde →</a>`;
   }
+  // follow a selection made on the map embed (see karte.html)
+  const pick = bfs => { if (list.some(g => g.bfs === +bfs)) { $("g").value = +bfs; show(); } };
   $("g").value = 3901;
   $("g").addEventListener("change", show);
   show();
+  try { pick(sessionStorage.getItem("gr-gemeinde")); } catch (e) {}
+  try { new BroadcastChannel("gr-gemeinde").onmessage = e => pick(e.data); } catch (e) {}
 }).catch(() => { $("say").textContent = "Die Daten konnten nicht geladen werden."; });
 </script>
 </body>
