@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Wann in Graubünden gebaut wurde</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 8px; }
+  h1 { font-size: 18px; line-height: 1.25; margin: 0; }
+  .sub { margin: 0; font-size: 13px; color: #5f6870; }
+  .seg { display: flex; border: 1px solid rgba(0,0,0,.18); border-radius: 8px; overflow: hidden; }
+  .seg button { flex: 1; font: inherit; font-size: 14px; min-height: 40px; border: 0; background: #fff; cursor: pointer; color: inherit; }
+  .seg button + button { border-left: 1px solid rgba(0,0,0,.18); }
+  .seg button[aria-pressed="true"] { background: #1d2125; color: #fff; }
+  #chart { flex: 1; min-height: 0; width: 100%; display: block; touch-action: manipulation; }
+  #chart text { font-size: 12px; fill: #5f6870; }
+  #chart rect[data-i] { cursor: pointer; }
+  #read { margin: 0; min-height: 2.8em; font-size: 14px; }
+  .src { font-size: 11.5px; color: #5f6870; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Wann in Graubünden gebaut wurde</h1>
+  <p class="sub">Anteil der heutigen Wohnhäuser, der pro Jahr dazukam (ab 1919).</p>
+  <div class="seg" role="group" aria-label="Gebiet"></div>
+  <svg id="chart" role="img" aria-label="Balkendiagramm nach Bauperiode"></svg>
+  <p id="read" aria-live="polite"></p>
+  <p class="src">Gestrichelt: Kanton. Nur heute stehende Wohngebäude; die jüngsten sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.</p>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NOW = 2026.89;   // register export of 20 November 2026
+const COLORS = ["#9c3587", "#c23f7b", "#de5a62", "#ea704a", "#ef7d3c", "#f08b39", "#f19a37", "#f2a835", "#f3b436", "#efbe3b", "#e9c841", "#e3d44a"];
+const AREAS = ["Kanton", "Chur", "Laax", "Bonaduz"];
+let P, W, data = {}, area = "Kanton", sel = null;
+const years = ([a, b]) => (b == null ? NOW : b + 1) - a;
+const label = ([a, b]) => b == null ? `seit ${a}` : `${a}–${b}`;
+const rates = w => { const t = w.reduce((x, y) => x + y, 0); return P.map((p, k) => w[k + 1] / t / years(p)); };
+function read() {
+  const w = data[area], i = sel ?? rates(w).indexOf(Math.max(...rates(w)));
+  const n = Math.round(w[i + 1] / years(P[i])).toLocaleString("de-CH");
+  $("read").innerHTML = `<b>${area === "Kanton" ? "Graubünden" : area}, ${label(P[i])}:</b> rund ${n} Wohnhäuser pro Jahr` +
+    (sel == null ? " – so viele wie in keiner anderen Periode." : ".");
+}
+function draw() {
+  const svg = $("chart"), w = svg.clientWidth, h = svg.clientHeight, base = h - 18;
+  if (!w || !h) return;
+  const r = rates(data[area]), k = rates(data.Kanton);
+  const top = Math.max(...AREAS.flatMap(a => rates(data[a]))) * 1.05;   // one scale for all four
+  const X = y => (y - 1919) / (NOW - 1919) * w, Y = v => base - v / top * (base - 8);
+  let s = "";
+  for (let v = .01; v < top; v += .01)
+    s += `<line x1="0" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#000" stroke-opacity=".1"/><text x="0" y="${Y(v) - 3}">${Math.round(v * 100)} %</text>`;
+  let line = "";
+  P.forEach(([a, b], i) => {
+    const e = b == null ? NOW : b + 1, x = X(a), bw = Math.max(1, X(e) - X(a) - 1.5);
+    s += `<rect x="${x}" y="${Y(r[i])}" width="${bw}" height="${base - Y(r[i])}" fill="${COLORS[i]}" ${sel === i ? 'stroke="#111" stroke-width="2"' : ""}/>`;
+    s += `<rect data-i="${i}" x="${x}" y="0" width="${X(e) - X(a)}" height="${base}" fill="transparent"><title>${label(P[i])}</title></rect>`;
+    line += `${line ? "L" : "M"}${x},${Y(k[i])}L${X(e)},${Y(k[i])}`;
+  });
+  if (area !== "Kanton") s += `<path d="${line}" fill="none" stroke="#111" stroke-width="1.5" stroke-dasharray="4 3" pointer-events="none"/>`;
+  s += `<line x1="0" x2="${w}" y1="${base}" y2="${base}" stroke="#999"/>`;
+  [1919, 1961, 1986, 2001].forEach(y => { s += `<text x="${X(y)}" y="${h - 3}">${y}</text>`; });
+  s += `<text x="${w}" y="${h - 3}" text-anchor="end">heute</text>`;
+  svg.innerHTML = s;
+}
+fetch("atlas.json").then(r => r.json()).then(A => {
+  P = A.meta.perioden.slice(1);
+  data.Kanton = A.gemeinden[0].wohn.map((_, i) => A.gemeinden.reduce((s, g) => s + g.wohn[i], 0));
+  AREAS.slice(1).forEach(n => { data[n] = A.gemeinden.find(g => g.name === n).wohn; });
+  const seg = document.querySelector(".seg");
+  seg.innerHTML = AREAS.map(a => `<button data-a="${a}" aria-pressed="${a === area}">${a}</button>`).join("");
+  seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    area = b.dataset.a; sel = null;
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    draw(); read();
+  });
+  $("chart").addEventListener("click", e => { const i = e.target.dataset?.i; if (i != null) { sel = +i; draw(); read(); } });
+  read(); draw();
+  addEventListener("resize", draw);
+}).catch(() => { $("read").textContent = "Die Daten konnten nicht geladen werden."; });
+</script>
+</body>
+</html>

@@ -13,7 +13,15 @@
   h1 { font-size: 18px; line-height: 1.25; margin: 0; }
   .src { font-size: 11.5px; color: #5f6870; margin: 0; }
   a { color: #1d4ed8; }
-  select { font: inherit; font-size: 17px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid rgba(0,0,0,.3); border-radius: 8px; background: #fff; color: inherit; }
+  .search { position: relative; }
+  #q { font: inherit; font-size: 17px; width: 100%; min-height: 44px; padding: 6px 12px; border: 1px solid rgba(0,0,0,.35); border-radius: 8px; background: #fff; color: inherit; }
+  #hits { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; margin: 2px 0 0; padding: 0; list-style: none; background: #fff;
+    border: 1px solid rgba(0,0,0,.25); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+  #hits:empty { display: none; }
+  #hits li { min-height: 40px; padding: 9px 12px; cursor: pointer; }
+  #hits li[aria-selected="true"], #hits li.on { background: #e8effd; }
+  #hits li.none { cursor: default; color: #5f6870; font-size: 14px; }
+  #facts b { display: block; font-size: 20px; color: #1d2125; }
   #facts { margin: 0; font-size: 13px; color: #5f6870; }
   #rows { display: flex; flex-direction: column; gap: 9px; }
   .row { display: grid; grid-template-columns: 78px 1fr 48px; align-items: center; gap: 8px; font-size: 13.5px; }
@@ -30,8 +38,12 @@
 </head>
 <body>
 <div class="wrap">
-  <h1><label for="g">Und Ihre Gemeinde?</label></h1>
-  <select id="g"></select>
+  <h1><label for="q">Und Ihre Gemeinde?</label></h1>
+  <div class="search">
+    <input id="q" type="text" placeholder="Gemeinde eintippen, z. B. Scuol" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+      role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
+    <ul id="hits" role="listbox"></ul>
+  </div>
   <p id="facts"></p>
   <div id="rows"></div>
   <p class="key">Farbig: Gemeinde <i></i> Kantonsschnitt</p>
@@ -50,10 +62,9 @@ const GROUPS = [["vor 1919", [0], "#45206b", "aus der Zeit vor 1919"], ["1919–
 fetch("atlas.json").then(r => r.json()).then(A => {
   const canton = { wohn: A.gemeinden[0].wohn.map((_, i) => A.gemeinden.reduce((s, g) => s + g.wohn[i], 0)) };
   const list = [...A.gemeinden].sort((a, b) => a.name.localeCompare(b.name, "de-CH"));
-  $("g").append(...list.map(g => new Option(g.name, g.bfs)));
-  function show() {
-    const g = list.find(x => x.bfs === +$("g").value), n = g.wohn.reduce((a, b) => a + b, 0);
-    $("facts").textContent = `${n.toLocaleString("de-CH")} Wohngebäude` + (g.einwohner ? ` · ${g.einwohner.toLocaleString("de-CH")} Einwohnerinnen und Einwohner` : "")
+  function show(g) {
+    const n = g.wohn.reduce((a, b) => a + b, 0);
+    $("facts").innerHTML = `<b>${g.name}</b>${n.toLocaleString("de-CH")} Wohngebäude` + (g.einwohner ? ` · ${g.einwohner.toLocaleString("de-CH")} Einwohnerinnen und Einwohner` : "")
       + (n < 300 ? ". Kleiner Bestand: Schon wenige Häuser verschieben die Anteile." : "");
     const v = GROUPS.map(x => share(g, x[1])), k = GROUPS.map(x => share(canton, x[1]));
     $("rows").innerHTML = GROUPS.map((x, i) => `<div class="row"><span>${x[0]}</span><div class="track"><div class="fill" style="width:${v[i] * 100}%;background:${x[2]}"></div><div class="mark" style="left:${k[i] * 100}%" title="Kanton ${pct(k[i])}"></div></div><b>${pct(v[i])}</b></div>`).join("");
@@ -63,11 +74,40 @@ fetch("atlas.json").then(r => r.json()).then(A => {
     $("links").innerHTML = models.map(m => `<a href="../${m.ordner}/" target="_blank" rel="noopener">${m.name} in 3D →</a>`).join("")
       + `<a href="./?g=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Mehr zu dieser Gemeinde →</a>`;
   }
+  // type-ahead with at most five suggestions: a native list of 100 entries is awkward on phones
+  const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const names = list.map(g => ({ g, n: norm(g.name) }));
+  let hits = [], on = 0;
+  function find(text) {
+    const t = norm(text);
+    if (!t) return [];
+    // rank: name starts with the text, then a later word does, then (from 3 letters) anywhere
+    const rank = x => x.n.startsWith(t) ? 0 : (" " + x.n).includes(" " + t) ? 1 : t.length > 2 && x.n.includes(t) ? 2 : 9;
+    return names.filter(x => rank(x) < 9).sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(x => x.g);
+  }
+  function render() {
+    const open = !!norm($("q").value);
+    $("hits").innerHTML = !open ? "" : hits.length
+      ? hits.map((g, i) => `<li role="option" id="h${i}" data-i="${i}" aria-selected="${i === on}">${g.name}</li>`).join("")
+      : `<li class="none">Nichts gefunden. Bitte den Namen der heutigen Gemeinde eingeben.</li>`;
+    $("q").setAttribute("aria-expanded", open);
+    $("q").setAttribute("aria-activedescendant", open && hits.length ? "h" + on : "");
+  }
+  function close() { $("q").value = ""; hits = []; render(); }
+  function choose(g) { if (!g) return; show(g); close(); $("q").blur(); }   // blur closes the phone keyboard
+  $("q").addEventListener("input", () => { hits = find($("q").value); on = 0; render(); });
+  $("q").addEventListener("keydown", e => {
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && hits.length) {
+      e.preventDefault(); on = (on + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length; render();
+    } else if (e.key === "Enter") choose(hits[on]);
+    else if (e.key === "Escape") close();
+  });
+  $("hits").addEventListener("pointerdown", e => e.preventDefault());   // keep the focus until the click lands
+  $("hits").addEventListener("click", e => { const li = e.target.closest("li[data-i]"); if (li) choose(hits[+li.dataset.i]); });
+  $("q").addEventListener("blur", close);
   // follow a selection made on the map embed (see karte.html)
-  const pick = bfs => { if (list.some(g => g.bfs === +bfs)) { $("g").value = +bfs; show(); } };
-  $("g").value = 3901;
-  $("g").addEventListener("change", show);
-  show();
+  const pick = bfs => { const g = list.find(x => x.bfs === +bfs); if (g) show(g); };
+  show(list.find(g => g.bfs === 3901));
   try { pick(sessionStorage.getItem("gr-gemeinde")); } catch (e) {}
   try { new BroadcastChannel("gr-gemeinde").onmessage = e => pick(e.data); } catch (e) {}
 }).catch(() => { $("say").textContent = "Die Daten konnten nicht geladen werden."; });
