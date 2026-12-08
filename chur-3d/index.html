@@ -639,8 +639,11 @@ function applyUI() {
 $("uitoggle").addEventListener("click", () => { UI.off = !UI.off; if (UI.off) closeInfo(); applyUI(); });
 $("padtoggle").addEventListener("click", () => { UI.nopad = !UI.nopad; if (UI.off) { UI.off = false; } applyUI(); });
 $("fold").addEventListener("click", () => { UI.min = !UI.min; applyUI(); });
-// embedded on a phone the steering pad hides too much of the map; the viewer can switch it back on
+// embedded on a phone the panels hide too much of the map; the viewer can switch them back on
 if (EMBED && innerWidth < 500 && UI.nopad === undefined) UI.nopad = true;
+if (EMBED && innerWidth < 500 && innerHeight < 520 && UI.min === undefined) UI.min = true;
+// the link back to the atlas would replace the whole article (target _top)
+if (EMBED) $("alle").hidden = true;
 applyUI();
 
 // ---------- address search: runs on the loaded data only, nothing typed leaves the device

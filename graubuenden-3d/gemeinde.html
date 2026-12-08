@@ -33,7 +33,12 @@
   .key i { display: inline-block; width: 2px; height: 12px; background: #111; margin: 0 5px; vertical-align: -2px; }
   #say { margin: 0; }
   #links { display: flex; flex-wrap: wrap; gap: 8px; }
-  #links a { border: 1px solid #1d4ed8; border-radius: 8px; padding: 7px 12px; text-decoration: none; font-size: 14px; }
+  #links button, .bar button { font: inherit; font-size: 14px; min-height: 40px; padding: 7px 12px; border-radius: 8px; border: 1px solid #1d4ed8; background: #fff; color: #1d4ed8; cursor: pointer; }
+  #view { position: fixed; inset: 0; z-index: 10; background: #fff; display: flex; flex-direction: column; }
+  #view[hidden] { display: none; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .bar span { flex: 1; font-weight: 600; }
+  #view iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
 </style>
 </head>
 <body>
@@ -50,6 +55,9 @@
   <p id="say" aria-live="polite"></p>
   <div id="links"></div>
   <p class="src">Bauperiode der heute stehenden Wohngebäude. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.</p>
+</div>
+<div id="view" hidden>
+  <div class="bar"><button id="back" type="button">← Zurück</button><span id="vt"></span><button id="full" type="button" hidden>Vollbild</button></div>
 </div>
 <script>
 "use strict";
@@ -71,9 +79,21 @@ fetch("atlas.json").then(r => r.json()).then(A => {
     const d = v.map((x, i) => x - k[i]), i = d.indexOf(Math.max(...d));
     $("say").innerHTML = `Auffällig im Vergleich zum Kanton: <b>${pct(v[i])}</b> der Wohngebäude stammen ${GROUPS[i][3]} (Kanton: ${pct(k[i])}).`;
     const models = A.modelle.filter(m => m.bfs === g.bfs);
-    $("links").innerHTML = models.map(m => `<a href="../${m.ordner}/" target="_blank" rel="noopener">${m.name} in 3D →</a>`).join("")
-      + `<a href="./?g=${encodeURIComponent(g.name)}" target="_blank" rel="noopener">Mehr zu dieser Gemeinde →</a>`;
+    $("links").innerHTML = models.map(m => `<button type="button" data-o="${m.ordner}" data-n="${m.name}">${m.name} in 3D ansehen</button>`).join("");
   }
+  // 3D opens inside this frame, so readers stay in the article. A fresh iframe each time: no history entries,
+  // and closing it frees the memory.
+  const closeView = () => { if (document.fullscreenElement) document.exitFullscreen(); $("view").querySelector("iframe")?.remove(); $("view").hidden = true; };
+  $("links").addEventListener("click", e => {
+    const b = e.target.closest("button[data-o]"); if (!b) return;
+    const f = document.createElement("iframe");
+    f.title = `${b.dataset.n} in 3D`; f.allow = "fullscreen"; f.src = `../${b.dataset.o}/`;
+    $("vt").textContent = f.title; $("view").append(f); $("view").hidden = false; $("back").focus();
+  });
+  $("back").addEventListener("click", closeView);
+  // not on iPhones, and only if the embed code carries allowfullscreen
+  $("full").hidden = !document.fullscreenEnabled;
+  $("full").addEventListener("click", () => $("view").requestFullscreen().catch(() => {}));
   // type-ahead with at most five suggestions: a native list of 100 entries is awkward on phones
   const norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   const names = list.map(g => ({ g, n: norm(g.name) }));
