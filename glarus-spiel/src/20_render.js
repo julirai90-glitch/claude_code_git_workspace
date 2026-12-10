@@ -29,7 +29,10 @@ const Render = (() => {
     resid: '#8f9a76', industry: '#8d8b84', farm: '#9aa35c', meadow: '#7c9c4f', forest: '#3f6237', scrub: '#587643',
     rock: '#8a8880', grass: '#79a052', park: '#6f9c4c', cemetery: '#76905e', garden: '#7f9a55', play: '#c2a878',
     pitch: '#4f9a6a', parking: '#73747a', plaza: '#b4aa98', pool: '#4fb4d6', water: '#3b7f9e', military: '#8d8f62', gravel: '#b3ab95',
+ ice: '#d6e6ee',
   };
+  Object.assign(AREA_COL, TOWN.palette || {}); // e.g. snow in winter towns
+  const GROUND = TOWN.ground || '#7f9856';
   const ROAD_COL = ['#55575e', '#585a60', '#5e6066', '#6a6b70', '#aea48f', '#97815d', '#b3ab9a', '#a49c90', '#b9b6ae'];
 
   function poly(g, p) {
@@ -50,6 +53,10 @@ const Render = (() => {
     g.fillStyle = cols[0]; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
     g.fillStyle = cols[1]; g.beginPath(); g.arc(x - r * .18, y - r * .2, r * .72, 0, TAU); g.fill();
     g.fillStyle = cols[2]; g.beginPath(); g.arc(x - r * .32, y - r * .36, r * .36, 0, TAU); g.fill();
+    if (TOWN.winter) { // snow on the branches
+      g.fillStyle = 'rgba(245,248,252,.85)'; g.beginPath(); g.arc(x - r * .3, y - r * .32, r * .48, 0, TAU); g.fill();
+      g.beginPath(); g.arc(x + r * .35, y + r * .2, r * .22, 0, TAU); g.fill();
+    }
   }
 
   // forest canopies are stamped from three pre-drawn sprites: far cheaper than thousands of arcs
@@ -73,7 +80,7 @@ const Render = (() => {
     const g = c.getContext('2d', { alpha: false });
     g.setTransform(chunkRes, 0, 0, chunkRes, -x0 * chunkRes, -y0 * chunkRes);
     const r = rng(i * 7919 + j * 104729 + 5);
-    g.fillStyle = '#7f9856'; g.fillRect(x0, y0, CHUNK, CHUNK);
+    g.fillStyle = GROUND; g.fillRect(x0, y0, CHUNK, CHUNK);
     // meadow mottling
     for (let k = 0; k < 70; k++) {
       g.fillStyle = r() < .5 ? 'rgba(255,240,150,.05)' : 'rgba(20,60,20,.07)';
@@ -82,6 +89,7 @@ const Render = (() => {
     const areas = World.areaGrid.query(x0, y0, x1, y1, []).slice()
       .sort((a, b) => MAP.layers.indexOf(a.l) - MAP.layers.indexOf(b.l));
     for (const a of areas) {
+      if (a.l === 'ice') continue; // drawn after the waterways, so rivers vanish under the ice
       g.beginPath();
       for (const ring of a.rings) { poly(g, ring); g.closePath(); }
       g.fillStyle = AREA_COL[a.l]; g.fill('evenodd');
@@ -120,6 +128,17 @@ const Render = (() => {
       line(g, w.p, w.w, '#3b7f9e');
       if (w.w > 4) line(g, w.p, w.w * .5, '#468dab');
       if (w.w > 4) line(g, w.p, .35, 'rgba(255,255,255,.28)', [3, 9]);
+    }
+    for (const a of areas) {
+      if (a.l !== 'ice') continue;
+      g.beginPath();
+      for (const ring of a.rings) { poly(g, ring); g.closePath(); }
+      g.fillStyle = AREA_COL.ice; g.fill('evenodd');
+      // shore line, then skate and runner tracks on the ice
+        g.lineWidth = .9; g.strokeStyle = '#a9b8bf'; g.stroke();
+        g.save(); g.clip('evenodd'); g.lineWidth = .25; g.strokeStyle = 'rgba(120,150,170,.35)';
+        for (let k = 0; k < 26; k++) { const cx = x0 + r() * CHUNK, cy = y0 + r() * CHUNK, rr = 6 + r() * 30; g.beginPath(); g.ellipse(cx, cy, rr, rr * (.3 + r() * .5), r() * 3, r() * 3, r() * 3 + 2); g.stroke(); }
+        g.restore();
     }
     // grain
     for (let gx = x0; gx < x1; gx += CHUNK / 2) for (let gy = y0; gy < y1; gy += CHUNK / 2) g.drawImage(grain, gx, gy, CHUNK / 2, CHUNK / 2);
@@ -350,7 +369,7 @@ const Render = (() => {
       if (c) {
         chunks.delete(k); chunks.set(k, c); // LRU order
         ctx.drawImage(c, i * CHUNK, j * CHUNK, CHUNK + .15, CHUNK + .15);
-      } else { ctx.fillStyle = '#7f9856'; ctx.fillRect(i * CHUNK, j * CHUNK, CHUNK, CHUNK); }
+      } else { ctx.fillStyle = GROUND; ctx.fillRect(i * CHUNK, j * CHUNK, CHUNK, CHUNK); }
     }
     if (!builtThisFrame) readAhead(x0, y0, x1, y1, dx, dy);
     const limit = Math.max(want.length + 6, Math.round((touchDevice ? 60e6 : 170e6) / (CHUNK * CHUNK * chunkRes * chunkRes * 4)));
@@ -362,6 +381,7 @@ const Render = (() => {
   }
 
   // ----- buildings (pseudo-3D, roofs lean away from the screen centre) -----
+  const SNOWROOFS = ['#f4f6f8', '#e7ebef', '#dbe1e6', '#eef0ee'];
   const ROOFS = ['#a4503c', '#8e4436', '#b4664a', '#6f6a68', '#7d5548', '#9a8f84', '#585a62', '#a87154'];
   const WALLS = ['#e8dfc9', '#d9cdb4', '#c9b497', '#e4e1da', '#b7a58c', '#d6c3a1', '#c8cbc4', '#dcae84'];
   const shadeCache = new Map();
@@ -384,6 +404,7 @@ const Render = (() => {
     if (b.c === 3) return ['#8a8680', '#777'];
     if (b.c === 4) return [['#6d6660', '#7a5a46', '#5f6266'][b.s % 3], '#a99c86'];
     if (b.c === 5) return ['#7b4a40', '#e9e2cd'];
+    if (TOWN.winter && b.s % 5) return [SNOWROOFS[b.s % SNOWROOFS.length], WALLS[(b.s >> 3) % WALLS.length]]; // most roofs under snow
     return [ROOFS[b.s % ROOFS.length], WALLS[(b.s >> 3) % WALLS.length]];
   }
   const vis = [], roofBuf = new Float32Array(4096);

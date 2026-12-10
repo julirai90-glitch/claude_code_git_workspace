@@ -6,6 +6,7 @@ set -e
 case "${1:-glarus}" in
   glarus) OUT="$(dirname "$0")/../data/raw-osm.json"; BBOX="47.022,9.043,47.074,9.092" ;;
   chur) OUT="$(dirname "$0")/../../chur-spiel/data/raw-osm.json"; BBOX="46.836,9.478,46.870,9.545" ;;
+  stmoritz) OUT="$(dirname "$0")/../../stmoritz-spiel/data/raw-osm.json"; BBOX="46.481,9.818,46.508,9.866" ;;
   hombrechtikon) OUT="$(dirname "$0")/../../hombrechtikon-spiel/data/raw-osm.json"; BBOX="47.230,8.742,47.272,8.800" ;;
   *) echo "unknown town" >&2; exit 1 ;;
 esac

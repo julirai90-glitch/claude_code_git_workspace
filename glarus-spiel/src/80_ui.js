@@ -37,8 +37,11 @@ const Input = (() => {
     return m > 1 ? { x: x / m, y: y / m } : { x, y };
   }
 
+  let padBlocked = false; // an embed without allow="gamepad" throws on every call: ask once, then stop
   function pollPad() {
-    const g = navigator.getGamepads && [...navigator.getGamepads()].find(g => g);
+    if (padBlocked || !navigator.getGamepads) return;
+    let g;
+    try { g = [...navigator.getGamepads()].find(g => g); } catch { padBlocked = true; return; }
     if (!g) return;
     pad.x = Math.abs(g.axes[0]) > .15 ? g.axes[0] : 0;
     pad.y = Math.abs(g.axes[1]) > .15 ? g.axes[1] : 0;
@@ -139,8 +142,11 @@ const UI = (() => {
     c.width = Math.ceil(World.W * OV); c.height = Math.ceil(World.H * OV);
     const g = c.getContext('2d');
     g.scale(OV, OV);
-    g.fillStyle = '#33452f'; g.fillRect(0, 0, World.W, World.H);
+    const winter = TOWN.winter; // snow: cool grey instead of green, so the white roads still read
+    g.fillStyle = winter ? '#4d5961' : '#33452f'; g.fillRect(0, 0, World.W, World.H);
     const col = { forest: '#27402a', scrub: '#2e4630', water: '#3f86ad', rock: '#5c5a55', park: '#416a37', pitch: '#3e7455', parking: '#5a5d63', plaza: '#77706a', resid: '#41473c', military: '#5b5e3c', gravel: '#77715f', industry: '#4c4b49', meadow: '#40592f', farm: '#54582f', grass: '#3f5c33' };
+    if (winter) Object.assign(col, { park: '#58646b', pitch: '#5b676e', resid: '#535d63', meadow: '#58646b', farm: '#5a666d', grass: '#58646b', scrub: '#3f5148', forest: '#2d4436' });
+    col.ice = '#a9bfcc';
     for (const a of World.areas) {
       if (!col[a.l]) continue;
       g.beginPath();
@@ -159,6 +165,11 @@ const UI = (() => {
     const line = (p, w, s) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.lineWidth = w; g.strokeStyle = s; g.stroke(); };
     g.lineCap = g.lineJoin = 'round';
     for (const w of World.water) line(w.p, Math.max(w.w, 3), '#3f86ad');
+    for (const a of World.areas) if (a.l === 'ice') { // rivers run under the frozen lake
+      g.beginPath();
+      for (const r of a.rings) { g.moveTo(r[0], r[1]); for (let i = 2; i < r.length; i += 2) g.lineTo(r[i], r[i + 1]); g.closePath(); }
+      g.fillStyle = col.ice; g.fill('evenodd');
+    }
     g.fillStyle = '#a79f92';
     for (const b of World.buildings) { const p = b.p; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.fill(); }
     for (const r of World.roads) if (r.k <= 4) line(r.p, r.k === 0 ? 11 : r.k <= 2 ? 7.5 : 4.5, r.k === 0 ? '#f0d878' : r.k <= 2 ? '#e4e1d8' : '#b9b6ad');
@@ -411,7 +422,7 @@ const UI = (() => {
     const free = { label: 'Freie Fahrt', sub: TOWN.tanks ? 'Alles fahren, die Stadt erkunden, Nusstorten suchen' : `Autos nehmen, ${TOWN.story ? 'Stadt' : 'Gegend'} erkunden, ${TOWN.collect.short} suchen`,
       fn: play(() => { Game.reset(); Game.welcome(); objective(''); mapNudge(); popup(Render.touchDevice ? 'Knopf «Ein/Aus» zum Einsteigen · Radar antippen: Karte' : 'E: ein- und aussteigen · M: Karte', '#fff'); }) };
     let buttons = TOWN.story ? [
-      { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? 'Alle 10 Aufträge geschafft' : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
+      { label: done ? 'Geschichte nochmals' : s.story ? `Weiterfahren` : 'Los geht’s', sub: done ? `Alle ${STORY.length} Aufträge geschafft` : `Auftrag ${s.story + 1} von ${STORY.length}: ${STORY[s.story].title}`, primary: true,
         fn: () => { Game.reset(); brief(done ? 0 : s.story); } },
       free,
       { label: 'Kurierschicht', sub: 'Echte Adressen gegen die Uhr' + (s.best.courier ? ` · Bestwert CHF ${s.best.courier}` : ''), fn: play(() => { Game.reset(); Game.spawnNear('rathaus', 'limo', '#2f5fae', ''); Game.startCourier(); }) },
@@ -421,8 +432,9 @@ const UI = (() => {
       { ...free, primary: true },
       ...(Places.rossboden ? [{ label: 'Start beim Rossboden', sub: 'Direkt zum Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }] : []),
     ];
-    if (TOWN.story && !TOWN.sideModes) buttons = [buttons[0], free,
-      { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); Game.welcome(); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }];
+    if (TOWN.story && !TOWN.sideModes) buttons = [buttons[0], free, ...(Places.rossboden ? [
+      { label: 'Start beim Rossboden', sub: 'Freie Fahrt ab Waffenplatz', fn: play(() => { Game.reset(Places.rossboden); Game.welcome(); objective(''); popup('Die Panzer stehen auf dem Areal', '#fff'); }) }] : [])];
+    if (Game.trainOpen()) buttons.splice(2, 0, { label: `Mit dem Zug nach ${TOWN.train.to}`, sub: `${TOWN.train.line}, nächste Abfahrt ${Game.departure().dep}`, fn: () => board('station') });
     buttons.splice(1, 0, { label: 'Tutorial', sub: s.tutorialDone ? 'Schon einmal geschafft' : 'Neu hier? Alle Handgriffe in sieben Schritten', fn: play(() => Game.startTutorial()) });
     buttons.push({ label: 'Steuerung & Infos', fn: () => help(title) });
     const fs = fullscreenButton(title);
@@ -457,6 +469,43 @@ const UI = (() => {
     if (canFullscreen()) return { label: fsElement() ? 'Vollbild beenden' : 'Vollbild', fn: () => { toggleFullscreen(); setTimeout(back, 250); } };
     if (embedded) return { label: 'In neuem Tab öffnen', sub: 'Für die grosse Ansicht', fn: () => { toggleFullscreen(); back(); } };
     return null;
+  }
+
+  // ----- trains between towns -----
+  function board(kind) {
+    const T = TOWN.train;
+    if (kind === 'station') {
+      const d = Game.departure();
+      return dialog(`${T.line} nach ${T.to}`, `Abfahrt ${d.dep}, Gleis ${T.platform} · an ${d.arr}<br><span class="small">Über ${T.via}. Geld und offene Bussen reisen mit, Fahrzeuge und Wohnung bleiben hier.</span>`,
+        [{ label: 'Einsteigen', primary: true, fn: () => ride(0) }, { label: 'Später', sub: 'Frei herumfahren' }]);
+    }
+    ride(kind === 'next' ? 1 : 0);
+  }
+  function ride(later) {
+    const T = TOWN.train, d = Game.departure(later), wasFs = !!fsElement();
+    hideModal(); mode = 'train'; Input.release(); document.body.classList.remove('playing');
+    const fill = c => c.replace('{dep}', d.dep).replace('{arr}', d.arr).replace('{line}', T.line).replace('{platform}', T.platform);
+    Train.ride({ reverse: T.reverse, captions: T.captions.map(([t, c]) => [t, fill(c)]) }, () => {
+      try { sessionStorage.setItem('train-fs', wasFs ? '1' : ''); } catch { /* ignore */ }
+      location.href = T.href + (location.protocol === 'file:' ? 'index.html' : '') + '#arrive'; // file:// does not open a folder's index
+    });
+  }
+  // arriving by train from the other town: step off at the station
+  function arrive() {
+    const T = TOWN.train, s = Game.save;
+    let wasFs = false;
+    try { wasFs = sessionStorage.getItem('train-fs') === '1'; sessionStorage.removeItem('train-fs'); } catch { /* ignore */ }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    Game.reset(Places[T.place]);
+    mode = 'dialog';
+    show(`<p class="kicker">${T.line} · Endstation</p><h2>${T.arrival[0]}</h2><p class="quote">${T.arrival[1]}</p><p class="small">Kontostand CHF ${s.money}${s.debt ? ` · offene Bussen CHF ${s.debt}` : ''}</p>`, [
+      { label: 'Aussteigen', primary: true, fn: () => {
+        if ((wasFs || (embedded && Render.touchDevice)) && canFullscreen() && !fsElement()) toggleFullscreen();
+        resume(); Game.reset(Places[T.place]);
+        if (TOWN.story && s.story === 0) setTimeout(() => brief(0), 400);
+        else popup(TOWN.story && s.story < STORY.length ? 'Der nächste Auftrag wartet (orange auf der Karte)' : `Willkommen zurück in ${TOWN.towns[0]}`, '#fff');
+      } },
+      { label: 'Zum Hauptmenü', fn: title }]);
   }
 
   function help(back) {
@@ -808,7 +857,7 @@ const UI = (() => {
     document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
   }
 
-  return { shop, tuning, extrablatt, side, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
+  return { board, arrive, shop, tuning, extrablatt, side, flash, clearHud, LANDMARKS, init, title, brief, dialog, finale, objective, timer, popup, popupOnce, big, carName, say, frame, action, openMap, closeMap, fmt, resume, pause,
     get mode() { return mode; }, modalOpen: () => !modal.hidden,
     takeConfetti() { const c = confetti; confetti = 0; return c; } };
 })();

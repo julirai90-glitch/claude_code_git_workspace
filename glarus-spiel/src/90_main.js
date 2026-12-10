@@ -191,6 +191,12 @@
       if (Game.save.collected.includes(c.id) || Math.abs(c.x - cam.x) > 200 || Math.abs(c.y - cam.y) > 200) continue;
       const bob = Math.sin(time * 3 + c.id) * .25;
       ctx.fillStyle = 'rgba(255,255,190,.35)'; ctx.beginPath(); ctx.arc(c.x, c.y, 1.9 + bob, 0, TAU); ctx.fill();
+      if (TOWN.collect.shape === 'hufeisen') { // a horseshoe
+        ctx.strokeStyle = '#6d6f73'; ctx.lineWidth = .42; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(c.x, c.y + bob, .75, Math.PI * .85, Math.PI * 2.15); ctx.stroke();
+        ctx.strokeStyle = '#c9ccd1'; ctx.lineWidth = .14; ctx.beginPath(); ctx.arc(c.x, c.y + bob - .05, .75, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        continue;
+      }
       if (TOWN.collect.shape === 'torte') { // a nut cake
         ctx.fillStyle = '#b07a35'; ctx.beginPath(); ctx.arc(c.x, c.y + bob, 1, 0, TAU); ctx.fill();
         ctx.fillStyle = '#d9a552'; ctx.beginPath(); ctx.arc(c.x, c.y - .18 + bob, .82, 0, TAU); ctx.fill();
@@ -453,7 +459,7 @@
     Game.reset();
     cam.x = TOWN.title.x; cam.y = TOWN.title.y;
     AI.populate(1, { x: cam.x, y: cam.y }, true);
-    UI.title();
+    if (TOWN.train && location.hash.includes('arrive')) UI.arrive(); else UI.title();
     $('loading').remove();
     window.__game = { Transit, arrows, Game, World, Ent, AI, UI, Render, Input, Places, STORY,
       // deterministic stepping for automated tests

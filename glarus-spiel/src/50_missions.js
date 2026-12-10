@@ -1,6 +1,7 @@
 // ---------- places, story missions and side modes ----------
 // All characters and errands are invented. Places are real (OpenStreetMap).
-const Places = Object.fromEntries(Object.entries(TOWN.places).map(([key, [x, y, name]]) => [key, { ...World.snap(x, y), name }]));
+// a fourth entry `true` keeps the point where it is (e.g. out on a frozen lake) instead of snapping it to the nearest road
+const Places = Object.fromEntries(Object.entries(TOWN.places).map(([key, [x, y, name, free]]) => [key, { ...(free ? { x, y } : World.snap(x, y)), name }]));
 
 const LOOP = TOWN.loop;
 

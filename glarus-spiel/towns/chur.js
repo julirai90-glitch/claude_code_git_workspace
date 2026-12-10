@@ -43,6 +43,19 @@ const TOWN = {
   edgeMarkers: true,
   tanks: true,
   heightNote: 'Gelände: Höhendaten von swisstopo.',
+  wallet: 'gr', // shared with St. Moritz
+  // Train to St. Moritz, opens after story job 5. Times: IR 38, Chur ab xx.58 (Gleis 10), St. Moritz an xx.55,
+  // checked on transport.opendata.ch on 10.12.2026 (timetables 2026 and 2027).
+  train: {
+    to: 'St. Moritz', href: '../stmoritz-spiel/', place: 'bahnhof', unlock: 5, line: 'IR 38', platform: '10', minute: 58, minutes: 117,
+    via: 'Thusis, Filisur, Bergün und den Albulatunnel',
+    captions: [[0, '<b>{line}</b> · Chur ab {dep}, Gleis {platform}'], [3.5, 'Reichenau-Tamins · Thusis · Tiefencastel'], [7, 'Filisur · Landwasserviadukt'],
+      [12.5, 'Bergün · Preda'], [15.5, 'Albulatunnel'], [18, 'Samedan · Celerina · <b>St. Moritz an {arr}</b>']],
+    arrival: ['Zurück in Chur', 'Bahnhofplatz, Feierabendverkehr. Das Medienhaus ist nicht weit.'],
+    job: { title: 'Der Zug ins Engadin', who: 'Ladina', reward: 0, train: true, from: 'medienhaus',
+      brief: '«Morgen brauchen wir dich in St. Moritz: White Turf, Pferderennen auf dem gefrorenen See. Der Zug fährt gleich. Schaffst du das?»',
+      steps: [{ k: 'go', to: 'bahnhof', time: 1.05, onFoot: true, text: 'Zum Bahnhof' }] },
+  },
 };
 
 // The story: one day as a trainee. Characters and events are invented.

@@ -3,7 +3,13 @@
 Fahrspiel aus der Vogelperspektive auf dem echten Stadtplan von Glarus, Ennenda, Netstal und Riedern.
 Eine Datei, kein Server, keine Bibliotheken: **`index.html` im Browser öffnen**.
 
-## Stand (04.12.2026) – Einstieg für neue Sessions
+## Stand (10.12.2026) – Einstieg für neue Sessions
+
+**Neu 10.12.2026: Kapitel 2 St. Moritz** (`../stmoritz-spiel/`, Details dort im README). Entscheide des Users:
+St. Moritz zuerst (vor Davos), Winter mit befahrbarem See, Geschichte der Volontärin oder des Volontärs geht weiter,
+Zug als Szene (nicht spielbar), Zug in Chur nach 5 statt 10 Aufträgen, Geld reist mit. Umsetzung: eigene Seite pro Ort,
+Wechsel per Navigation (`#arrive`), gemeinsames Portemonnaie `wallet-gr`. Neue Tests: `test/train.js`, St.-Moritz-Läufe in `run.sh`.
+**Noch nicht veröffentlicht** (Push nur auf ausdrücklichen Satz des Users).
 
 **Online (gh-pages, öffentlich), alle drei aus demselben Kern:**
 - Glarus «Zigerkurier»: <https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-spiel/>
@@ -77,7 +83,7 @@ Artikel-Bausteine, redigierter Einstieg und Bildlinks: lokale, nicht eingecheckt
    Durchzwängen an Ecken), Ursache nie direkt beobachtet. Testfahrer: Chur-Aufträge 3/4/6 scheitern gelegentlich.
 3. *User:* Artikel Glarus (Bausteine in `ARTIKEL.md`), später Chur; gegenseitig verlinken.
 4. *Claude, ab Dezember 2027:* Fahrplan neu einlesen (eingebaut: 2026 bis 12.12.2026, 2027 bis 11.12.2027).
-5. *Ideen, nicht beauftragt:* weitere Orte per Zug (z. B. St. Moritz, freischalten nach Abschluss), Aufträge und Busse
+5. *Ideen, nicht beauftragt:* weitere Orte per Zug (St. Moritz gebaut 10.12.; Davos mit WEF, Vereina-Autoverlad, Glarus über Ziegelbrücke), Aufträge und Busse
    für Hombrechtikon (GTFS-ZIPs neu laden), Linie selbst fahren (Bus Stufe 2), Echtzeit (Stufe 3, braucht Server + Key),
    journalistische Datenfahrt (siehe lokale, nicht eingecheckte `IDEEN.md`).
 

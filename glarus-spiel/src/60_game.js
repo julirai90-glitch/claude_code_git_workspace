@@ -4,7 +4,13 @@ const Game = (() => {
   const defaults = () => ({ money: 0, debt: 0, home: null, rentClock: 0, garage: [], story: 0, collected: [], best: {}, sound: true, radio: 1, ghost: null, deeds: {} });
   let save = defaults();
   try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch { /* private mode / file:// */ }
-  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* ignore */ } };
+  // towns linked by train share one wallet (money and open fines travel along)
+  const WALLET = TOWN.wallet ? 'wallet-' + TOWN.wallet : null;
+  if (WALLET) try { const w = JSON.parse(localStorage.getItem(WALLET) || 'null'); if (w) { save.money = w.money; save.debt = w.debt; } } catch { /* ignore */ }
+  const persist = () => { try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    if (WALLET) localStorage.setItem(WALLET, JSON.stringify({ money: save.money, debt: save.debt || 0 }));
+  } catch { /* ignore */ } };
 
   const player = { x: 0, y: 0, a: 0, vehicle: null, ride: null, down: 0, shirt: '#f2c230', hair: '#3a2414', step: 0, moving: false };
   const S = {
@@ -131,6 +137,7 @@ const Game = (() => {
     Ent.clear(); AI.reset(); Transit.reset();
     S.heat = 0; S.evade = 0; S.bust = 0; S.atHouse = false; S.job = null; S.waypoint = null; S.gps = null; S.route = null; S.drift = 0; S.nearMiss.clear();
     S.boost = .35; S.combo = 0; S.todTarget = null; S.tod = 0; S.freeClock = 0;
+    S.trainArmed = false; S.offerArmed = false;
     player.x = at.x; player.y = at.y; player.a = 0; player.vehicle = null; player.down = 0;
     UI.objective(''); UI.timer(null); UI.say(null); UI.clearHud();
     Render.cam.x = at.x; Render.cam.y = at.y;
@@ -423,7 +430,8 @@ const Game = (() => {
 
   function startStory(index) {
     leaveBus(true);
-    const m = index < 0 ? TOWN.sideJob : STORY[index]; // -1: the newsroom's side job
+    const m = index === -2 ? TOWN.train.job : index < 0 ? TOWN.sideJob : STORY[index]; // -1: the newsroom's side job, -2: catch the train
+    if (m.train) m.steps[0].text = `Zum Bahnhof! Der ${TOWN.train.line} fährt um ${departure().dep}`;
     if (S.job) endJob(false, null, true);
     S.heat = 0;
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
@@ -581,6 +589,13 @@ const Game = (() => {
     if (silent) return;
     if (job.type === 'story') {
       const m = job.def;
+      if (success && m.train) { save.trainTaken = true; persist(); Sound.success(); return UI.board('caught'); }
+      if (!success && m.train) {
+        Sound.fail();
+        return UI.dialog('Zug verpasst', `Der ${TOWN.train.line} ist weg. Der nächste fährt in einer Stunde.`, [
+          { label: 'Auf den nächsten Zug warten', sub: `Abfahrt ${departure(1).dep}`, primary: true, fn: () => UI.board('next') },
+          { label: 'Frei herumfahren' }]);
+      }
       if (success) {
         let reward = m.reward;
         const intact = job.steps.some(s => s.fragile);
@@ -592,6 +607,11 @@ const Game = (() => {
         const buttons = [];
         if (job.index >= 0 && job.index + 1 < STORY.length) buttons.push({ label: 'Nächster Auftrag', fn: () => UI.brief(job.index + 1) });
         buttons.push({ label: 'Frei herumfahren' });
+        const T = TOWN.train;
+        if (T && T.job && job.index === T.unlock - 1 && !save.trainTaken) { // the next town opens up
+          buttons.unshift({ label: T.job.title, sub: `Nach ${T.to}, Abfahrt ${departure().dep}`, primary: true, fn: () => { UI.resume(); startStory(-2); } });
+          return UI.dialog('Geschafft!', `${m.done}  – ${m.who}<br><b>+ CHF ${reward}</b><br><br>${T.job.brief}  – ${T.job.who}`, buttons);
+        }
         UI.dialog('Geschafft!', `${m.done}  – ${m.who}<br><b>+ CHF ${reward}</b>`, buttons);
       } else {
         Sound.fail();
@@ -917,7 +937,7 @@ const Game = (() => {
     } else if (st.k === 'go') {
       const t = job.stepTarget;
       const near = dist(f.x, f.y, t.x, t.y) < 9;
-      if (near && player.vehicle && f.speed < 7) {
+      if (near && (player.vehicle || st.onFoot) && f.speed < 7) { // onFoot: you may also run there (to the train)
         if (st.sameCar && player.vehicle !== job.car) { UI.objective('Nicht ohne das richtige Fahrzeug!'); return; }
         if (job.type === 'courier') {
           job.count++; job.earned += job.pay; money(job.pay, 'geliefert'); Sound.pickup(); courierNext(); return;
@@ -1045,6 +1065,17 @@ const Game = (() => {
     Render.cam.x = (player.x + car.x) / 2; Render.cam.y = (player.y + car.y) / 2;
   }
 
+  // Trains to the next town (TOWN.train): next departure at the real minute, by the device clock.
+  const trainOpen = () => !!TOWN.train && save.story >= TOWN.train.unlock;
+  function departure(later = 0) {
+    const T = TOWN.train, d = new Date(), p = n => String(n).padStart(2, '0');
+    if (d.getMinutes() >= T.minute) d.setHours(d.getHours() + 1);
+    d.setHours(d.getHours() + later, T.minute, 0, 0);
+    const a = new Date(d.getTime() + T.minutes * 60000);
+    return { dep: `${d.getHours()}.${p(d.getMinutes())}`, arr: `${a.getHours()}.${p(a.getMinutes())}` };
+  }
+  const station = () => trainOpen() && !S.job ? Places[TOWN.train.place] : null;
+
   // Where the next story job waits while roaming freely.
   const storyMarker = () => !S.job && save.story < STORY.length ? Places[TOWN.offerPlace] : null;
 
@@ -1060,6 +1091,8 @@ const Game = (() => {
     }
     const offer = storyMarker();
     if (offer) out.push({ x: offer.x, y: offer.y, offer: true, name: 'Auftrag' });
+    const st = station();
+    if (st) out.push({ x: st.x, y: st.y, offer: true, name: `Zug nach ${TOWN.train.to}` });
     if (S.waypoint) out.push({ x: S.waypoint.x, y: S.waypoint.y, way: true });
     return out;
   }
@@ -1140,6 +1173,12 @@ const Game = (() => {
       const d = dist(f.x, f.y, offer.x, offer.y);
       if (d > 14) S.offerArmed = true;
       else if (d < 5 && f.speed < 6 && S.offerArmed) { S.offerArmed = false; UI.brief(save.story); }
+    }
+    const st = station();
+    if (st) {
+      const d = dist(f.x, f.y, st.x, st.y);
+      if (d > 14) S.trainArmed = true;
+      else if (d < 5 && f.speed < 6 && S.trainArmed && !stars()) { S.trainArmed = false; UI.board('station'); } // not while wanted
     }
     const v = player.vehicle;
     S.workshop = v && !v.type.tank && Ent.speedOf(v) < 6 && garages.some(g => dist(v.x, v.y, g.x, g.y) < 8.5) ? v : null;
@@ -1430,7 +1469,7 @@ const Game = (() => {
     Ent.updateEffects(dt);
   }
 
-  return { homes, home, SHOP, TUNING, rentHome, leaveHome, buyVehicle, tune, pay, canBuy, startService, owned, startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
+  return { trainOpen, departure, homes, home, SHOP, TUNING, rentHome, leaveHome, buyVehicle, tune, pay, canBuy, startService, owned, startTutorial, tutorialNext, hijack, nearestLineBus, leaveBus, save, persist, player, S, stars, focus, reset, update, enterExit, nearestCar, startStory, startCourier, startStreets, startLap,
     endJob, welcome, officers, targets, storyMarker, collectibles, garages, radars, policeStation, crime, money, teleport, spawnNear,
     resetSave() { Object.assign(save, defaults()); persist(); clearOwned(); } };
 })();

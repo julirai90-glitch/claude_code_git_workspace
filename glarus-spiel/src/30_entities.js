@@ -48,6 +48,7 @@ const Ent = (() => {
     const surf = v.surf || 'road';
     let max = t.max * (1 + .12 * tune.engine), grip = t.grip, drag = .12;
     if (!t.offroad && surf === 'grass') { max *= .62; grip *= .55; drag = .35; }
+    if (surf === 'ice') { grip *= t.tank ? .5 : .14; drag = .04; } // frozen lake: long slides
     if (surf === 'forest') { max *= t.offroad ? .75 : .28; grip *= .6; drag = t.offroad ? .2 : 1.4; }
     if (v.hp < 30) max *= .6;
     // hills: uphill costs speed, downhill pushes (much gentler on the road)

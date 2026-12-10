@@ -28,7 +28,7 @@ const { open } = require('./lib');
       return window.__play(900);
     }, i);
     } while (!process.env.TOWN && i === 7 && !/Geschafft/.test(r.title) && tries < 3);
-    const ok = !r.open && /Geschafft|Landsgemeinde|Druck/.test(r.title);
+    const ok = !r.open && /Geschafft|Landsgemeinde|Druck|im Zug/.test(r.title);
     if (!ok) failed++;
     console.log(ok ? 'PASS' : 'FAIL', 'mission', i + 1, tries > 1 ? `(try ${tries})` : '', `${r.seconds}s game, ${((Date.now() - started) / 1000).toFixed(0)}s wall`, r.title, ok ? '' : JSON.stringify(r));
   }

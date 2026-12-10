@@ -103,6 +103,11 @@ const World = (() => {
 
   // areas & water
   const areas = D.areas.map(a => { const rings = a.r.map(m); return { l: D.layers[a.l], rings, bb: bbox(rings.flatMap(r => Array.from(r))) }; });
+  // frozen lakes (TOWN.ice: one point inside each): drivable ice instead of water
+  if (TOWN.ice) {
+    if (!D.layers.includes('ice')) D.layers.splice(D.layers.indexOf('water') + 1, 0, 'ice');
+    for (const a of areas) if (a.l === 'water' && TOWN.ice.some(([x, y]) => a.rings.reduce((inside, r) => inRing(x, y, r) ? !inside : inside, false))) a.l = 'ice';
+  }
   const areaGrid = new Grid(64);
   for (const a of areas) areaGrid.add(a, ...a.bb);
   const water = D.water.map(w => ({ p: m(w.p), w: w.w, k: w.k, n: w.n >= 0 ? D.names[w.n] : '' }));
@@ -147,6 +152,7 @@ const World = (() => {
   // `ford`: a tank may wade through the rivers listed in TOWN.fordable
   function isWater(x, y, ford) {
     if (roadAt(x, y, 0.6)) return false; // bridges and fords along roads
+    if (TOWN.ice && areaAt(x, y) === 'ice') return false;
     if (ford && TOWN.fordable.length) {
       for (const s of waterGrid.query(x - 25, y - 25, x + 25, y + 25, tmpW))
         if (TOWN.fordable.includes(s.n) && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r + 14) ** 2) return false;
@@ -159,6 +165,7 @@ const World = (() => {
   function surface(x, y) {
     if (roadAt(x, y, 0.3)) return 'road';
     const a = areaAt(x, y);
+    if (a === 'ice') return 'ice';
     if (a === 'parking' || a === 'plaza' || a === 'industry' || a === 'resid') return 'road';
     if (a === 'forest' || a === 'scrub') return 'forest';
     if (a === 'rock') return 'forest';

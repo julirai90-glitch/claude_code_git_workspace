@@ -8,4 +8,6 @@ run() { name=$1; shift; echo "== $name"; "$@" || failed="$failed $name"; }
 for t in missions modes edges keyboard mobile soak sweep chur shop tutorial; do run "$t" node test/$t.js; done
 for t in missions shop tutorial; do run "chur-$t" env TOWN=chur node test/$t.js; done
 for t in soak sweep shop tutorial; do run "hombrechtikon-$t" env TOWN=hombrechtikon node test/$t.js; done
+for t in missions soak shop tutorial; do run "stmoritz-$t" env TOWN=stmoritz node test/$t.js; done
+run train node test/train.js
 [ -z "$failed" ] && echo "ALL SUITES PASSED" || { echo "FAILED:$failed"; exit 1; }
