@@ -53,8 +53,8 @@ const TOWN = {
       [12.5, 'Bergün · Preda'], [15.5, 'Albulatunnel'], [18, 'Samedan · Celerina · <b>St. Moritz an {arr}</b>']],
     arrival: ['Zurück in Chur', 'Bahnhofplatz, Feierabendverkehr. Das Medienhaus ist nicht weit.'],
     job: { title: 'Der Zug ins Engadin', who: 'Ladina', reward: 0, train: true, from: 'medienhaus',
-      brief: '«Morgen brauchen wir dich in St. Moritz: White Turf, Pferderennen auf dem gefrorenen See. Der Zug fährt gleich. Schaffst du das?»',
-      steps: [{ k: 'go', to: 'bahnhof', time: 1.05, onFoot: true, text: 'Zum Bahnhof' }] },
+      brief: '«Morgen ist in St. Moritz White Turf, Pferderennen auf dem gefrorenen See, und wir brauchen dich dort. Du fährst heute Abend noch. Der Zug fährt gleich – schaffst du das?»',
+      steps: [{ k: 'go', to: 'bahnhof', time: 1.05, onFoot: true, catchTrain: true, text: 'Zum Bahnhof!' }] },
   },
 };
 

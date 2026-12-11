@@ -4,7 +4,7 @@ const Transit = (() => {
   const feeds = (MAP.bus && MAP.bus.feeds) || [];
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
-  let clock = () => new Date(); // replaceable by the tests
+  let clock = () => Clock.now(); // the game clock; replaceable by the tests
 
   function feedFor(date) {
     const d = ymd(date);

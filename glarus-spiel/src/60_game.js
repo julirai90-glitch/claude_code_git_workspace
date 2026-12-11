@@ -431,7 +431,6 @@ const Game = (() => {
   function startStory(index) {
     leaveBus(true);
     const m = index === -2 ? TOWN.train.job : index < 0 ? TOWN.sideJob : STORY[index]; // -1: the newsroom's side job, -2: catch the train
-    if (m.train) m.steps[0].text = `Zum Bahnhof! Der ${TOWN.train.line} fährt um ${departure().dep}`;
     if (S.job) endJob(false, null, true);
     S.heat = 0;
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
@@ -478,7 +477,7 @@ const Game = (() => {
     const job = S.job;
     job.i++;
     if (job.i >= job.steps.length) return endJob(true);
-    const st = job.steps[job.i];
+    let st = job.steps[job.i];
     job.step = st; job.clock = null; job.stepTarget = null; job.list = null; job.hold = 0;
     if (st.k === 'enter') {
       if (st.spawn.at) { // an exact spot off the carriageway, parked along the nearest road
@@ -490,6 +489,11 @@ const Game = (() => {
     } else if (st.k === 'go') {
       job.stepTarget = target(st.to);
       if (st.time) { const f = focus(); job.clock = timeFor([f, job.stepTarget], st.time); }
+      if (st.catchTrain && job.clock) { // the real departure: set the game clock so it comes when the countdown ends
+        const d = departure(0, job.clock);
+        Clock.at(new Date(d.at.getTime() - job.clock * 1000));
+        job.step = st = { ...st, text: `${st.text} Der ${TOWN.train.line} fährt um ${d.dep}.` };
+      }
       if (st.pickup) {
         job.waiting = Ent.makePed(job.stepTarget.x + 2.5, job.stepTarget.y + 1);
         job.waiting.fixed = true; job.waiting.shirt = '#2f3540';
@@ -1067,12 +1071,15 @@ const Game = (() => {
 
   // Trains to the next town (TOWN.train): next departure at the real minute, by the device clock.
   const trainOpen = () => !!TOWN.train && save.story >= TOWN.train.unlock;
-  function departure(later = 0) {
-    const T = TOWN.train, d = new Date(), p = n => String(n).padStart(2, '0');
-    if (d.getMinutes() >= T.minute) d.setHours(d.getHours() + 1);
-    d.setHours(d.getHours() + later, T.minute, 0, 0);
+  // `lead`: seconds still needed to reach the platform. A train that left less than a minute ago still counts
+  // (you just caught it when the countdown ended).
+  function departure(later = 0, lead = 0) {
+    const T = TOWN.train, now = Clock.now(), p = n => String(n).padStart(2, '0');
+    const d = new Date(now); d.setMinutes(T.minute, 0, 0);
+    while (d.getTime() < now.getTime() + lead * 1000 - 60000) d.setHours(d.getHours() + 1);
+    d.setHours(d.getHours() + later);
     const a = new Date(d.getTime() + T.minutes * 60000);
-    return { dep: `${d.getHours()}.${p(d.getMinutes())}`, arr: `${a.getHours()}.${p(a.getMinutes())}` };
+    return { at: d, arrAt: a, dep: `${d.getHours()}.${p(d.getMinutes())}`, arr: `${a.getHours()}.${p(a.getMinutes())}` };
   }
   const station = () => trainOpen() && !S.job ? Places[TOWN.train.place] : null;
 

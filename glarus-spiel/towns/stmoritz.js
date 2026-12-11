@@ -16,7 +16,7 @@ const TOWN = {
   sideModes: false,
   offerPlace: 'rathaus',
   medienhaus: null,
-  finale: { title: 'Die Bilder sind im Zug', extra: 'Kurz nach Mitternacht liegen sie in Chur auf dem Tisch. Die Frontseite steht.' },
+  finale: { title: 'Die Bilder sind im Zug', extra: 'Knapp zwei Stunden später liegen sie in Chur auf dem Tisch. Die Frontseite steht.', train: true },
   towns: ['St. Moritz'],
   places: {
     start: [2059, 1152, 'Bahnhof'], bahnhof: [2059, 1152, 'Bahnhof'], rathaus: [1659, 1134, 'Rathaus'],
@@ -54,14 +54,15 @@ const TOWN = {
     via: 'Samedan, den Albulatunnel, Bergün und Filisur',
     captions: [[0, '<b>{line}</b> · St. Moritz ab {dep}, Gleis {platform}'], [2.5, 'Celerina · Samedan'], [4, 'Albulatunnel'], [6.5, 'Preda · Bergün'],
       [9.5, 'Filisur · Landwasserviadukt'], [15, 'Tiefencastel · Thusis · Reichenau-Tamins'], [18.5, '<b>Chur an {arr}</b>']],
-    arrival: ['Willkommen in St. Moritz', 'Der Bahnhof liegt unten am See, das Dorf oben am Hang. Es ist kalt, und das Eis trägt.'],
+    arrival: ['Willkommen in St. Moritz', 'Der Bahnhof liegt unten am See, das Dorf oben am Hang. Es ist kalt, und das Eis trägt. Die Nacht verbringst du im Personalzimmer, morgen früh geht es los.'],
+    morning: true, // the first story job starts the next morning
   },
 };
 
 // The story: the White Turf weekend. Characters and events are invented.
 TOWN.jobs = [
   { title: 'Schief, aber gerade', who: 'Corina', reward: 220, tod: .2, from: 'bahnhof',
-    brief: '«Willkommen im Engadin. Ich bin Corina, ich mache die Bilder. Erstes Motiv: der Schiefe Turm. Fotografier ihn so, dass er schief aussieht und nicht du.»',
+    brief: '«Guten Morgen und willkommen im Engadin. Ich bin Corina, ich mache die Bilder. Erstes Motiv: der Schiefe Turm. Fotografier ihn so, dass er schief aussieht und nicht du.»',
     done: '«Der Turm schief, der Horizont gerade. Du darfst bleiben.»',
     steps: [
       { k: 'go', to: 'turm', time: 1.7, text: 'Hinauf ins Dorf, zum Schiefen Turm', say: 'Das Dorf liegt oben. Alles hier liegt oben.' },
@@ -93,11 +94,11 @@ TOWN.jobs = [
     done: '«Kein Pferd im Wasser. Wir schreiben: Gerücht falsch. Auch das ist eine Nachricht.»',
     steps: [{ k: 'multi', to: ['see', 'ludains', 'polizei'], time: 1.3, text: 'Prüfe das Gerücht an drei Stellen',
       notes: ['«Alle Pferde im Stall. Ich habe sie gerade gezählt.»', '«Bei uns ist nur das Eis in der Halle. Und das ist ganz.»', '«Keine Meldung. Wir hätten es als Erste gewusst.»'] }] },
-  { title: 'Der letzte Zug', who: 'Corina', reward: 1500, tod: 1, from: 'seeBad', finale: true,
-    brief: '«Die Speicherkarte mit allen Bildern muss mit dem letzten Zug nach Chur. Sonst gibt es morgen keine Frontseite. Das Motorrad steht hier. Los!»',
-    done: '«Eingestiegen, Tür zu, Zug weg. Ladina hat geschrieben: ‹Gute Bilder. Gute Arbeit.›»',
+  { title: 'Die Speicherkarte', who: 'Corina', reward: 1500, tod: 1, from: 'seeBad', finale: true,
+    brief: '«Die Speicherkarte mit allen Bildern muss mit dem nächsten Zug nach Chur, und du fährst mit. Sonst gibt es morgen keine Frontseite. Das Motorrad steht hier. Los!»',
+    done: '«Gerade noch. Ladina hat geschrieben: ‹Gute Bilder. Gute Arbeit.› Steig ein, der Zug wartet nicht.»',
     steps: [
       { k: 'enter', spawn: { type: 'motorrad', near: 'seeBad', colour: '#c8312b' }, text: 'Nimm das Motorrad am Seeufer' },
-      { k: 'go', to: 'bahnhof', time: 1.15, text: 'Zum Bahnhof, bevor der Zug fährt!', say: 'Über das Eis ist kürzer. Und rutschiger.' },
+      { k: 'go', to: 'bahnhof', time: 1.15, onFoot: true, catchTrain: true, text: 'Zum Bahnhof!', say: 'Über das Eis ist kürzer. Und rutschiger.' },
     ] },
 ];

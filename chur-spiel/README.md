@@ -9,6 +9,11 @@ Einbetten: siehe `EMBED.md`.
 
 **Stand, Entscheide und offene Punkte:** im README des gemeinsamen Spielkerns, `../glarus-spiel/README.md` (Abschnitt «Stand»).
 
+## Zug nach St. Moritz (Kapitel 2)
+
+Nach Auftrag 5 schickt Ladina einen zum Bahnhof: Mit dem IR 38 geht es nach St. Moritz (gezeichnete Fahrszene,
+danach die St.-Moritz-Seite). Geld und Bussen reisen mit. Details, Fahrplan und Quellen: `../stmoritz-spiel/README.md`.
+
 ## Was echt ist und was nicht
 
 | Echt (Quelle) | Erfunden, geschätzt oder vereinfacht |

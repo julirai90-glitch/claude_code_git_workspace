@@ -325,8 +325,8 @@ const TOWN = {
       [12.5, 'Bergün · Preda'], [15.5, 'Albulatunnel'], [18, 'Samedan · Celerina · <b>St. Moritz an {arr}</b>']],
     arrival: ['Zurück in Chur', 'Bahnhofplatz, Feierabendverkehr. Das Medienhaus ist nicht weit.'],
     job: { title: 'Der Zug ins Engadin', who: 'Ladina', reward: 0, train: true, from: 'medienhaus',
-      brief: '«Morgen brauchen wir dich in St. Moritz: White Turf, Pferderennen auf dem gefrorenen See. Der Zug fährt gleich. Schaffst du das?»',
-      steps: [{ k: 'go', to: 'bahnhof', time: 1.05, onFoot: true, text: 'Zum Bahnhof' }] },
+      brief: '«Morgen ist in St. Moritz White Turf, Pferderennen auf dem gefrorenen See, und wir brauchen dich dort. Du fährst heute Abend noch. Der Zug fährt gleich – schaffst du das?»',
+      steps: [{ k: 'go', to: 'bahnhof', time: 1.05, onFoot: true, catchTrain: true, text: 'Zum Bahnhof!' }] },
   },
 };
 
@@ -496,6 +496,15 @@ class Heap {
   }
   get size() { return this.a.length; }
 }
+
+// Game clock: device time plus an offset. Catching a train moves it so the real departure minute falls when the
+// countdown ends; arriving sets it to the arrival time. Kept for the browser session (also across the town pages).
+const Clock = (() => {
+  let off = 0;
+  try { off = +sessionStorage.getItem('clock-offset') || 0; } catch { /* ignore */ }
+  const set = ms => { off = ms; try { sessionStorage.setItem('clock-offset', String(ms)); } catch { /* ignore */ } };
+  return { now: () => new Date(Date.now() + off), at: date => set(date.getTime() - Date.now()) };
+})();
 
 // ---------- world: geometry, collision data, road graph ----------
 const World = (() => {
@@ -2501,7 +2510,7 @@ const Transit = (() => {
   const feeds = (MAP.bus && MAP.bus.feeds) || [];
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
-  let clock = () => new Date(); // replaceable by the tests
+  let clock = () => Clock.now(); // the game clock; replaceable by the tests
 
   function feedFor(date) {
     const d = ymd(date);
@@ -3230,7 +3239,6 @@ const Game = (() => {
   function startStory(index) {
     leaveBus(true);
     const m = index === -2 ? TOWN.train.job : index < 0 ? TOWN.sideJob : STORY[index]; // -1: the newsroom's side job, -2: catch the train
-    if (m.train) m.steps[0].text = `Zum Bahnhof! Der ${TOWN.train.line} fährt um ${departure().dep}`;
     if (S.job) endJob(false, null, true);
     S.heat = 0;
     for (let i = Ent.vehicles.length - 1; i >= 0; i--) if (Ent.vehicles[i].ai && Ent.vehicles[i].ai.kind === 'police') Ent.vehicles.splice(i, 1);
@@ -3277,7 +3285,7 @@ const Game = (() => {
     const job = S.job;
     job.i++;
     if (job.i >= job.steps.length) return endJob(true);
-    const st = job.steps[job.i];
+    let st = job.steps[job.i];
     job.step = st; job.clock = null; job.stepTarget = null; job.list = null; job.hold = 0;
     if (st.k === 'enter') {
       if (st.spawn.at) { // an exact spot off the carriageway, parked along the nearest road
@@ -3289,6 +3297,11 @@ const Game = (() => {
     } else if (st.k === 'go') {
       job.stepTarget = target(st.to);
       if (st.time) { const f = focus(); job.clock = timeFor([f, job.stepTarget], st.time); }
+      if (st.catchTrain && job.clock) { // the real departure: set the game clock so it comes when the countdown ends
+        const d = departure(0, job.clock);
+        Clock.at(new Date(d.at.getTime() - job.clock * 1000));
+        job.step = st = { ...st, text: `${st.text} Der ${TOWN.train.line} fährt um ${d.dep}.` };
+      }
       if (st.pickup) {
         job.waiting = Ent.makePed(job.stepTarget.x + 2.5, job.stepTarget.y + 1);
         job.waiting.fixed = true; job.waiting.shirt = '#2f3540';
@@ -3866,12 +3879,15 @@ const Game = (() => {
 
   // Trains to the next town (TOWN.train): next departure at the real minute, by the device clock.
   const trainOpen = () => !!TOWN.train && save.story >= TOWN.train.unlock;
-  function departure(later = 0) {
-    const T = TOWN.train, d = new Date(), p = n => String(n).padStart(2, '0');
-    if (d.getMinutes() >= T.minute) d.setHours(d.getHours() + 1);
-    d.setHours(d.getHours() + later, T.minute, 0, 0);
+  // `lead`: seconds still needed to reach the platform. A train that left less than a minute ago still counts
+  // (you just caught it when the countdown ended).
+  function departure(later = 0, lead = 0) {
+    const T = TOWN.train, now = Clock.now(), p = n => String(n).padStart(2, '0');
+    const d = new Date(now); d.setMinutes(T.minute, 0, 0);
+    while (d.getTime() < now.getTime() + lead * 1000 - 60000) d.setHours(d.getHours() + 1);
+    d.setHours(d.getHours() + later);
     const a = new Date(d.getTime() + T.minutes * 60000);
-    return { dep: `${d.getHours()}.${p(d.getMinutes())}`, arr: `${a.getHours()}.${p(a.getMinutes())}` };
+    return { at: d, arrAt: a, dep: `${d.getHours()}.${p(d.getMinutes())}`, arr: `${a.getHours()}.${p(a.getMinutes())}` };
   }
   const station = () => trainOpen() && !S.job ? Places[TOWN.train.place] : null;
 
@@ -4905,22 +4921,28 @@ const UI = (() => {
     hideModal(); mode = 'train'; Input.release(); document.body.classList.remove('playing');
     const fill = c => c.replace('{dep}', d.dep).replace('{arr}', d.arr).replace('{line}', T.line).replace('{platform}', T.platform);
     Train.ride({ reverse: T.reverse, captions: T.captions.map(([t, c]) => [t, fill(c)]) }, () => {
-      try { sessionStorage.setItem('train-fs', wasFs ? '1' : ''); } catch { /* ignore */ }
+      try { sessionStorage.setItem('train-fs', wasFs ? '1' : ''); sessionStorage.setItem('train-arr', String(d.arrAt.getTime())); } catch { /* ignore */ }
       location.href = T.href + (location.protocol === 'file:' ? 'index.html' : '') + '#arrive'; // file:// does not open a folder's index
     });
   }
   // arriving by train from the other town: step off at the station
   function arrive() {
     const T = TOWN.train, s = Game.save;
-    let wasFs = false;
-    try { wasFs = sessionStorage.getItem('train-fs') === '1'; sessionStorage.removeItem('train-fs'); } catch { /* ignore */ }
+    let wasFs = false, arr = 0;
+    try {
+      wasFs = sessionStorage.getItem('train-fs') === '1'; arr = +sessionStorage.getItem('train-arr') || 0;
+      sessionStorage.removeItem('train-fs'); sessionStorage.removeItem('train-arr');
+    } catch { /* ignore */ }
+    if (arr) Clock.at(new Date(arr)); // the clock shows the arrival time
+    const t = Clock.now(), hm = `${t.getHours()}.${String(t.getMinutes()).padStart(2, '0')}`;
     try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
     Game.reset(Places[T.place]);
     mode = 'dialog';
-    show(`<p class="kicker">${T.line} · Endstation</p><h2>${T.arrival[0]}</h2><p class="quote">${T.arrival[1]}</p><p class="small">Kontostand CHF ${s.money}${s.debt ? ` · offene Bussen CHF ${s.debt}` : ''}</p>`, [
+    show(`<p class="kicker">${T.line} · an ${hm}</p><h2>${T.arrival[0]}</h2><p class="quote">${T.arrival[1]}</p><p class="small">Kontostand CHF ${s.money}${s.debt ? ` · offene Bussen CHF ${s.debt}` : ''}</p>`, [
       { label: 'Aussteigen', primary: true, fn: () => {
         if ((wasFs || (embedded && Render.touchDevice)) && canFullscreen() && !fsElement()) toggleFullscreen();
         resume(); Game.reset(Places[T.place]);
+        if (TOWN.story && s.story === 0 && T.morning) { const m = Clock.now(); m.setDate(m.getDate() + 1); m.setHours(8, 30, 0, 0); Clock.at(m); }
         if (TOWN.story && s.story === 0) setTimeout(() => brief(0), 400);
         else popup(TOWN.story && s.story < STORY.length ? 'Der nächste Auftrag wartet (orange auf der Karte)' : `Willkommen zurück in ${TOWN.towns[0]}`, '#fff');
       } },
@@ -5050,7 +5072,7 @@ const UI = (() => {
     show(`<p class="kicker">Alle Aufträge geschafft</p><h2>${TOWN.finale.title}</h2><p class="quote">${m.done}</p>
       <p>+ CHF ${reward} · Kontostand CHF ${Game.save.money}<br>${TOWN.collect.name}: ${Game.save.collected.length}/20</p>
       <p class="small">${TOWN.finale.extra}</p>${TOWN.finale.epilogue ? `<div class="paper"><div class="mast">${TOWN.logo.join(' ')}</div><div class="dateline">${TOWN.towns[0]}, am Montag danach</div><h3>${TOWN.finale.epilogue[0]}</h3><p>${TOWN.finale.epilogue[1]}</p></div>` : ''}`,
-      [{ label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
+      [...(TOWN.finale.train && TOWN.train ? [{ label: `Mitfahren nach ${TOWN.train.to}`, primary: true, fn: () => ride(0) }] : []), { label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
     confetti = 260;
   }
   let confetti = 0;
@@ -5175,7 +5197,7 @@ const UI = (() => {
     hudT -= dt;
     const f = Game.focus(), v = f.vehicle, S = Game.S, n = Game.stars();
     // device time: the buses run on it too
-    set('clock', 'textContent', new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }));
+    set('clock', 'textContent', Clock.now().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }));
     set('money', 'textContent', 'CHF ' + Game.save.money);
     // phone portrait: the radar sits below the top-right column, which grows with the debt line and the stars
     const tr = $('topright'), rd = $('radar');
@@ -5331,7 +5353,8 @@ const Train = (() => {
       if (done) return;
       const t = reduce ? Math.min(LEN, (now - t0) / 1000 * 3) : (now - t0) / 1000;
       if (t >= LEN) return finish();
-      const speed = 330 * u, scroll = t * speed, ground = H * .66, trainHead = W * .66;
+      const tall = H > W * 1.2, uh = tall ? H / 600 : u; // portrait: taller mountains, horizon a bit higher
+      const speed = 330 * u, scroll = t * speed, ground = H * (tall ? .6 : .66), trainHead = W * .66;
       const leg = legAt(t), legStart = legs.find(l => l[1] === leg)[0];
       const snow = leg === 'engadin' || leg === 'albula';
       // sky
@@ -5349,16 +5372,19 @@ const Train = (() => {
         ctx.lineTo(W + 40, H); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
         if (cap2) { ctx.save(); ctx.clip(); ctx.fillStyle = cap2; ctx.fillRect(0, 0, W, base - amp * .42); ctx.restore(); }
       };
-      band(FAR, .08, ground - 60 * u, 230 * u, '#8f9fb0', '#f1f5f8');
-      band(NEAR, .25, ground - 10 * u, 150 * u, snow ? '#9db0bb' : '#6f8a73', snow ? '#eef3f6' : null);
+      band(FAR, .08, ground - 60 * uh, 230 * uh, '#8f9fb0', '#f1f5f8');
+      band(NEAR, .25, ground - 10 * uh, 150 * uh, snow ? '#9db0bb' : '#6f8a73', snow ? '#eef3f6' : null);
       // ground and scenery of this leg
       const off = (scroll - legStart * speed) * 1; // metres travelled within the leg
       if (leg === 'viaduct') {
         // the gorge opens below the track; stone piers and arches carry it, the cliff with the tunnel waits ahead
         ctx.fillStyle = '#5d6f5c'; ctx.fillRect(0, H * .93, W, H);
-        const span = 58 * u, x0 = trainHead + 865 * u - off; // the viaduct slides in; its far end (the cliff) reaches the train about two seconds before the leg ends
+        // forward: the viaduct slides in, its far end (the cliff) reaches the train about two seconds before the leg ends;
+        // reverse: the tunnel portal passes the engine after a moment and the train rolls out onto the viaduct
+        const span = 58 * u, x0 = trainHead + (opts.reverse ? 290 : 865) * u - off;
         ctx.fillStyle = '#7c705f';
-        ctx.fillRect(0, ground, Math.max(0, x0 - 1.5 * span + 2), H); // embankment up to the viaduct
+        if (opts.reverse) ctx.fillRect(x0 + 5 * span - 2, ground, W - (x0 + 5 * span) + 4, H); // embankment after the viaduct
+        else ctx.fillRect(0, ground, Math.max(0, x0 - 1.5 * span + 2), H); // embankment up to the viaduct
         // masonry wall from the deck down into the gorge, then tall round-topped openings between slender piers
         const wx0 = x0 - 1.5 * span, wx1 = x0 + 5 * span, bottom = H * .93;
         ctx.fillStyle = '#a8977e'; ctx.fillRect(wx0, ground, wx1 - wx0, bottom - ground);
@@ -5370,7 +5396,8 @@ const Train = (() => {
         ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(wx0, ground + 8 * u, wx1 - wx0, 3 * u);
         // deck
         ctx.fillStyle = '#9a8a73'; ctx.fillRect(Math.max(0, x0 - 1.5 * span), ground, 6.5 * span, 8 * u);
-        opts._cliff = x0 + 5 * span; // where the tunnel portal is
+        opts._cliff = x0 + 5 * span; // where the tunnel portal is (towards St. Moritz)
+        opts._exit = wx0; // towards Chur: the train comes out of the rock here
       } else {
         ctx.fillStyle = snow ? '#f2f5f7' : leg === 'town' ? '#9a9784' : '#87957a'; ctx.fillRect(0, ground, W, H - ground);
         if (leg === 'engadin') { // frozen lake below the line
@@ -5418,6 +5445,13 @@ const Train = (() => {
         // portal: stone frame with the dark opening, at the foot of the cliff
         ctx.fillStyle = '#8b8579'; ctx.beginPath(); ctx.moveTo(cx - 20 * u, ground); ctx.lineTo(cx - 20 * u, ground - 34 * u); ctx.arc(cx - 2 * u, ground - 34 * u, 18 * u, Math.PI, 0); ctx.lineTo(cx + 16 * u, ground); ctx.fill();
         ctx.fillStyle = '#0d0d0f'; ctx.beginPath(); ctx.moveTo(cx - 13 * u, ground); ctx.lineTo(cx - 13 * u, ground - 32 * u); ctx.arc(cx - 2 * u, ground - 32 * u, 11 * u, Math.PI, 0); ctx.lineTo(cx + 9 * u, ground); ctx.fill();
+      }
+      if (leg === 'viaduct' && opts.reverse && opts._exit > -40) { // towards Chur: out of the Landwasser tunnel onto the viaduct
+        const cx = opts._exit;
+        ctx.fillStyle = '#6d6a62'; ctx.beginPath(); ctx.moveTo(cx, H); ctx.lineTo(cx, ground - 50 * u); ctx.lineTo(cx - 40 * u, ground - 160 * u); ctx.lineTo(-10, ground - 220 * u); ctx.lineTo(-10, H); ctx.fill();
+        ctx.fillRect(-10, ground - 50 * u, cx + 10, 50 * u + 2); // hides the coaches still inside
+        ctx.fillStyle = '#8b8579'; ctx.beginPath(); ctx.moveTo(cx - 16 * u, ground); ctx.lineTo(cx - 16 * u, ground - 34 * u); ctx.arc(cx + 2 * u, ground - 34 * u, 18 * u, Math.PI, 0); ctx.lineTo(cx + 20 * u, ground); ctx.fill();
+        ctx.fillStyle = '#0d0d0f'; ctx.beginPath(); ctx.moveTo(cx - 9 * u, ground); ctx.lineTo(cx - 9 * u, ground - 32 * u); ctx.arc(cx + 2 * u, ground - 32 * u, 11 * u, Math.PI, 0); ctx.lineTo(cx + 13 * u, ground); ctx.fill();
       }
       if (leg === 'tunnel') { // dark, lamps rushing by
         ctx.fillStyle = 'rgba(8,8,10,.94)'; ctx.fillRect(0, 0, W, H);

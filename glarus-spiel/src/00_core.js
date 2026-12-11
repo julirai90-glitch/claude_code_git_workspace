@@ -98,3 +98,12 @@ class Heap {
   }
   get size() { return this.a.length; }
 }
+
+// Game clock: device time plus an offset. Catching a train moves it so the real departure minute falls when the
+// countdown ends; arriving sets it to the arrival time. Kept for the browser session (also across the town pages).
+const Clock = (() => {
+  let off = 0;
+  try { off = +sessionStorage.getItem('clock-offset') || 0; } catch { /* ignore */ }
+  const set = ms => { off = ms; try { sessionStorage.setItem('clock-offset', String(ms)); } catch { /* ignore */ } };
+  return { now: () => new Date(Date.now() + off), at: date => set(date.getTime() - Date.now()) };
+})();

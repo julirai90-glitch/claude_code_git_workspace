@@ -48,7 +48,8 @@ const Train = (() => {
       if (done) return;
       const t = reduce ? Math.min(LEN, (now - t0) / 1000 * 3) : (now - t0) / 1000;
       if (t >= LEN) return finish();
-      const speed = 330 * u, scroll = t * speed, ground = H * .66, trainHead = W * .66;
+      const tall = H > W * 1.2, uh = tall ? H / 600 : u; // portrait: taller mountains, horizon a bit higher
+      const speed = 330 * u, scroll = t * speed, ground = H * (tall ? .6 : .66), trainHead = W * .66;
       const leg = legAt(t), legStart = legs.find(l => l[1] === leg)[0];
       const snow = leg === 'engadin' || leg === 'albula';
       // sky
@@ -66,16 +67,19 @@ const Train = (() => {
         ctx.lineTo(W + 40, H); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
         if (cap2) { ctx.save(); ctx.clip(); ctx.fillStyle = cap2; ctx.fillRect(0, 0, W, base - amp * .42); ctx.restore(); }
       };
-      band(FAR, .08, ground - 60 * u, 230 * u, '#8f9fb0', '#f1f5f8');
-      band(NEAR, .25, ground - 10 * u, 150 * u, snow ? '#9db0bb' : '#6f8a73', snow ? '#eef3f6' : null);
+      band(FAR, .08, ground - 60 * uh, 230 * uh, '#8f9fb0', '#f1f5f8');
+      band(NEAR, .25, ground - 10 * uh, 150 * uh, snow ? '#9db0bb' : '#6f8a73', snow ? '#eef3f6' : null);
       // ground and scenery of this leg
       const off = (scroll - legStart * speed) * 1; // metres travelled within the leg
       if (leg === 'viaduct') {
         // the gorge opens below the track; stone piers and arches carry it, the cliff with the tunnel waits ahead
         ctx.fillStyle = '#5d6f5c'; ctx.fillRect(0, H * .93, W, H);
-        const span = 58 * u, x0 = trainHead + 865 * u - off; // the viaduct slides in; its far end (the cliff) reaches the train about two seconds before the leg ends
+        // forward: the viaduct slides in, its far end (the cliff) reaches the train about two seconds before the leg ends;
+        // reverse: the tunnel portal passes the engine after a moment and the train rolls out onto the viaduct
+        const span = 58 * u, x0 = trainHead + (opts.reverse ? 290 : 865) * u - off;
         ctx.fillStyle = '#7c705f';
-        ctx.fillRect(0, ground, Math.max(0, x0 - 1.5 * span + 2), H); // embankment up to the viaduct
+        if (opts.reverse) ctx.fillRect(x0 + 5 * span - 2, ground, W - (x0 + 5 * span) + 4, H); // embankment after the viaduct
+        else ctx.fillRect(0, ground, Math.max(0, x0 - 1.5 * span + 2), H); // embankment up to the viaduct
         // masonry wall from the deck down into the gorge, then tall round-topped openings between slender piers
         const wx0 = x0 - 1.5 * span, wx1 = x0 + 5 * span, bottom = H * .93;
         ctx.fillStyle = '#a8977e'; ctx.fillRect(wx0, ground, wx1 - wx0, bottom - ground);
@@ -87,7 +91,8 @@ const Train = (() => {
         ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(wx0, ground + 8 * u, wx1 - wx0, 3 * u);
         // deck
         ctx.fillStyle = '#9a8a73'; ctx.fillRect(Math.max(0, x0 - 1.5 * span), ground, 6.5 * span, 8 * u);
-        opts._cliff = x0 + 5 * span; // where the tunnel portal is
+        opts._cliff = x0 + 5 * span; // where the tunnel portal is (towards St. Moritz)
+        opts._exit = wx0; // towards Chur: the train comes out of the rock here
       } else {
         ctx.fillStyle = snow ? '#f2f5f7' : leg === 'town' ? '#9a9784' : '#87957a'; ctx.fillRect(0, ground, W, H - ground);
         if (leg === 'engadin') { // frozen lake below the line
@@ -135,6 +140,13 @@ const Train = (() => {
         // portal: stone frame with the dark opening, at the foot of the cliff
         ctx.fillStyle = '#8b8579'; ctx.beginPath(); ctx.moveTo(cx - 20 * u, ground); ctx.lineTo(cx - 20 * u, ground - 34 * u); ctx.arc(cx - 2 * u, ground - 34 * u, 18 * u, Math.PI, 0); ctx.lineTo(cx + 16 * u, ground); ctx.fill();
         ctx.fillStyle = '#0d0d0f'; ctx.beginPath(); ctx.moveTo(cx - 13 * u, ground); ctx.lineTo(cx - 13 * u, ground - 32 * u); ctx.arc(cx - 2 * u, ground - 32 * u, 11 * u, Math.PI, 0); ctx.lineTo(cx + 9 * u, ground); ctx.fill();
+      }
+      if (leg === 'viaduct' && opts.reverse && opts._exit > -40) { // towards Chur: out of the Landwasser tunnel onto the viaduct
+        const cx = opts._exit;
+        ctx.fillStyle = '#6d6a62'; ctx.beginPath(); ctx.moveTo(cx, H); ctx.lineTo(cx, ground - 50 * u); ctx.lineTo(cx - 40 * u, ground - 160 * u); ctx.lineTo(-10, ground - 220 * u); ctx.lineTo(-10, H); ctx.fill();
+        ctx.fillRect(-10, ground - 50 * u, cx + 10, 50 * u + 2); // hides the coaches still inside
+        ctx.fillStyle = '#8b8579'; ctx.beginPath(); ctx.moveTo(cx - 16 * u, ground); ctx.lineTo(cx - 16 * u, ground - 34 * u); ctx.arc(cx + 2 * u, ground - 34 * u, 18 * u, Math.PI, 0); ctx.lineTo(cx + 20 * u, ground); ctx.fill();
+        ctx.fillStyle = '#0d0d0f'; ctx.beginPath(); ctx.moveTo(cx - 9 * u, ground); ctx.lineTo(cx - 9 * u, ground - 32 * u); ctx.arc(cx + 2 * u, ground - 32 * u, 11 * u, Math.PI, 0); ctx.lineTo(cx + 13 * u, ground); ctx.fill();
       }
       if (leg === 'tunnel') { // dark, lamps rushing by
         ctx.fillStyle = 'rgba(8,8,10,.94)'; ctx.fillRect(0, 0, W, H);

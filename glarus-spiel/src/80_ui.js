@@ -486,22 +486,28 @@ const UI = (() => {
     hideModal(); mode = 'train'; Input.release(); document.body.classList.remove('playing');
     const fill = c => c.replace('{dep}', d.dep).replace('{arr}', d.arr).replace('{line}', T.line).replace('{platform}', T.platform);
     Train.ride({ reverse: T.reverse, captions: T.captions.map(([t, c]) => [t, fill(c)]) }, () => {
-      try { sessionStorage.setItem('train-fs', wasFs ? '1' : ''); } catch { /* ignore */ }
+      try { sessionStorage.setItem('train-fs', wasFs ? '1' : ''); sessionStorage.setItem('train-arr', String(d.arrAt.getTime())); } catch { /* ignore */ }
       location.href = T.href + (location.protocol === 'file:' ? 'index.html' : '') + '#arrive'; // file:// does not open a folder's index
     });
   }
   // arriving by train from the other town: step off at the station
   function arrive() {
     const T = TOWN.train, s = Game.save;
-    let wasFs = false;
-    try { wasFs = sessionStorage.getItem('train-fs') === '1'; sessionStorage.removeItem('train-fs'); } catch { /* ignore */ }
+    let wasFs = false, arr = 0;
+    try {
+      wasFs = sessionStorage.getItem('train-fs') === '1'; arr = +sessionStorage.getItem('train-arr') || 0;
+      sessionStorage.removeItem('train-fs'); sessionStorage.removeItem('train-arr');
+    } catch { /* ignore */ }
+    if (arr) Clock.at(new Date(arr)); // the clock shows the arrival time
+    const t = Clock.now(), hm = `${t.getHours()}.${String(t.getMinutes()).padStart(2, '0')}`;
     try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
     Game.reset(Places[T.place]);
     mode = 'dialog';
-    show(`<p class="kicker">${T.line} · Endstation</p><h2>${T.arrival[0]}</h2><p class="quote">${T.arrival[1]}</p><p class="small">Kontostand CHF ${s.money}${s.debt ? ` · offene Bussen CHF ${s.debt}` : ''}</p>`, [
+    show(`<p class="kicker">${T.line} · an ${hm}</p><h2>${T.arrival[0]}</h2><p class="quote">${T.arrival[1]}</p><p class="small">Kontostand CHF ${s.money}${s.debt ? ` · offene Bussen CHF ${s.debt}` : ''}</p>`, [
       { label: 'Aussteigen', primary: true, fn: () => {
         if ((wasFs || (embedded && Render.touchDevice)) && canFullscreen() && !fsElement()) toggleFullscreen();
         resume(); Game.reset(Places[T.place]);
+        if (TOWN.story && s.story === 0 && T.morning) { const m = Clock.now(); m.setDate(m.getDate() + 1); m.setHours(8, 30, 0, 0); Clock.at(m); }
         if (TOWN.story && s.story === 0) setTimeout(() => brief(0), 400);
         else popup(TOWN.story && s.story < STORY.length ? 'Der nächste Auftrag wartet (orange auf der Karte)' : `Willkommen zurück in ${TOWN.towns[0]}`, '#fff');
       } },
@@ -631,7 +637,7 @@ const UI = (() => {
     show(`<p class="kicker">Alle Aufträge geschafft</p><h2>${TOWN.finale.title}</h2><p class="quote">${m.done}</p>
       <p>+ CHF ${reward} · Kontostand CHF ${Game.save.money}<br>${TOWN.collect.name}: ${Game.save.collected.length}/20</p>
       <p class="small">${TOWN.finale.extra}</p>${TOWN.finale.epilogue ? `<div class="paper"><div class="mast">${TOWN.logo.join(' ')}</div><div class="dateline">${TOWN.towns[0]}, am Montag danach</div><h3>${TOWN.finale.epilogue[0]}</h3><p>${TOWN.finale.epilogue[1]}</p></div>` : ''}`,
-      [{ label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
+      [...(TOWN.finale.train && TOWN.train ? [{ label: `Mitfahren nach ${TOWN.train.to}`, primary: true, fn: () => ride(0) }] : []), { label: 'Weiterfahren' }, { label: 'Hauptmenü', fn: title }]);
     confetti = 260;
   }
   let confetti = 0;
@@ -756,7 +762,7 @@ const UI = (() => {
     hudT -= dt;
     const f = Game.focus(), v = f.vehicle, S = Game.S, n = Game.stars();
     // device time: the buses run on it too
-    set('clock', 'textContent', new Date().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }));
+    set('clock', 'textContent', Clock.now().toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }));
     set('money', 'textContent', 'CHF ' + Game.save.money);
     // phone portrait: the radar sits below the top-right column, which grows with the debt line and the stars
     const tr = $('topright'), rd = $('radar');
