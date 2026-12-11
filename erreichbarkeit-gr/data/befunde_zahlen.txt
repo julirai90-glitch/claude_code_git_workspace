@@ -1,0 +1,54 @@
+Fraktionen insgesamt: 445
+
+== Primarschule
+ erreichbar bis 08:00: 443 von 445; nicht erreichbar: 2
+ Median 8.8 Min.; 75. Perzentil 15.8; 90. Perzentil 22.4; Maximum 41.0
+ zu Fuss (<=45 Min., kein ÖV nötig): 135; mit ÖV: 308
+ über 30 Min.: 12; über 60 Min.: 0
+ Ziel ausserhalb GR gewählt: 1 Fraktionen in Gemeinden ['San Vittore']
+ nur Ziele in GR: Median 8.8; nicht erreichbar 2; über 60 Min. 0
+ Abend (ÖV-Fälle 306): letzte Abfahrt am Ziel Median 22:00; vor 17 Uhr: 9; vor 18 Uhr: 13; nach 22 Uhr: 157; ohne Rückfahrt: 2
+ längste Wege (Fraktionen mit >=100 Einw.): [(35.4, 'Bivio', 'Surses', 'Primarschule Surses', 0), (35.4, 'Beiva', 'Surses', 'Primarschule Surses', 0), (32.6, 'Guarda', 'Scuol', 'Scoula primara Ardez', 1), (30.1, 'Tschlin', 'Valsot', 'Scoula primara Ramosch', 1), (28.0, 'Stierva', 'Albula/Alvra', 'Primarschule Lantsch/Lenz', 1)]
+
+== Oberstufe
+ erreichbar bis 08:00: 434 von 445; nicht erreichbar: 11
+ Median 15.6 Min.; 75. Perzentil 23.4; 90. Perzentil 31.9; Maximum 84.8
+ zu Fuss (<=45 Min., kein ÖV nötig): 44; mit ÖV: 390
+ über 30 Min.: 52; über 60 Min.: 6
+ Ziel ausserhalb GR gewählt: 1 Fraktionen in Gemeinden ['San Vittore']
+ nur Ziele in GR: Median 15.6; nicht erreichbar 11; über 60 Min. 6
+ Abend (ÖV-Fälle 389): letzte Abfahrt am Ziel Median 22:07; vor 17 Uhr: 5; vor 18 Uhr: 15; nach 22 Uhr: 211; ohne Rückfahrt: 1
+ längste Wege (Fraktionen mit >=100 Einw.): [(51.5, 'Langwies', 'Arosa', 'Oberstufe Chur', 1), (44.5, 'Peist', 'Arosa', 'Oberstufe Chur', 1), (43.0, 'St. Peter', 'Arosa', 'Oberstufe Chur', 1), (41.1, 'Molinis', 'Arosa', 'Oberstufe Chur', 1), (40.6, 'Bergün/Bravuogn', 'Bergün Filisur', 'Oberstufe Samedan', 0)]
+
+== Mittelschule
+ erreichbar bis 08:00: 418 von 445; nicht erreichbar: 27
+ Median 40.2 Min.; 75. Perzentil 68.4; 90. Perzentil 90.3; Maximum 120.2
+ zu Fuss (<=45 Min., kein ÖV nötig): 8; mit ÖV: 410
+ über 30 Min.: 264; über 60 Min.: 132
+ Ziel ausserhalb GR gewählt: 31 Fraktionen in Gemeinden ['Buseno', 'Calanca', 'Cama', 'Castaneda', 'Fläsch', 'Grono', 'Jenins', 'Lostallo', 'Maienfeld', 'Mesocco', 'Rossa', 'Roveredo (GR)', 'San Vittore', 'Santa Maria in Calanca', 'Soazza']
+ nur Ziele in GR: Median 40.2; nicht erreichbar 39; über 60 Min. 133
+ Abend (ÖV-Fälle 410): letzte Abfahrt am Ziel Median 21:59; vor 17 Uhr: 9; vor 18 Uhr: 33; nach 22 Uhr: 204; ohne Rückfahrt: 0
+ längste Wege (Fraktionen mit >=100 Einw.): [(107.3, 'Bivio', 'Surses', 'Bündner Kantonsschule Chur', 1), (107.3, 'Beiva', 'Surses', 'Bündner Kantonsschule Chur', 1), (105.4, 'Müstair', 'Val Müstair', 'Lyceum Alpinum Zuoz', 2), (105.4, 'Münster', 'Val Müstair', 'Lyceum Alpinum Zuoz', 2), (102.5, 'Samnaun Dorf', 'Samnaun', 'Hochalpines Institut Ftan HIF', 1)]
+
+== Spital
+ erreichbar bis 08:00: 426 von 445; nicht erreichbar: 19
+ Median 27.7 Min.; 75. Perzentil 41.5; 90. Perzentil 58.0; Maximum 98.3
+ zu Fuss (<=45 Min., kein ÖV nötig): 7; mit ÖV: 419
+ über 30 Min.: 186; über 60 Min.: 40
+ Ziel ausserhalb GR gewählt: 27 Fraktionen in Gemeinden ['Buseno', 'Calanca', 'Cama', 'Castaneda', 'Fläsch', 'Grono', 'Lostallo', 'Maienfeld', 'Mesocco', 'Rossa', 'Roveredo (GR)', 'San Vittore', 'Santa Maria in Calanca', 'Soazza']
+ nur Ziele in GR: Median 27.5; nicht erreichbar 31; über 60 Min. 36
+ Abend (ÖV-Fälle 419): letzte Abfahrt am Ziel Median 21:38; vor 17 Uhr: 6; vor 18 Uhr: 31; nach 22 Uhr: 197; ohne Rückfahrt: 0
+ längste Wege (Fraktionen mit >=100 Einw.): [(71.8, 'Rueras', 'Tujetsch', 'Regionalspital Surselva Ilanz', 0), (71.2, 'Soazza', 'Soazza', 'EOC, Ospedale Regionale di Bellinzona, San Giovanni', 2), (70.2, 'Samnaun Dorf', 'Samnaun', "Ospidal d'Engiadina Bassa Scuol", 0), (68.8, 'Ravaisch', 'Samnaun', "Ospidal d'Engiadina Bassa Scuol", 0), (68.5, 'Sta. Maria in Calanca', 'Santa Maria in Calanca', 'EOC, Ospedale Regionale di Bellinzona, San Giovanni', 2)]
+
+== Spannweite innerhalb Gemeinden (Primarschule, >=3 Fraktionen)
+[(36.3, 'Brusio', 7, 4.7, 41.0), (32.4, 'Scuol', 11, 0.2, 32.6), (32.1, 'Vaz/Obervaz', 5, 2.9, 35.0), (30.8, 'Lumnezia', 17, 2.8, 33.6), (29.6, 'Sils im Engadin/Segl', 6, 5.2, 34.8), (28.3, 'Valsot', 7, 1.8, 30.1)]
+
+== Sensitivität (Median / nicht erreichbar)
+ Hauptlauf: Dienstag 19.1.2027, Zugangshaltestellen +300 m, Fusslinks 300 m, bis 08:00: Primarschule 8.8/2; Oberstufe 15.6/11; Mittelschule 40.2/27; Spital 27.7/19
+ strikt nächste Haltestelle (+0 m): Primarschule 8.9/5; Oberstufe 15.8/18; Mittelschule 42.0/90; Spital 29.9/24
+ Ankunft bis 08:30: Primarschule 8.6/1; Oberstufe 15.6/6; Mittelschule 40.0/21; Spital 27.6/16
+ Dienstag 9.3.2027: Primarschule 8.8/2; Oberstufe 15.6/12; Mittelschule 40.4/27; Spital 27.7/19
+ Fusslinks 500 m: Primarschule 8.8/2; Oberstufe 15.6/7; Mittelschule 40.2/23; Spital 27.7/14
+
+Fraktionen ohne Haltestelle in Gehdistanz (>1,5 km): ['Crasta']
+Gemeinden ohne Fraktion >=20 Einw. in den Daten: []

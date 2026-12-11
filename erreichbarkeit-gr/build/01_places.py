@@ -50,7 +50,7 @@ frakt, ziele = [], []
 for r in rows(z, "swissNAMES3D_PKT.csv"):
     if r["OBJEKTART"] in ("Ort", "Ortsteil") and r["EINWOHNERKATEGORIE"] in OK_CATS:
         e, n = float(r["E"]), float(r["N"])
-        if 2720000 < e < 2850000 and 1110000 < n < 1250000 and gr.contains(Point(e, n)):
+        if gr.contains(Point(e, n)):
             g, inside = gemeinde(e, n)
             if g:
                 frakt.append({"name": r["NAME"], "art": r["OBJEKTART"], "ew": r["EINWOHNERKATEGORIE"],

@@ -1,6 +1,6 @@
 {
  "avs_zeilen": 309,
- "geprueft": 156,
+ "geprueft": 163,
  "ohne_ortstreffer": [
   [
    "Alvaneu-Dorf",
@@ -17,14 +17,6 @@
   [
    "Conters",
    "P"
-  ],
-  [
-   "Disentis/Mustér",
-   "P"
-  ],
-  [
-   "Disentis/Mustér",
-   "Sek I"
   ],
   [
    "Ilanz/Glion",
@@ -87,10 +79,6 @@
    "Sek I"
   ],
   [
-   "Rabius",
-   "P"
-  ],
-  [
    "Roveredo",
    "Sek I"
   ],
@@ -115,14 +103,6 @@
    "P"
   ],
   [
-   "Sedrun",
-   "P"
-  ],
-  [
-   "Sedrun",
-   "Sek I"
-  ],
-  [
    "Seewis Pardisla",
    "P"
   ],
@@ -145,14 +125,6 @@
   [
    "Tomils",
    "P"
-  ],
-  [
-   "Trun",
-   "P"
-  ],
-  [
-   "Trun",
-   "Sek I"
   ],
   [
    "Wiesen",
