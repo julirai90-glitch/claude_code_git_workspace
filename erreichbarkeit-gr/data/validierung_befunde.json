@@ -1,0 +1,36 @@
+[
+ {
+  "dorf": "Rossa",
+  "typ": "primar",
+  "von": "Rossa, Villaggio",
+  "nach": "Grono, Paese",
+  "eigen_ab": "06:35",
+  "eigen_an": "07:08",
+  "eigen_umst": 0,
+  "api_ab": "06:35",
+  "api_an": "07:08",
+  "api_umst": 0,
+  "api_naechste_an": "08:07",
+  "ab_gleich": true,
+  "an_diff_min": 0,
+  "umst_gleich": true,
+  "spaeter_moeglich": false
+ },
+ {
+  "dorf": "Surin",
+  "typ": "primar",
+  "von": "Lumbrein, Nussaus",
+  "nach": "Vella, Sumsiaras",
+  "eigen_ab": "07:45",
+  "eigen_an": "07:59",
+  "eigen_umst": 0,
+  "api_ab": "07:45",
+  "api_an": "07:59",
+  "api_umst": 0,
+  "api_naechste_an": "08:59",
+  "ab_gleich": true,
+  "an_diff_min": 0,
+  "umst_gleich": true,
+  "spaeter_moeglich": false
+ }
+]

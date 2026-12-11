@@ -41,7 +41,10 @@ import os
 if os.environ.get("PEAKS"):   # check the extreme values that would be quoted: top 6 per target type among villages with >= 100 inhabitants
     cands = [c for c in cands if not c[0]["ew"].startswith(("20 ", "50 "))]
     cands = [c for t in ("primar", "ober", "mittel", "spital") for c in sorted((c for c in cands if c[1] == t), key=lambda c: -c[2]["min"])[:6]]
-step = 1 if os.environ.get("PEAKS") else max(len(cands) // 90, 1)
+if os.environ.get("CHECK"):   # explicit list "Dorf:typ,Dorf:typ" of values that are quoted in BEFUNDE.md
+    want = {tuple(x.split(":")) for x in os.environ["CHECK"].split(",")}
+    cands = [c for c in cands if (c[0]["name"], c[1]) in want]
+step = 1 if (os.environ.get("PEAKS") or os.environ.get("CHECK")) else max(len(cands) // 90, 1)
 rows, tried = [], 0
 for d, t, r in cands[::step]:
     o = byname.get(d["halt"], [None])[0]
