@@ -29,7 +29,7 @@
   .seg button { font: inherit; font-size: 14px; border: 0; background: none; padding: 8px 12px; min-height: 38px; cursor: pointer; color: var(--ink); }
   .seg button + button { border-left: 1px solid var(--line); }
   .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-  .finds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 8px; }
+  .finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 8px; }
   .find { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--c, #999); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.4; }
   .find b { display: block; font-size: 22px; line-height: 1.15; margin-bottom: 2px; }
   .find a { color: inherit; text-decoration: underline; text-decoration-color: rgba(0,0,0,.3); cursor: pointer; }
@@ -424,16 +424,15 @@ function lead() {
     `Die Karte zeigt, wie alt der heutige Bestand jeder der 100 Gemeinden ist – abgerissene Häuser fehlen. ${A.modelle.length} Orte gibt es zusätzlich als 3D-Modell.`;
 }
 
-function finds() { // three descriptive findings, computed from the data (only municipalities with >= 300 residential buildings)
+function finds() { // two descriptive findings (1961–1980 card removed: Zernez top value unverified, likely bulk-recorded GWR entries), computed from the data (only municipalities with >= 300 residential buildings)
   const k = A.kanton, big = A.gemeinden.filter(g => g.wohn.reduce((a, b) => a + b, 0) >= 300);
   const r = rates(k); let pk = 0; r.forEach((v, i) => { if (v > r[pk]) pk = i; }); pk += 1;
   const top = (idx) => [...big].sort((a, b) => share(b, idx) - share(a, idx))[0];
-  const neu = top([9, 10, 11, 12]), boom = top([3, 4]);
+  const neu = top([9, 10, 11, 12]);
   const link = g => `<a data-b="${g.bfs}">${g.name}</a>`;
   const u = unit === "wohn" ? "Wohngebäude" : "Wohnungen";
   $("finds").innerHTML = `
     <div class="find" style="--c:${yearColor(pMid(pk))}"><b>${pLabel(pk)}</b>Aus dieser Periode stammen pro Jahr gerechnet die meisten heutigen ${u} im Kanton (${pct(r[pk - 1])} des Bestands pro Jahr).</div>
-    <div class="find" style="--c:${yearColor(1970)}"><b>${pct(share(boom, [3, 4]))}</b>der ${u} in ${link(boom)} stammen aus 1961–1980 – der höchste Anteil unter den Gemeinden mit mindestens 300 Wohngebäuden (Kanton: ${pct(share(k, [3, 4]))}).</div>
     <div class="find" style="--c:${yearColor(2015)}"><b>${pct(share(neu, [9, 10, 11, 12]))}</b>der ${u} in ${link(neu)} sind seit 2001 gebaut – der höchste Anteil unter den Gemeinden mit mindestens 300 Wohngebäuden (Kanton: ${pct(share(k, [9, 10, 11, 12]))}).</div>`;
 }
 $("finds").addEventListener("click", e => { const a = e.target.closest("a[data-b]"); if (a) { select(+a.dataset.b, true); $("mapcard").scrollIntoView({ behavior: "smooth", block: "nearest" }); } });
