@@ -3,18 +3,27 @@
 Fahrspiel aus der Vogelperspektive auf dem echten Stadtplan von Glarus, Ennenda, Netstal und Riedern.
 Eine Datei, kein Server, keine Bibliotheken: **`index.html` im Browser öffnen**.
 
-## Stand (10.12.2026) – Einstieg für neue Sessions
+## Stand (11.12.2026) – Einstieg für neue Sessions
+
+**11.12.2026, nach Selbstkritik (gepusht, Commit 6eb35be):** Spieluhr `Clock` (`src/00_core.js`, sessionStorage
+`clock-offset`) folgt den echten Abfahrts-/Ankunftsminuten des IR 38; Busse und Uhranzeige nutzen sie. Erster Auftrag
+in St. Moritz am nächsten Morgen 8.30 (`train.morning`); Finale endet am Bahnhof, Abspann «Mitfahren nach Chur»
+(`finale.train`). Zugszene: im Hochformat höhere Berge (`uh`), Rückfahrt kommt aus dem Landwassertunnel (`opts._exit`).
+White Turf 2027 (6.–21.2.) und Landwasser mit Quellen im St.-Moritz-README. Gamepad-Abfrage abgesichert (Einbettungen
+mit `allow="gamepad 'none'"` warfen SecurityError). **Offen:** echte Lage des Rennplatzes auf dem See unbekannt
+(schematisch); St. Moritz hat noch kein `EMBED.md`; Ideen Davos/WEF, Vereina, Glarus via Ziegelbrücke (siehe unten).
 
 **Neu 10.12.2026: Kapitel 2 St. Moritz** (`../stmoritz-spiel/`, Details dort im README). Entscheide des Users:
 St. Moritz zuerst (vor Davos), Winter mit befahrbarem See, Geschichte der Volontärin oder des Volontärs geht weiter,
 Zug als Szene (nicht spielbar), Zug in Chur nach 5 statt 10 Aufträgen, Geld reist mit. Umsetzung: eigene Seite pro Ort,
 Wechsel per Navigation (`#arrive`), gemeinsames Portemonnaie `wallet-gr`. Neue Tests: `test/train.js`, St.-Moritz-Läufe in `run.sh`.
-**Noch nicht veröffentlicht** (Push nur auf ausdrücklichen Satz des Users).
+Gepusht 10.12.2026 (Commit 7fe48cb). Push nur auf ausdrücklichen Satz des Users.
 
-**Online (gh-pages, öffentlich), alle drei aus demselben Kern:**
+**Online (gh-pages, öffentlich), alle vier aus demselben Kern:**
 - Glarus «Zigerkurier»: <https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-spiel/>
 - Chur «Redaktionsschluss»: <https://julirai90-glitch.github.io/claude_code_git_workspace/chur-spiel/>
 - Hombrechtikon «Hombifahrt» (nur Freie Fahrt, ohne Busse): <https://julirai90-glitch.github.io/claude_code_git_workspace/hombrechtikon-spiel/>
+- St. Moritz «Redaktionsschluss – Kapitel 2» (per Zug ab Chur): <https://julirai90-glitch.github.io/claude_code_git_workspace/stmoritz-spiel/>
 
 Kern: `src/` (Engine), `towns/*.js` (Orte, Aufträge, Einstellungen). `python3 build/bundle.py` baut alle drei `index.html`.
 Entstanden im Nachtauftrag 28./29.11.2026 (`GUTEN-MORGEN.md`, `KRITIK.md`), seither laufend erweitert.
