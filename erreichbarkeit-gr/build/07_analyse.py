@@ -66,3 +66,16 @@ print("\nFraktionen ohne Haltestelle in Gehdistanz (>1,5 km):", [d["name"] for d
 gem_with = {d["bfs"] for d in M}
 atlas = json.load(open("/home/julian/claude_code_git_workspace/graubuenden-3d/atlas.json"))["gemeinden"]
 print("Gemeinden ohne Fraktion >=20 Einw. in den Daten:", [(g["name"], g["einwohner"]) for g in atlas if g["bfs"] not in gem_with])
+
+print("\n== Einfluss der Fusslink-Länge (300 m Hauptlauf gegen 500 m): Fraktionen mit mehr als 5 bzw. 10 Min. kürzerer Zeit bzw. neu erreichbar")
+F = L("foot500")
+for t in T:
+    a5 = a10 = new = 0
+    for x, y in zip(M, F):
+        rx, ry = x["res"][t + "|all"], y["res"][t + "|all"]
+        if rx and ry:
+            a5 += ry["min"] < rx["min"] - 5
+            a10 += ry["min"] < rx["min"] - 10
+        elif ry and not rx:
+            new += 1
+    print(f" {NAME[t]}: >5 Min. kürzer {a5}; >10 Min. kürzer {a10}; neu erreichbar {new}")

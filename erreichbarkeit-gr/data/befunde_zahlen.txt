@@ -52,3 +52,9 @@ Fraktionen insgesamt: 445
 
 Fraktionen ohne Haltestelle in Gehdistanz (>1,5 km): ['Crasta']
 Gemeinden ohne Fraktion >=20 Einw. in den Daten: []
+
+== Einfluss der Fusslink-Länge (300 m Hauptlauf gegen 500 m): Fraktionen mit mehr als 5 bzw. 10 Min. kürzerer Zeit bzw. neu erreichbar
+ Primarschule: >5 Min. kürzer 2; >10 Min. kürzer 1; neu erreichbar 0
+ Oberstufe: >5 Min. kürzer 3; >10 Min. kürzer 0; neu erreichbar 4
+ Mittelschule: >5 Min. kürzer 5; >10 Min. kürzer 2; neu erreichbar 4
+ Spital: >5 Min. kürzer 2; >10 Min. kürzer 1; neu erreichbar 5
