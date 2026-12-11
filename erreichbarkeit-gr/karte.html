@@ -30,7 +30,7 @@
   #read { margin: 0; min-height: 4.2em; font-size: 13.5px; line-height: 1.35; }
   #legend { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 11.5px; color: #4b535b; align-items: center; }
   #legend i { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; border-radius: 50%; border: 1px solid #333; }
-  #legend label { cursor: pointer; display: inline-flex; align-items: center; min-height: 28px; gap: 4px; margin-left: auto; }
+  #legend label { cursor: pointer; display: inline-flex; align-items: center; min-height: 36px; gap: 4px; margin-left: auto; }
   #legend input { width: 18px; height: 18px; }
   .note { margin: 0; font-size: 11.5px; color: #4b535b; line-height: 1.3; }
   .note b { color: #8a2d00; }
@@ -63,6 +63,7 @@ const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 const TN = { primar: "Primarschule", ober: "Oberstufe", mittel: "Mittelschule", spital: "Spital" };
+const TND = { primar: "zur Primarschule", ober: "zur Oberstufe", mittel: "zur Mittelschule", spital: "zum Spital" };
 const TNU = { primar: "die Primarschule", ober: "die Oberstufe", mittel: "die Mittelschule", spital: "das Spital" };
 // travel time classes (minutes, upper limits) and last-departure classes (hour of day)
 const CM = [5, 10, 20, 30, 45, 60, 1e9], CMC = ["#ffffcc", "#ffeda0", "#fed976", "#fd8d3c", "#e31a1c", "#b10026", "#5c0017"];
@@ -106,7 +107,7 @@ function paint() {
 }
 function read() {
   const p = $("read");
-  if (sel === null) { p.innerHTML = `Kanton: Mittlere Reisezeit zu ${TNU[t]} (Median der Fraktionen) <b>${D.median[t + "|" + (onlyGR ? "g" : "a")].median} Min.</b> Fraktion antippen.`; return; }
+  if (sel === null) { p.innerHTML = dir === "zurueck" ? `Farbe = Zeit der letzten Rückfahrt ab ${TNU[t]} (Ankunft in der Fraktion bis 24:00). Fraktion antippen.` : `Kanton: Mittlere Reisezeit ${TND[t]} (Median der Fraktionen) <b>${D.median[t + "|" + (onlyGR ? "g" : "a")].median} Min.</b> Fraktion antippen.`; return; }
   const d = D.dorf[sel], r = val(d, t), gem = D.dorf.filter(x => x.b === d.b);
   let h = `<b>${d.n}</b> (${gname(d.b)})${d.oh ? " – keine Haltestelle in Gehdistanz" : ""}: `;
   if (!r) h += `Bis 08:00 ist kein Ziel dieser Art mit dem ÖV erreichbar (Haltestelle ${d.h}, ${d.hm} Min. zu Fuss).`;
