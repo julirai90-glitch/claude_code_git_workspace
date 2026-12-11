@@ -1,22 +1,5 @@
 [
  {
-  "dorf": "Beiva",
-  "typ": "primar",
-  "von": "Bivio, posta",
-  "nach": "Savognin, scola/Skischule",
-  "eigen_ab": "07:20",
-  "eigen_an": "07:52",
-  "eigen_umst": 0,
-  "api_ab": "07:20",
-  "api_an": "07:52",
-  "api_umst": 0,
-  "api_naechste_an": "08:58",
-  "ab_gleich": true,
-  "an_diff_min": 0,
-  "umst_gleich": true,
-  "spaeter_moeglich": false
- },
- {
   "dorf": "Bivio",
   "typ": "primar",
   "von": "Bivio, posta",
@@ -85,6 +68,23 @@
   "spaeter_moeglich": false
  },
  {
+  "dorf": "Soglio",
+  "typ": "primar",
+  "von": "Soglio, Paese",
+  "nach": "Vicosoprano, Helvetia",
+  "eigen_ab": "07:16",
+  "eigen_an": "07:41",
+  "eigen_umst": 1,
+  "api_ab": "07:16",
+  "api_an": "07:41",
+  "api_umst": 1,
+  "api_naechste_an": "08:41",
+  "ab_gleich": true,
+  "an_diff_min": 0,
+  "umst_gleich": true,
+  "spaeter_moeglich": false
+ },
+ {
   "dorf": "Langwies",
   "typ": "ober",
   "von": "Langwies, Abzw. Bahnhof",
@@ -136,23 +136,6 @@
   "spaeter_moeglich": true
  },
  {
-  "dorf": "Beiva",
-  "typ": "mittel",
-  "von": "Bivio, posta",
-  "nach": "Chur, Plessurfall",
-  "eigen_ab": "05:16",
-  "eigen_an": "07:40",
-  "eigen_umst": 3,
-  "api_ab": "05:16",
-  "api_an": "07:05",
-  "api_umst": 1,
-  "api_naechste_an": "08:05",
-  "ab_gleich": true,
-  "an_diff_min": -35,
-  "umst_gleich": false,
-  "spaeter_moeglich": false
- },
- {
   "dorf": "Bivio",
   "typ": "mittel",
   "von": "Bivio, posta",
@@ -171,23 +154,6 @@
  },
  {
   "dorf": "Müstair",
-  "typ": "mittel",
-  "von": "Müstair, posta",
-  "nach": "Zuoz, Aguêl",
-  "eigen_ab": "06:16",
-  "eigen_an": "07:54",
-  "eigen_umst": 2,
-  "api_ab": "06:16",
-  "api_an": "07:54",
-  "api_umst": 2,
-  "api_naechste_an": "08:56",
-  "ab_gleich": true,
-  "an_diff_min": 0,
-  "umst_gleich": true,
-  "spaeter_moeglich": false
- },
- {
-  "dorf": "Münster",
   "typ": "mittel",
   "von": "Müstair, posta",
   "nach": "Zuoz, Aguêl",
