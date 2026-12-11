@@ -25,9 +25,15 @@ MITTEL = {  # exact swissNAMES3D names (Gymnasium / Fachmittelschule / Handelsmi
     "Kantonsschule Sargans, Wirtschaftsmittelschule", "Kantonsschule Glarus", "Kantonale Mittelschule Uri",
     "Liechtensteinisches Gymnasium LG", "Liceo cantonale di Bellinzona", "Scuola cantonale di commercio Bellinzona SCC",
 }
-PRIVAT = {"Evangelische Mittelschule Schiers EMS", "Hochalpines Institut Ftan HIF", "Lyceum Alpinum Zuoz",
-          "Schweizerische Alpine Mittelschule Davos SAMD", "Sport-Gymnasium Davos, Gymnasium",
-          "Sport-Gymnasium Davos, Handelsmittelschule", "Gymnasium Kloster Disentis", "Academia Engiadina, Mittelschule"}
+PRIVAT = {  # the eight schools the Amt fuer Hoehere Bildung lists as private Mittelschulen (everything except the Kantonsschule)
+    "Academia Engiadina, Mittelschule", "Evangelische Mittelschule Schiers EMS", "Gymnasium Kloster Disentis",
+    "Bildungszentrum Surselva, Fachmittelschule", "Bildungszentrum Surselva, Handelsmittelschule", "Hochalpines Institut Ftan HIF",
+    "Lyceum Alpinum Zuoz", "Schweizerische Alpine Mittelschule Davos SAMD", "Sport-Gymnasium Davos, Gymnasium",
+    "Sport-Gymnasium Davos, Handelsmittelschule"}
+# special-needs, boarding, bridge-year and private alternative schools: not part of the regular public Volksschule list of the AVS
+EXCLUDE = ("Stiftung Gott hilft", "Schulinternat", "Karlihof", "Bergschule Avrona", "Rudolf Steiner", "Schweizerische Alpine Mittelschule",
+           "Schule St. Catharina", "Bildungszentrum Palottis", "Jugendstation", "Neue Tageschule", "Brückenangebote",
+           "Berufsvorbereitungsjahr", "Berufswahlschule", "Hochalpines Institut", "Academia Engiadina, Bildungs")
 SPITAL = {  # acute / basic-care hospitals (see ABGLEICH.md)
     "Kantonsspital Graubünden Hauptstandort (KSH)", "Spital Davos", "Spital Oberengadin",
     "Ospidal d'Engiadina Bassa Scuol", "Regionalspital Surselva Ilanz", "Spital Thusis", "Spital Schiers",
@@ -43,7 +49,8 @@ for z in raw:
     art = z["art"]
     t = None
     if art.startswith("Schul"):
-        if z["isced"] == "ISCED 1": t = "primar"
+        if any(x in z["name"] for x in EXCLUDE): t = None
+        elif z["isced"] == "ISCED 1": t = "primar"
         elif z["isced"] == "ISCED 2": t = "ober"
         if z["name"] in MITTEL: t = "mittel"
     elif art.startswith("Spital") and z["name"] in SPITAL:

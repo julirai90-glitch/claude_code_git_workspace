@@ -8,8 +8,9 @@ INF = 10 ** 9
 WALK_MPS = 1.25      # 4.5 km/h
 DETOUR = 1.3         # crow-fly -> walking distance
 FOOT_MAX = 300.0     # station-to-station walking links, crow-fly metres
-DEFAULT_BUF = 120    # minimum change time inside a station (s), if transfers.txt has no value
-MAX_BUF = 240
+import os
+DEFAULT_BUF = int(os.environ.get("ATLAS_BUF", "120"))   # minimum change time inside a station (s) if transfers.txt has no value
+MAX_BUF = int(os.environ.get("ATLAS_MAXBUF", "240"))
 
 
 def walk_s(dist_m):

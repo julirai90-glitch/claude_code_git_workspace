@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Wie weit ist es bis zur Schule? Die Karte</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 6px; }
+  .seg { display: flex; border: 1px solid rgba(0,0,0,.25); border-radius: 8px; overflow: hidden; flex: none; }
+  .seg button { flex: 1; font: inherit; font-size: 13.5px; min-height: 38px; padding: 0 2px; border: 0; background: #fff; cursor: pointer; color: inherit; }
+  .seg button + button { border-left: 1px solid rgba(0,0,0,.25); }
+  .seg button[aria-pressed="true"] { background: #1d2125; color: #fff; }
+  .seg button:focus-visible, .zoom button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: -3px; }
+  .mapbox { position: relative; flex: 1; min-height: 0; border: 1px solid rgba(0,0,0,.12); border-radius: 8px; background: #f6f7f8; overflow: hidden; }
+  #map { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; }
+  #map.zoomed { touch-action: none; cursor: grab; }
+  #map .gem { fill: #fff; stroke: #c9ced3; stroke-width: .8; vector-effect: non-scaling-stroke; }
+  #map .gem.sel { fill: #eef2ff; stroke: #6b7bd6; stroke-width: 1.6; }
+  #map .dot { stroke: #333; stroke-width: .7; vector-effect: non-scaling-stroke; }
+  #map .dot.none { fill: #fff; stroke: #888; stroke-dasharray: 1.5 1.5; }
+  #map .dot.out { stroke-width: 1.4; }
+  #map .ring { fill: none; stroke: #000; stroke-width: 2.2; vector-effect: non-scaling-stroke; pointer-events: none; }
+  #map text { font-size: 11px; fill: #4b535b; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; font-weight: 600; }
+  .zoom { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .zoom button { width: 38px; height: 38px; font-size: 20px; line-height: 1; border: 1px solid rgba(0,0,0,.3); border-radius: 8px; background: #fff; cursor: pointer; }
+  #read { margin: 0; min-height: 4.2em; font-size: 13.5px; line-height: 1.35; }
+  #legend { display: flex; flex-wrap: wrap; gap: 1px 9px; font-size: 11.5px; color: #4b535b; align-items: center; }
+  #legend i { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; border-radius: 50%; border: 1px solid #333; }
+  #legend label { cursor: pointer; display: inline-flex; align-items: center; min-height: 28px; gap: 4px; margin-left: auto; }
+  #legend input { width: 18px; height: 18px; }
+  .note { margin: 0; font-size: 11.5px; color: #4b535b; line-height: 1.3; }
+  .note b { color: #8a2d00; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="seg" role="group" aria-label="Ziel" id="segT">
+    <button data-t="primar" aria-pressed="true">Primarschule</button>
+    <button data-t="ober" aria-pressed="false">Oberstufe</button>
+    <button data-t="mittel" aria-pressed="false">Mittelschule</button>
+    <button data-t="spital" aria-pressed="false">Spital</button>
+  </div>
+  <div class="seg" role="group" aria-label="Richtung" id="segD">
+    <button data-d="hin" aria-pressed="true">Morgens hin</button>
+    <button data-d="zurueck" aria-pressed="false">Letzte Rückfahrt am Abend</button>
+  </div>
+  <div class="mapbox">
+    <svg id="map" role="img" aria-label="Karte der Bündner Fraktionen, Farbe nach Reisezeit"></svg>
+    <div class="zoom"><button id="zin" aria-label="Vergrössern">+</button><button id="zout" aria-label="Verkleinern">−</button><button id="zreset" aria-label="Ganzer Kanton" style="font-size:14px">⌂</button></div>
+  </div>
+  <p id="read" aria-live="polite">Fraktion antippen.</p>
+  <div id="legend"></div>
+  <p class="note" id="note"></p>
+  <p class="note" id="src">Modellrechnung auf dem Fahrplan 2027 (Dienstag, 19. Januar 2027). Quellen: opentransportdata.swiss; swisstopo, swissNAMES3D; BFS. Stand 11.12.2026</p>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const TN = { primar: "Primarschule", ober: "Oberstufe", mittel: "Mittelschule", spital: "Spital" };
+const TNU = { primar: "die Primarschule", ober: "die Oberstufe", mittel: "die Mittelschule", spital: "das Spital" };
+// travel time classes (minutes, upper limits) and last-departure classes (hour of day)
+const CM = [5, 10, 20, 30, 45, 60, 1e9], CMC = ["#ffffcc", "#ffeda0", "#fed976", "#fd8d3c", "#e31a1c", "#b10026", "#5c0017"];
+const CML = ["bis 5 Min.", "6–10", "11–20", "21–30", "31–45", "46–60", "über 60"];
+const CE = [16, 18, 20, 22, 99], CEC = ["#5c0017", "#e31a1c", "#fd8d3c", "#fed976", "#ffffcc"];
+const CEL = ["vor 16 Uhr", "16–18 Uhr", "18–20 Uhr", "20–22 Uhr", "nach 22 Uhr"];
+const ORT = [["Chur", 9.53, 46.85], ["Davos", 9.83, 46.80], ["St. Moritz", 9.84, 46.50], ["Scuol", 10.30, 46.80], ["Ilanz", 9.20, 46.77], ["Poschiavo", 10.06, 46.32], ["Roveredo", 9.12, 46.24]];
+let D, t = "primar", dir = "hin", sel = null, zoom = 1, vb, base, onlyGR = false, dots = [], gemOf = {};
+const val = (d, tt) => { const r = d.r[tt]; return (onlyGR && "g" in r) ? r.g : r.a; };
+const hm = s => s; // times are stored as HH:MM
+const gname = b => (D.gem.find(g => g.b === b) || {}).n || "";
+function tell(i) {
+  try { sessionStorage.setItem("gr-erreichbarkeit", i); } catch (e) {}
+  try { new BroadcastChannel("gr-erreichbarkeit").postMessage(i); } catch (e) {}
+}
+function cls(d) {
+  const r = val(d, t);
+  if (!r) return null;
+  if (dir === "hin") return CM.findIndex(l => r.m <= l);
+  if (r.mo === "f") return "f";
+  if (!r.e) return null;
+  const h = +r.e.d.slice(0, 2) + (+r.e.d.slice(3) / 60);
+  return CE.findIndex(l => h < l);
+}
+function paint() {
+  const pal = dir === "hin" ? CMC : CEC;
+  dots.forEach(({ d, c }) => {
+    const k = cls(d), r = val(d, t);
+    c.setAttribute("class", "dot" + (k === null ? " none" : "") + (r && !r.g ? " out" : ""));
+    c.setAttribute("fill", k === null ? "#fff" : k === "f" ? "#9ecae1" : pal[k]);
+  });
+  const L = dir === "hin" ? CML : CEL;
+  $("legend").innerHTML = pal.map((c, i) => `<span><i style="background:${c}"></i>${L[i]}</span>`).join("") +
+    (dir === "zurueck" ? `<span><i style="background:#9ecae1"></i>zu Fuss</span>` : "") +
+    `<span><i style="background:#fff;border-style:dashed"></i>${dir === "hin" ? "bis 08:00 nicht erreichbar" : "keine Rückfahrt"}</span>` +
+    `<label><input type="checkbox" id="gr" ${onlyGR ? "checked" : ""}> nur Ziele in GR</label>`;
+  $("gr").addEventListener("change", e => { onlyGR = e.target.checked; paint(); read(); });
+  $("note").innerHTML = (t === "primar" || t === "ober")
+    ? "<b>Achtung:</b> Reine Schülerkurse und Gemeindebusse fehlen im Fahrplan. Der tatsächliche Schulweg kann kürzer sein."
+    : (dir === "hin" ? "Ankunft am Ziel bis 08:00, gezeigt ist die Reisezeit ab der spätestmöglichen Abfahrt. Eckige Umrandung: Ziel ausserhalb GR." : "");
+  if (dir === "hin" && (t === "primar" || t === "ober")) $("note").innerHTML += " Dicker Rand: Ziel ausserhalb GR.";
+  $("segT").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  $("segD").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.d === dir));
+}
+function read() {
+  const p = $("read");
+  if (sel === null) { p.innerHTML = `Kanton: Mittlere Reisezeit zu ${TNU[t]} (Median der Fraktionen) <b>${D.median[t + "|" + (onlyGR ? "g" : "a")].median} Min.</b> Fraktion antippen.`; return; }
+  const d = D.dorf[sel], r = val(d, t), gem = D.dorf.filter(x => x.b === d.b);
+  let h = `<b>${d.n}</b> (${gname(d.b)})${d.oh ? " – keine Haltestelle in Gehdistanz" : ""}: `;
+  if (!r) h += `Bis 08:00 ist kein Ziel dieser Art mit dem ÖV erreichbar (Haltestelle ${d.h}, ${d.hm} Min. zu Fuss).`;
+  else {
+    const out = r.g ? "" : ` <i>(Ziel ausserhalb GR, ${r.l})</i>`;
+    if (dir === "hin") {
+      h += r.mo === "f" ? `<b>${r.m} Min.</b> zu Fuss bis «${r.z}».` : `<b>${r.m} Min.</b> bis «${r.z}»${out}, ${r.u === 0 ? "ohne Umstieg" : r.u + " Umstieg" + (r.u > 1 ? "e" : "")}, ab ${r.d} (Haltestelle ${d.h}, ${d.hm} Min. zu Fuss), an ${r.a}.`;
+      if (r.mo === "f") h += out;
+    } else if (r.mo === "f") h += `«${r.z}» liegt zu Fuss erreichbar (${r.m} Min.), kein Fahrplan nötig.`;
+    else if (!r.e) h += `Vom Ziel «${r.z}» gibt es keine Rückfahrt, die vor 24 Uhr ankommt.`;
+    else h += `Letzte Rückfahrt ab «${r.z}»${out}: <b>${r.e.d}</b>, Ankunft ${r.e.a}, ${r.e.u === 0 ? "ohne Umstieg" : r.e.u + " Umstieg" + (r.e.u > 1 ? "e" : "")}.`;
+  }
+  if (gem.length > 1 && dir === "hin") {
+    const m = gem.map(x => val(x, t)).filter(Boolean).map(x => x.m);
+    if (m.length) h += ` Gemeinde ${gname(d.b)} (${gem.length} Fraktionen): ${Math.min(...m)}–${Math.max(...m)} Min.`;
+  }
+  p.innerHTML = h;
+}
+function setVB() { $("map").setAttribute("viewBox", vb.join(" ")); $("map").classList.toggle("zoomed", zoom > 1); }
+function zoomBy(f, cx, cy) {
+  const nz = Math.min(Math.max(zoom * f, 1), 12); f = nz / zoom; zoom = nz;
+  const w = vb[2] / f, h = vb[3] / f;
+  cx = cx ?? vb[0] + vb[2] / 2; cy = cy ?? vb[1] + vb[3] / 2;
+  vb = [cx - (cx - vb[0]) / f, cy - (cy - vb[1]) / f, w, h];
+  if (zoom === 1) vb = base.slice();
+  setVB(); sizeDots();
+}
+function sizeDots() {
+  const svg = $("map"), px = vb[2] / svg.clientWidth; // user units per screen pixel
+  dots.forEach(({ d, c }) => { c.setAttribute("r", (d.ew.startsWith("100") || d.ew.includes("'") ? 4.2 : 3.2) * px); });
+  document.querySelectorAll("#map text").forEach(e => e.setAttribute("font-size", 11 * px));
+  document.querySelectorAll("#map text").forEach(e => e.style.strokeWidth = 3 * px + "px");
+  const ring = svg.querySelector(".ring"); if (ring) ring.setAttribute("r", 8 * px);
+}
+function select(i, silent) {
+  sel = i; const svg = $("map");
+  svg.querySelectorAll(".ring").forEach(e => e.remove());
+  svg.querySelectorAll(".gem.sel").forEach(e => e.classList.remove("sel"));
+  if (i !== null) {
+    const d = D.dorf[i]; gemOf[d.b] && gemOf[d.b].classList.add("sel");
+    svg.append(el("circle", { class: "ring", cx: d.x - X0, cy: Y1 - d.y, r: 8 })); sizeDots();
+    if (!silent) tell(i);
+  }
+  read();
+}
+let X0, Y1;
+fetch("erreichbarkeit.json").then(r => r.json()).then(j => {
+  D = j;
+  const pts = D.gem.flatMap(g => g.r.flat()), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  X0 = Math.min(...xs) - 1; Y1 = Math.max(...ys) + 1;
+  const W = Math.max(...xs) - X0 + 1, H = Y1 - Math.min(...ys) + 1;
+  base = [0, 0, W, H]; vb = base.slice();
+  const svg = $("map");
+  D.gem.forEach(g => { const p = el("path", { class: "gem", "fill-rule": "evenodd", d: g.r.map(r => "M" + r.map(([x, y]) => (x - X0).toFixed(2) + "," + (Y1 - y).toFixed(2)).join("L") + "Z").join("") }); svg.append(p); gemOf[g.b] = p; });
+  ORT.forEach(([n, lon, lat]) => { // rough label positions (LV95 km approximated from lon/lat)
+    const x = (lon - 9.0) * 76.4 + 2750 - 2700 - 0 - 0, y = (lat - 46.0) * 111.2 + 1140 - 1100 - 0 - 0;
+  });
+  D.dorf.forEach(d => { const c = el("circle", { class: "dot", cx: d.x - X0, cy: Y1 - d.y, r: 3 }); svg.append(c); dots.push({ d, c }); });
+  [["Chur", "Chur"], ["Davos", "Davos Platz"], ["St. Moritz", "St. Moritz"], ["Scuol", "Scuol"], ["Ilanz", "Ilanz"], ["Poschiavo", "Poschiavo"]].forEach(([lab, nm]) => {
+    const d = D.dorf.find(x => x.n === nm); if (!d) return;
+    const tx = el("text", { x: d.x - X0 + 6, y: Y1 - d.y - 6 }); tx.textContent = lab; svg.append(tx);
+  });
+  setVB(); sizeDots(); paint(); read();
+  addEventListener("resize", sizeDots);
+  // tap: nearest village within 20 screen pixels
+  function pick(ev) {
+    const r = svg.getBoundingClientRect(), px = vb[2] / r.width;
+    const x = vb[0] + (ev.clientX - r.left) * px, y = vb[1] + (ev.clientY - r.top) * (vb[3] / r.height);
+    let best = null, bd = (20 * px) ** 2;
+    D.dorf.forEach(d => { const dd = (d.x - X0 - x) ** 2 + (Y1 - d.y - y) ** 2; if (dd < bd) { bd = dd; best = d.i; } });
+    select(best);
+  }
+  let drag = null;
+  svg.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, vb: vb.slice(), moved: false }; });
+  svg.addEventListener("pointermove", e => {
+    if (!drag || zoom === 1) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) { drag.moved = true; svg.setPointerCapture(e.pointerId); }
+    if (drag.moved) { const k = vb[2] / svg.clientWidth; vb = [drag.vb[0] - dx * k, drag.vb[1] - dy * k, vb[2], vb[3]]; setVB(); }
+  });
+  svg.addEventListener("pointerup", e => { if (drag && !drag.moved) pick(e); drag = null; });
+  svg.addEventListener("wheel", e => { e.preventDefault(); const r = svg.getBoundingClientRect(); zoomBy(e.deltaY < 0 ? 1.4 : 1 / 1.4, vb[0] + (e.clientX - r.left) * vb[2] / r.width, vb[1] + (e.clientY - r.top) * vb[3] / r.height); }, { passive: false });
+  $("zin").onclick = () => zoomBy(1.6); $("zout").onclick = () => zoomBy(1 / 1.6); $("zreset").onclick = () => { zoom = 1; vb = base.slice(); setVB(); sizeDots(); };
+  // the municipality / search embed may tell us a village
+  const apply = i => { i = +i; if (D.dorf[i]) select(i, true); };
+  try { new BroadcastChannel("gr-erreichbarkeit").onmessage = e => apply(e.data); } catch (e) {}
+  try { const s = sessionStorage.getItem("gr-erreichbarkeit"); if (s !== null) apply(s); } catch (e) {}
+}).catch(() => { $("read").textContent = "Die Daten konnten nicht geladen werden."; });
+$("segT").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !D) return; t = b.dataset.t; paint(); read(); });
+$("segD").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !D) return; dir = b.dataset.d; paint(); read(); });
+</script>
+</body>
+</html>

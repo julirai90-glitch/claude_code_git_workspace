@@ -1,0 +1,178 @@
+{
+ "avs_zeilen": 309,
+ "geprueft": 156,
+ "ohne_ortstreffer": [
+  [
+   "Alvaneu-Dorf",
+   "P"
+  ],
+  [
+   "Avers",
+   "P"
+  ],
+  [
+   "Breil",
+   "P"
+  ],
+  [
+   "Conters",
+   "P"
+  ],
+  [
+   "Disentis/Mustér",
+   "P"
+  ],
+  [
+   "Disentis/Mustér",
+   "Sek I"
+  ],
+  [
+   "Ilanz/Glion",
+   "P"
+  ],
+  [
+   "Ilanz/Glion",
+   "Sek I"
+  ],
+  [
+   "Ilanz/Glion",
+   "P"
+  ],
+  [
+   "Klosters Platz",
+   "Sek I"
+  ],
+  [
+   "Klosters Platz",
+   "P"
+  ],
+  [
+   "Klosters Serneus",
+   "P"
+  ],
+  [
+   "La Punt-Chamues-ch",
+   "P"
+  ],
+  [
+   "Laax",
+   "P"
+  ],
+  [
+   "Laax",
+   "Sek I"
+  ],
+  [
+   "Lenzerheide",
+   "P"
+  ],
+  [
+   "Lenzerheide",
+   "Sek I"
+  ],
+  [
+   "Malans",
+   "Sek I"
+  ],
+  [
+   "Malans",
+   "P"
+  ],
+  [
+   "Obersaxen Meierhof",
+   "P"
+  ],
+  [
+   "Obersaxen Meierhof",
+   "Sek I"
+  ],
+  [
+   "Rabius",
+   "P"
+  ],
+  [
+   "Roveredo",
+   "Sek I"
+  ],
+  [
+   "Roveredo",
+   "P"
+  ],
+  [
+   "Saas",
+   "P"
+  ],
+  [
+   "Safien-Platz",
+   "P"
+  ],
+  [
+   "San Carlo",
+   "P"
+  ],
+  [
+   "San Vittore",
+   "P"
+  ],
+  [
+   "Sedrun",
+   "P"
+  ],
+  [
+   "Sedrun",
+   "Sek I"
+  ],
+  [
+   "Seewis Pardisla",
+   "P"
+  ],
+  [
+   "Sils i. D.",
+   "Sek I"
+  ],
+  [
+   "Sils i. D.",
+   "P"
+  ],
+  [
+   "Sils i. E./Segl",
+   "P"
+  ],
+  [
+   "Sta. Maria V.M.",
+   "Sek I"
+  ],
+  [
+   "Tomils",
+   "P"
+  ],
+  [
+   "Trun",
+   "P"
+  ],
+  [
+   "Trun",
+   "Sek I"
+  ],
+  [
+   "Wiesen",
+   "P"
+  ]
+ ],
+ "ferne": [
+  {
+   "ort": "Davos Clavadel",
+   "stufe": "P",
+   "traeger": "Davos",
+   "naechstes_areal": "Primarschule Davos Frauenkirch",
+   "distanz_m": 1503
+  },
+  {
+   "ort": "Strada",
+   "stufe": "P",
+   "traeger": "Valsot",
+   "naechstes_areal": "Scoula primara Ramosch",
+   "distanz_m": 5215
+  }
+ ]
+}
