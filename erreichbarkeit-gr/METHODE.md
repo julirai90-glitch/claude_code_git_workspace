@@ -7,7 +7,7 @@ Reproduktion: Befehle am Ende. Rohdaten liegen ausschliesslich in `~/.cache/erre
 Für jede bewohnte Fraktion in Graubünden: Wie lange dauert der Weg mit ÖV und zu Fuss am Werktagmorgen zum nächsten Ziel jeder Art (Primarschule, Oberstufe, Mittelschule/Gymnasium, Spital)? Wann fährt abends die letzte Verbindung vom Ziel zurück?
 
 ## 2. Fraktionen
-- swissNAMES3D 2026, Objektart Ort oder Ortsteil, Einwohnerkategorie ab «20 bis 49», Punkt innerhalb der Gemeindegrenzen: 445 Fraktionen (410 Orte, 35 Ortsteile), alle 100 Gemeinden vertreten.
+- swissNAMES3D 2026, Objektart Ort oder Ortsteil, Einwohnerkategorie ab «20 bis 49», Punkt innerhalb der Gemeindegrenzen: 401 Fraktionen (367 Orte, 34 Ortsteile), alle 100 Gemeinden vertreten. swissNAMES3D führt jeden Ort pro Namensvariante (deutsch/romanisch/italienisch, z. B. Chur/Cuira) als eigene Zeile; Zeilen mit gleicher Objekt-ID wurden zu einer Fraktion zusammengefasst, die weiteren Namen sind als Suchbegriffe in der Suche hinterlegt (445 Zeilen → 401 Orte).
 - **Orte unter 20 Einwohnern sind weggelassen** (Weiler, Einzelhöfe). Begründung: Auftrag; die Kategorie ist die kleinste, die swissNAMES3D als bewohnt ausweist.
 - Jede Fraktion zählt gleich, unabhängig von ihrer Einwohnerzahl (die Daten kennen nur Kategorien). Aussagen wie «jede dritte Fraktion» sind keine Aussagen über Einwohner.
 - Startpunkt ist der Punkt des Ortsnamens in swissNAMES3D (kein Siedlungsschwerpunkt aus Gebäudedaten).
@@ -30,10 +30,10 @@ Für jede bewohnte Fraktion in Graubünden: Wie lange dauert der Weg mit ÖV und
 
 | Regel | Primarschule | Oberstufe | Mittelschule | Spital |
 |---|---|---|---|---|
-| nächste + 300 m (Hauptlauf) | 8,8 / 2 | 15,6 / 11 | 40,2 / 27 | 27,7 / 19 |
-| strikt nächste Haltestelle | 8,9 / 5 | 15,8 / 18 | 42,0 / 90 | 29,9 / 24 |
+| nächste + 300 m (Hauptlauf) | 8,6 / 2 | 15,6 / 11 | 38,8 / 27 | 28,4 / 19 |
+| strikt nächste Haltestelle | 8,8 / 5 | 15,9 / 18 | 40,3 / 77 | 30,3 / 24 |
 
-  Quelle: `data/befunde_zahlen.txt`. **Entscheid:** Hauptlauf oder strikte Regel? (Empfehlung: Hauptlauf; die strikte Regel erzeugt bei der Mittelschule 90 Scheinlücken.)
+  Quelle: `data/befunde_zahlen.txt`. **Entscheid:** Hauptlauf oder strikte Regel? (Empfehlung: Hauptlauf; die strikte Regel erzeugt bei der Mittelschule 77 Scheinlücken.)
 
 ## 6. Tag und Fahrplan
 - Fahrplan 2027 (GTFS-Feed 20261210, gültig ab 13.12.2026), **Dienstag, 19. Januar 2027** (kein Feiertag; Annahme: Schulwoche). Vergleichslauf: Dienstag, 9. März 2027. Ergebnis fast identisch (Median ±0,2 Min., 1 Fraktion mehr ohne Verbindung bei der Oberstufe).
@@ -58,9 +58,9 @@ Für jede bewohnte Fraktion in Graubünden: Wie lange dauert der Weg mit ÖV und
 
 ## 10. Validierung
 - **Stop-zu-Stop-Vergleich mit transport.opendata.ch** (öffentliche Auskunft, Fahrplan 2027), 40 Verbindungen, aufgelistet in `data/validierung.json`: Das Modell wird ohne Fusswege stop-zu-stop gerechnet und mit der ersten Verbindung ab der berechneten spätesten Abfahrt der API verglichen. Ergebnis: Abfahrtszeit gleich in 39 von 40; Ankunft innerhalb ±2 Minuten in 29 von 40; in 11 Fällen ist die Auskunft um mehr als 2 Minuten schneller; in **keinem** Fall ist das Modell schneller; Umstiegszahl gleich in 31 von 40; in 12 Fällen kennt die Auskunft eine spätere Abfahrt, die noch vor 08:00 ankommt (Modell zu konservativ). Geprüfte Ursache in zwei Fällen: die Auskunft nutzt Fusswege von mehr als 300 m (Thusis Dorf – Thusis Spital 6 Min.). Für die übrigen Fälle wurde die Ursache nicht einzeln geklärt (nicht geprüft).
-- **Spitzenwerte** (Fraktionen ab 100 Einwohnern, je Zielart die 6 längsten, 16 Prüfungen, `data/validierung_spitzen.json`): bestätigt (Abfahrt und Ankunft gleich, keine spätere Verbindung): Bivio (Primarschule), Tschlin, Stierva, Tschierv, Müstair und Münster (Mittelschule, Lyceum Alpinum Zuoz), Rueras, Camischolas, Sta. Maria in Calanca (Spital). **Nicht bestätigt:** Langwies, Peist, St. Peter (Oberstufe, Auskunft findet spätere Abfahrt) und Bivio/Beiva (Mittelschule: Auskunft 35 Minuten schneller). Nicht bestätigte Werte werden nicht als Rangliste genannt.
+- **Spitzenwerte** (Fraktionen ab 100 Einwohnern, je Zielart die 6 längsten, 16 Prüfungen, `data/validierung_spitzen.json`): bestätigt (Abfahrt und Ankunft gleich, keine spätere Verbindung): Bivio/Beiva (Primarschule), Tschlin, Stierva, Tschierv, Müstair und Münster (Mittelschule, Lyceum Alpinum Zuoz), Rueras, Camischolas, Sta. Maria in Calanca (Spital; Soazza: Ankunft gleich, Abfahrt 6 Min. früher in der Auskunft). **Nicht bestätigt:** Langwies, Peist, St. Peter (Oberstufe, Auskunft findet spätere Abfahrt) und Bivio/Beiva (Mittelschule: Auskunft 35 Minuten schneller). Nicht bestätigte Werte werden nicht als Rangliste genannt.
 
-- **Rückrichtung (Abend)**, 25 Stop-zu-Stop-Vergleiche (`data/validierung_abend.json`, `build/04b_validate_evening.py`): Abfahrt gleich in 14 von 25; Ankunft innerhalb ±2 Minuten in 23 von 25; in 16 von 25 kennt die öffentliche Auskunft eine **spätere** Rückfahrt am selben Tag (meist mit einem Fussweg zu einer anderen Haltestelle oder über eine andere Haltestelle des Ortes). Die Rückfahrtzeiten sind also eher **zu früh** als zu spät. Aggregat: Mit Fusslinks von 500 m statt 300 m ändert sich die Zahl der Fraktionen mit letzter Rückfahrt vor 18 Uhr nur um 1–2 je Zielart (Mittelschule 33 → 32, Spital 31 → 30, Oberstufe 15 → 14, Primarschule 13 → 11).
+- **Rückrichtung (Abend)**, 25 Stop-zu-Stop-Vergleiche (`data/validierung_abend.json`, `build/04b_validate_evening.py`): Abfahrt gleich in 14 von 25; Ankunft innerhalb ±2 Minuten in 23 von 25; in 16 von 25 kennt die öffentliche Auskunft eine **spätere** Rückfahrt am selben Tag (meist mit einem Fussweg zu einer anderen Haltestelle oder über eine andere Haltestelle des Ortes). Die Rückfahrtzeiten sind also eher **zu früh** als zu spät. Aggregat: Mit Fusslinks von 500 m statt 300 m ändert sich die Zahl der Fraktionen mit letzter Rückfahrt vor 18 Uhr nur um 1–2 je Zielart (Mittelschule 28 → 27, Spital 29 → 28, Oberstufe 14 → 13, Primarschule 12 → 10).
 
 ## 11. Reproduktion
 ```

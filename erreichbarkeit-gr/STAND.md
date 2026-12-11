@@ -10,7 +10,7 @@ Welcher gewirkt hat: (folgt)
 
 ## Aktueller Schritt
 Daten, Rechnung, Embeds (karte.html, suche.html), METHODE.md, DATENQUELLEN.md, ABGLEICH.md, BEFUNDE.md fertig und committet.
-Wichtiger Fund in der Nacht: Gebietsfilter-Fehler (Surselva fehlte) behoben, alle Läufe neu: 445 Fraktionen.
+Wichtiger Fund in der Nacht: Gebietsfilter-Fehler (Surselva fehlte) behoben, alle Läufe neu. Danach Dubletten (Namensvarianten gleicher Objekt-ID) zusammengefasst: 401 Fraktionen; alle Läufe, Validierungen und Dokumentzahlen neu (Stand 23:50).
 
 ## Nächste Schritte
 1. Kritikrunde 1 (Daten/Methode) -> KRITIK.md

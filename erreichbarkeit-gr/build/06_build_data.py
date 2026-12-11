@@ -51,7 +51,7 @@ for i, d in enumerate(raw["dorf"]):
     for t in TYPES:
         a, g = pack(d["res"][t + "|all"]), pack(d["res"][t + "|gr"])
         res[t] = {"a": a} if a == g else {"a": a, "g": g}
-    dorf.append({"i": i, "n": d["name"], "b": d["bfs"], "ew": d["ew"], "x": round((d["e"] - 2700000) / 1000, 2), "y": round((d["n"] - 1100000) / 1000, 2),
+    dorf.append({"i": i, "n": d["name"], "a": d["alt"], "b": d["bfs"], "ew": d["ew"], "x": round((d["e"] - 2700000) / 1000, 2), "y": round((d["n"] - 1100000) / 1000, 2),
                  "h": d["halt"], "hm": round(d["halt_min"]), "oh": d["ohne_halt"], "r": res})
 med = {}
 for t in TYPES:

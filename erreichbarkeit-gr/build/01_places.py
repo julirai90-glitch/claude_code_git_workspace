@@ -53,8 +53,20 @@ for r in rows(z, "swissNAMES3D_PKT.csv"):
         if gr.contains(Point(e, n)):
             g, inside = gemeinde(e, n)
             if g:
-                frakt.append({"name": r["NAME"], "art": r["OBJEKTART"], "ew": r["EINWOHNERKATEGORIE"],
+                frakt.append({"uuid": r["UUID"], "name": r["NAME"], "status": r["STATUS"], "art": r["OBJEKTART"], "ew": r["EINWOHNERKATEGORIE"],
                               "e": e, "n": n, "bfs": g["bfs"], "gemeinde": g["name"]})
+# swissNAMES3D lists one row per NAME: a place with a German and a Romansh name (or an official and a customary name)
+# appears twice with the same UUID and coordinates. Keep one row per UUID (official name first), the other names become `alt`.
+by = {}
+for f in frakt:
+    by.setdefault(f["uuid"], []).append(f)
+frakt = []
+for rows_ in by.values():
+    rows_.sort(key=lambda f: (f["status"] != "offiziell", f["name"]))
+    first = dict(rows_[0], alt=[f["name"] for f in rows_[1:]])
+    del first["status"], first["uuid"]
+    frakt.append(first)
+frakt.sort(key=lambda f: (f["bfs"], f["name"]))
 for r in rows(z, "swissNAMES3D_PLY.csv"):
     if r["OBJEKTART"] in ("Schul- und Hochschulareal", "Spitalareal"):
         e, n = float(r["E"]), float(r["N"])

@@ -4,7 +4,7 @@ Reproduzierbar mit `build/05_abgleich.py` (Schulen, AVS-Liste) und den Listen in
 Prüfstatus: «geprüft» = mit Skript gegen die genannte Liste verglichen. «Nicht geprüft» = nicht gegen eine offizielle Liste belegt.
 
 ## Fraktionen
-- swissNAMES3D 2026, `OBJEKTART` Ort oder Ortsteil, `EINWOHNERKATEGORIE` ab «20 bis 49», Punkt innerhalb der Gemeindegrenzen (graubuenden-3d/atlas.json): **445 Fraktionen = 410 Orte + 35 Ortsteile**, in allen 100 Gemeinden (geprüft). Der Auftrag nannte «rund 410»: das entspricht den Orten allein; die 35 Ortsteile (z. B. Stadtquartiere) sind zusätzlich enthalten.
+- swissNAMES3D 2026, `OBJEKTART` Ort oder Ortsteil, `EINWOHNERKATEGORIE` ab «20 bis 49», Punkt innerhalb der Gemeindegrenzen (graubuenden-3d/atlas.json): **401 Fraktionen = 367 Orte + 34 Ortsteile**, in allen 100 Gemeinden (geprüft). Der Auftrag nannte «rund 410»: Das sind die Zeilen der Objektart «Ort» (410 Zeilen). Sie enthalten Namensdubletten: swissNAMES3D führt einen Ort pro Namensvariante (z. B. Chur/Cuira, Bivio/Beiva, Müstair/Münster) mit gleicher Objekt-ID und gleichen Koordinaten. Nach Zusammenfassung sind es 367 Orte; dazu kommen 34 Ortsteile (z. B. Stadtquartiere). Die Alternativnamen sind in der Suche auffindbar.
 - Orte unter 20 Einwohnern sind weggelassen. Der Auftrag fordert die Erwähnung im Methodentext (METHODE.md, Abschnitt 2).
 - Erster Lauf der Nacht hatte durch einen Fehler im Gebietsfilter 22 Fraktionen im Westen (Surselva: Disentis, Sedrun, Sumvitg, Medel) nicht erfasst; behoben, alle Zahlen neu berechnet.
 

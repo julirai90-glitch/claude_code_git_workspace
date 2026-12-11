@@ -92,6 +92,7 @@ fetch("erreichbarkeit.json").then(r => r.json()).then(j => {
   D = j; let k = 0;
   D.gem.forEach(g => { const n = D.dorf.filter(x => x.b === g.b).length; items.push({ j: k++, k: norm(g.n), label: g.n, sub: "Gemeinde" + (n > 1 ? `, ${n} Fraktionen` : ""), g: g.b }); });
   D.dorf.forEach(d => items.push({ j: k++, k: norm(d.n), label: d.n, sub: "Fraktion, " + gname(d.b), d: d.i }));
+  D.dorf.forEach(d => (d.a || []).forEach(a => items.push({ j: k++, k: norm(a), label: d.n, sub: "Fraktion, " + gname(d.b) + " (auch «" + a + "»)", d: d.i })));
   $("q").addEventListener("input", suggest);
   $("q").addEventListener("keydown", e => { if (e.key === "Enter") { const b = $("sugg").querySelector("button[data-j]"); if (b) b.click(); } });
   $("sugg").addEventListener("click", e => {

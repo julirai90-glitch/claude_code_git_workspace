@@ -162,7 +162,7 @@ if __name__ == "__main__":
                 v["abend"] = eres.get((key.split("|")[0], v["zi"]), {}).get(fi)
     out = []
     for fi, f in enumerate(FR):
-        out.append({"name": f["name"], "bfs": f["bfs"], "gemeinde": f["gemeinde"], "ew": f["ew"], "e": f["e"], "n": f["n"],
+        out.append({"name": f["name"], "alt": f.get("alt", []), "bfs": f["bfs"], "gemeinde": f["gemeinde"], "ew": f["ew"], "e": f["e"], "n": f["n"],
                     "halt": NET.name[f["st"]], "halt_min": round(f["w"] / 60, 1), "halt_m": round(f["d"]),
                     "ohne_halt": f["d"] > NO_STOP_M, "res": mres[fi]})
     OUT.write_text(json.dumps({"date": date, "extra_m": EXTRA, "morn_cap": hhmm(MORN_CAP), "feed": day["feed"], "dorf": out}, ensure_ascii=False))
