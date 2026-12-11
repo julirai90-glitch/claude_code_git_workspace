@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Und Ihr Dorf? Der Weg zu Schule und Spital</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 4px; }
+  h1 { font-size: 15px; line-height: 1.25; margin: 0; }
+  .box { position: relative; flex: none; }
+  input { width: 100%; font: inherit; font-size: 16px; min-height: 40px; padding: 0 12px; border: 1px solid rgba(0,0,0,.35); border-radius: 8px; }
+  input:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 1px; }
+  #sugg { position: absolute; left: 0; right: 0; top: 42px; z-index: 5; background: #fff; border: 1px solid rgba(0,0,0,.25); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.18); display: none; overflow: hidden; }
+  #sugg button { display: block; width: 100%; text-align: left; font: inherit; font-size: 15px; min-height: 40px; padding: 4px 12px; border: 0; border-bottom: 1px solid rgba(0,0,0,.08); background: #fff; cursor: pointer; }
+  #sugg button:hover, #sugg button:focus-visible { background: #eef2ff; outline: none; }
+  #sugg small { color: #5f6870; }
+  #out { flex: 1; min-height: 0; overflow: auto; }
+  .hd { margin: 0 0 2px; font-size: 13px; line-height: 1.3; }
+  .row { display: grid; grid-template-columns: 5.2em 1fr; gap: 0 8px; padding: 3px 0; border-top: 1px solid rgba(0,0,0,.1); align-items: baseline; }
+  .row .t { font-size: 13px; color: #4b535b; }
+  .row .m { font-size: 17px; font-weight: 700; }
+  .row .m small { font-size: 12.5px; font-weight: 400; color: #4b535b; }
+  .row .d { font-size: 12.5px; color: #3b434a; line-height: 1.3; }
+  .chips { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips button { font: inherit; font-size: 13px; min-height: 36px; padding: 0 10px; border: 1px solid rgba(0,0,0,.3); border-radius: 18px; background: #fff; cursor: pointer; }
+  .hint { color: #4b535b; font-size: 14px; margin: 4px 0; }
+  .note { margin: 0; font-size: 11.5px; color: #4b535b; line-height: 1.3; flex: none; }
+  .note b { color: #8a2d00; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Und Ihr Dorf?</h1>
+  <div class="box">
+    <input id="q" type="search" placeholder="Dorf oder Gemeinde eintippen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dorf oder Gemeinde" aria-controls="sugg">
+    <div id="sugg" role="listbox"></div>
+  </div>
+  <div id="out"><p class="hint">Tippen Sie den Namen eines Dorfes oder einer Gemeinde ein, zum Beispiel «Splügen» oder «Soglio».</p></div>
+  <p class="note"><b>Achtung:</b> Reine Schülerkurse und Gemeindebusse fehlen im Fahrplan, der Schulweg kann kürzer sein. Hin: Ankunft bis 08:00. Zurück: Ankunft bis 24:00. Modellrechnung, Fahrplan 2027 (Di, 19.1.2027). Quellen: opentransportdata.swiss; swisstopo, swissNAMES3D; BFS. Stand 11.12.2026</p>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const TY = [["primar", "Primarschule"], ["ober", "Oberstufe"], ["mittel", "Mittelschule"], ["spital", "Spital"]];
+let D, items = [], cur = null;
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
+const gname = b => (D.gem.find(g => g.b === b) || {}).n || "";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function tell(i) {
+  try { sessionStorage.setItem("gr-erreichbarkeit", i); } catch (e) {}
+  try { new BroadcastChannel("gr-erreichbarkeit").postMessage(i); } catch (e) {}
+}
+const umst = u => u === 0 ? "ohne Umstieg" : u + " Umstieg" + (u > 1 ? "e" : "");
+function card(d, t, lbl) {
+  const r = d.r[t].a, med = D.median[t + "|a"].median;
+  if (!r) return `<div class="row"><span class="t">${lbl}</span><span><span class="m">–</span><span class="d"><br>Bis 08:00 mit dem ÖV nicht erreichbar (Haltestelle ${esc(d.h)}).</span></span></div>`;
+  const cmp = `Kantonsmedian ${med}`;
+  const out = r.g ? "" : ` (ausserhalb GR, ${r.l})`;
+  const way = r.mo === "f" ? `zu Fuss bis «${esc(r.z)}»` : `«${esc(r.z)}»${out}, ${umst(r.u)}, ab ${r.d}`;
+  const back = r.mo === "f" ? "kein Fahrplan nötig" : (r.e ? `zurück ab Ziel bis <b>${r.e.d}</b>` : "keine Rückfahrt bis 24 Uhr");
+  return `<div class="row"><span class="t">${lbl}</span><span><span class="m">${r.m} Min. <small>(${cmp})</small></span><br><span class="d">${way}; ${back}</span></span></div>`;
+}
+function showDorf(i, silent) {
+  const d = D.dorf[i]; cur = i;
+  $("out").innerHTML = `<p class="hd"><b>${esc(d.n)}</b> (Gemeinde ${esc(gname(d.b))})${d.oh ? " – keine Haltestelle in Gehdistanz" : `, ${d.hm} Min. zu Fuss zur Haltestelle`}</p>` + TY.map(([t, l]) => card(d, t, l)).join("");
+  if (!silent) tell(i);
+}
+function showGemeinde(b) {
+  const ds = D.dorf.filter(x => x.b === b), n = gname(b);
+  if (!ds.length) { $("out").innerHTML = `<p class="hd"><b>${esc(n)}</b></p><p class="hint">Für diese Gemeinde liegt keine Fraktion mit mindestens 20 Einwohnern in den Daten vor.</p>`; return; }
+  const rows = TY.map(([t, l]) => {
+    const v = ds.map(d => ({ d, r: d.r[t].a })), ok = v.filter(x => x.r), med = D.median[t + "|a"].median;
+    if (!ok.length) return `<div class="row"><span class="t">${l}</span><span class="d">Bis 08:00 nicht erreichbar.</span></div>`;
+    const lo = Math.min(...ok.map(x => x.r.m)), hi = Math.max(...ok.map(x => x.r.m)), worst = ok.find(x => x.r.m === hi).d.n;
+    return `<div class="row"><span class="t">${l}</span><span><span class="m">${lo === hi ? lo : lo + "–" + hi} Min. <small>Kantonsmedian ${med}</small></span>${lo === hi || ds.length < 2 ? "" : `<br><span class="d">am längsten: ${esc(worst)}${ok.length < v.length ? "; " + (v.length - ok.length) + " Fraktion(en) bis 08:00 nicht erreichbar" : ""}</span>`}</span></div>`;
+  }).join("");
+  $("out").innerHTML = `<p class="hd"><b>${esc(n)}</b>, ${ds.length} Fraktion${ds.length > 1 ? "en" : ""}: Spannweite der Reisezeiten</p>` + rows +
+    (ds.length > 1 ? `<div class="chips">` + ds.map(d => `<button data-i="${d.i}">${esc(d.n)}</button>`).join("") + `</div>` : "");
+}
+function suggest() {
+  const q = norm($("q").value.trim()), box = $("sugg");
+  if (!q) { box.style.display = "none"; return; }
+  const hits = items.filter(it => it.k.startsWith(q)).concat(items.filter(it => !it.k.startsWith(q) && it.k.includes(q))).slice(0, 6);
+  box.innerHTML = hits.length ? hits.map((it, j) => `<button role="option" data-j="${it.j}">${esc(it.label)} <small>${esc(it.sub)}</small></button>`).join("") : `<button disabled>Kein Treffer</button>`;
+  box.style.display = "block";
+}
+fetch("erreichbarkeit.json").then(r => r.json()).then(j => {
+  D = j; let k = 0;
+  D.gem.forEach(g => { const n = D.dorf.filter(x => x.b === g.b).length; items.push({ j: k++, k: norm(g.n), label: g.n, sub: "Gemeinde" + (n > 1 ? `, ${n} Fraktionen` : ""), g: g.b }); });
+  D.dorf.forEach(d => items.push({ j: k++, k: norm(d.n), label: d.n, sub: "Fraktion, " + gname(d.b), d: d.i }));
+  $("q").addEventListener("input", suggest);
+  $("q").addEventListener("keydown", e => { if (e.key === "Enter") { const b = $("sugg").querySelector("button[data-j]"); if (b) b.click(); } });
+  $("sugg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-j]"); if (!b) return;
+    const it = items[+b.dataset.j]; $("sugg").style.display = "none"; $("q").value = it.label; $("q").blur();
+    it.d !== undefined ? showDorf(it.d) : showGemeinde(it.g);
+  });
+  $("out").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) { showDorf(+b.dataset.i); $("q").value = D.dorf[+b.dataset.i].n; } });
+  const apply = i => { i = +i; if (D.dorf[i]) { showDorf(i, true); $("q").value = D.dorf[i].n; } };
+  try { new BroadcastChannel("gr-erreichbarkeit").onmessage = e => apply(e.data); } catch (e) {}
+  try { const s = sessionStorage.getItem("gr-erreichbarkeit"); if (s !== null) apply(s); } catch (e) {}
+}).catch(() => { $("out").textContent = "Die Daten konnten nicht geladen werden."; });
+</script>
+</body>
+</html>
