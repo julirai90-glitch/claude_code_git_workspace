@@ -1,0 +1,32 @@
+{
+  "name": "Laax",
+  "bfs": 3575,
+  "clip": [
+    2736500,
+    1184700,
+    2740300,
+    1187900
+  ],
+  "terrain_km": [
+    2735,
+    2742,
+    1183,
+    1189
+  ],
+  "start": [
+    2739050,
+    1186224
+  ],
+  "start_zoom": 0.7,
+  "start_note": "Ort Laax (swisstopo-Ortsnamen, geo.admin SearchServer)",
+  "area_text": "Laax Dorf und Laax Murschetg – ein Ausschnitt von 3,8 × 3,2 km aus der Gemeinde Laax (31,5 km²)",
+  "boundary_year": "aktuell",
+  "place_classes": [
+    "neighbourhood",
+    "village",
+    "hamlet"
+  ],
+  "exclude_places": [],
+  "landmarks": [],
+  "start_year": 1919
+}

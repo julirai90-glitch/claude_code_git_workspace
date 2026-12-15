@@ -1,0 +1,27 @@
+{
+  "name": "Rhäzüns",
+  "bfs": 3723,
+  "clip": null,
+  "terrain_km": [
+    2747,
+    2752,
+    1180,
+    1187
+  ],
+  "start": [
+    2749511,
+    1184999
+  ],
+  "start_zoom": 0.5,
+  "start_note": "Ort Rhäzüns (swisstopo-Ortsnamen, geo.admin SearchServer)",
+  "area_text": "ganze Gemeinde Rhäzüns (Stand 2026)",
+  "boundary_year": "aktuell",
+  "place_classes": [
+    "neighbourhood",
+    "village",
+    "hamlet"
+  ],
+  "exclude_places": [],
+  "landmarks": [],
+  "start_year": 1919
+}

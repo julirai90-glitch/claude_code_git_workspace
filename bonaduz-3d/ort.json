@@ -1,0 +1,27 @@
+{
+  "name": "Bonaduz",
+  "bfs": 3721,
+  "clip": null,
+  "terrain_km": [
+    2744,
+    2752,
+    1182,
+    1189
+  ],
+  "start": [
+    2749309,
+    1186283
+  ],
+  "start_zoom": 0.6,
+  "start_note": "Ort Bonaduz (swisstopo-Ortsnamen, geo.admin SearchServer)",
+  "area_text": "ganze Gemeinde Bonaduz (Stand 2026)",
+  "boundary_year": "aktuell",
+  "place_classes": [
+    "neighbourhood",
+    "village",
+    "hamlet"
+  ],
+  "exclude_places": [],
+  "landmarks": [],
+  "start_year": 1919
+}

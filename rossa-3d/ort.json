@@ -1,0 +1,32 @@
+{
+  "name": "Rossa",
+  "bfs": 3808,
+  "clip": [
+    2728200,
+    1134200,
+    2731800,
+    1140800
+  ],
+  "terrain_km": [
+    2726,
+    2734,
+    1132,
+    1143
+  ],
+  "start": [
+    2729853,
+    1136924
+  ],
+  "start_zoom": 0.5,
+  "start_note": "Schwerpunkt der Gebäude (GWR)",
+  "area_text": "die Dörfer von Rossa im Calancatal – ein Ausschnitt von 3,6 × 6,6 km aus der Gemeinde Rossa (58,8 km²)",
+  "boundary_year": "aktuell",
+  "place_classes": [
+    "neighbourhood",
+    "village",
+    "hamlet"
+  ],
+  "exclude_places": [],
+  "landmarks": [],
+  "start_year": 1919
+}

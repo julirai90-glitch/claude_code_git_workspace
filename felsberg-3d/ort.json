@@ -1,0 +1,27 @@
+{
+  "name": "Felsberg",
+  "bfs": 3731,
+  "clip": null,
+  "terrain_km": [
+    2751,
+    2758,
+    1188,
+    1195
+  ],
+  "start": [
+    2755323,
+    1190304
+  ],
+  "start_zoom": 0.6,
+  "start_note": "Schwerpunkt der Gebäude (GWR)",
+  "area_text": "ganze Gemeinde Felsberg (Stand 2026)",
+  "boundary_year": "aktuell",
+  "place_classes": [
+    "neighbourhood",
+    "village",
+    "hamlet"
+  ],
+  "exclude_places": [],
+  "landmarks": [],
+  "start_year": 1919
+}
