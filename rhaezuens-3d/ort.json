@@ -22,6 +22,17 @@
     "hamlet"
   ],
   "exclude_places": [],
-  "landmarks": [],
+  "landmarks": [
+    [
+      "railway_station",
+      "Rhäzüns",
+      "Bahnhof Rhäzüns"
+    ],
+    [
+      "cable_car_station",
+      "Rhäzüns (Luftseilbahn Feldis)",
+      "Talstation Feldis"
+    ]
+  ],
   "start_year": 1919
 }

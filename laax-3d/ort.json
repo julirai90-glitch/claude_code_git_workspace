@@ -27,6 +27,12 @@
     "hamlet"
   ],
   "exclude_places": [],
-  "landmarks": [],
+  "landmarks": [
+    [
+      "gondola_station",
+      "Laax Murschetg (Talstation)",
+      "Talstation Murschetg"
+    ]
+  ],
   "start_year": 1919
 }

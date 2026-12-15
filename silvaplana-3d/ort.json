@@ -27,6 +27,12 @@
     "hamlet"
   ],
   "exclude_places": [],
-  "landmarks": [],
+  "landmarks": [
+    [
+      "cable_car_station",
+      "Silvaplana Surlej (Corvatsch)",
+      "Talstation Corvatsch"
+    ]
+  ],
   "start_year": 1919
 }

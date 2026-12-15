@@ -22,6 +22,12 @@
     "hamlet"
   ],
   "exclude_places": [],
-  "landmarks": [],
+  "landmarks": [
+    [
+      "railway_station",
+      "Bonaduz",
+      "Bahnhof Bonaduz"
+    ]
+  ],
   "start_year": 1919
 }
