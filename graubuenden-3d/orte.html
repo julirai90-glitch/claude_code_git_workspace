@@ -48,7 +48,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("de-CH");
-const want = (new URLSearchParams(location.search).get("orte") || "").split(",").map(x => x.trim()).filter(Boolean);
+const want = (new URLSearchParams(location.search).get("orte") || document.querySelector('meta[name="orte"]')?.content || "").split(",").map(x => x.trim()).filter(Boolean);
 if (want.length) { document.body.classList.add("few"); $("sub").textContent = "Antippen: Das 3D öffnet sich hier (Computer und neuere Handys, 2–5 MB)."; }
 fetch("atlas.json").then(r => r.json()).then(A => {
   const list = want.length ? want.map(w => A.modelle.find(m => m.ordner === w + "-3d" || m.ordner === w)).filter(Boolean) : A.modelle;

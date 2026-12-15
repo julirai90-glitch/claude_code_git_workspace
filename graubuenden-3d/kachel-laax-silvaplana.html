@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Laax und Silvaplana in 3D</title>
+<meta name="orte" content="laax,silvaplana">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 6px; }
+  h1 { font-size: 18px; line-height: 1.25; margin: 0; }
+  .sub { margin: 0; font-size: 13px; color: #5f6870; }
+  /* tiles fill the frame, so all places are visible without scrolling; scrolling is only a fallback for very small frames */
+  #grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); grid-auto-rows: minmax(64px, 1fr); gap: 6px; padding: 2px; }
+  .m { display: flex; flex-direction: column; min-height: 0; text-align: left; font: inherit; color: inherit; padding: 0; background: #fff; border: 1px solid rgba(0,0,0,.18); border-radius: 10px; overflow: hidden; cursor: pointer; }
+  .m:hover, .m:focus-visible { border-color: #1d4ed8; outline: none; box-shadow: 0 0 0 2px #1d4ed8 inset; }
+  .m img { display: block; width: 100%; flex: 1; min-height: 0; object-fit: cover; background: #e8e6e0; }
+  .m div { padding: 4px 5px 5px; line-height: 1.2; }
+  .m b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m span { display: block; font-size: 11px; color: #5f6870; }
+  @media (min-width: 420px) { .m span::after { content: " Gebäude"; } }
+  /* ?orte=laax,silvaplana : only these places, larger tiles, no heading (single-tile embed after a text section) */
+  body.few h1 { display: none; }
+  body.few #grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); grid-auto-rows: minmax(90px, 1fr); }
+  body.few .m b { font-size: 14px; }
+  body.few .m span { font-size: 12px; }
+  body.few .m span::after { content: " Gebäude"; }
+  #view { position: fixed; inset: 0; z-index: 10; background: #fff; display: flex; flex-direction: column; }
+  #view[hidden] { display: none; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
+  .bar span { flex: 1; font-weight: 600; }
+  .bar button { font: inherit; font-size: 14px; min-height: 40px; padding: 7px 12px; border-radius: 8px; border: 1px solid #1d4ed8; background: #fff; color: #1d4ed8; cursor: pointer; }
+  #view iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>In 3D durch die Orte</h1>
+  <p class="sub" id="sub">Jedes Gebäude einzeln, mit Zeitreise und Adresssuche. Eher für Computer und neuere Handys (2–5 MB).</p>
+  <div id="grid"></div>
+</div>
+<div id="view" hidden>
+  <div class="bar"><button id="back" type="button">← Zurück</button><span id="vt"></span><button id="full" type="button" hidden>Vollbild</button></div>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("de-CH");
+const want = (new URLSearchParams(location.search).get("orte") || document.querySelector('meta[name="orte"]')?.content || "").split(",").map(x => x.trim()).filter(Boolean);
+if (want.length) { document.body.classList.add("few"); $("sub").textContent = "Antippen: Das 3D öffnet sich hier (Computer und neuere Handys, 2–5 MB)."; }
+fetch("atlas.json").then(r => r.json()).then(A => {
+  const list = want.length ? want.map(w => A.modelle.find(m => m.ordner === w + "-3d" || m.ordner === w)).filter(Boolean) : A.modelle;
+  $("grid").innerHTML = list.map(m => `<button type="button" class="m" data-o="${m.ordner}" data-n="${m.name}" title="${m.gebiet.split(" – ")[0]}">
+    <img src="bilder/${m.ordner}.jpg" alt="" loading="lazy" onerror="this.remove()">
+    <div><b>${m.name}</b><span>${fmt(m.gebaeude)}</span></div></button>`).join("");
+});
+// 3D opens inside this frame, so readers stay in the article. A fresh iframe each time: no history entries,
+// and closing it frees the memory.
+const closeView = () => { if (document.fullscreenElement) document.exitFullscreen(); $("view").querySelector("iframe")?.remove(); $("view").hidden = true; };
+$("grid").addEventListener("click", e => {
+  const b = e.target.closest("button[data-o]"); if (!b) return;
+  const f = document.createElement("iframe");
+  f.title = `${b.dataset.n} in 3D`; f.allow = "fullscreen"; f.src = `../${b.dataset.o}/`;
+  $("vt").textContent = f.title; $("view").append(f); $("view").hidden = false; $("back").focus();
+});
+$("back").addEventListener("click", closeView);
+$("full").hidden = !document.fullscreenEnabled;
+$("full").addEventListener("click", () => $("view").requestFullscreen().catch(() => {}));
+</script>
+</body>
+</html>
