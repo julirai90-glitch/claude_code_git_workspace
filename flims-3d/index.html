@@ -106,6 +106,24 @@
     #pad .tool { width: 40px; height: 40px; }
     #pad { grid-template-columns: repeat(3, 40px); }
   }
+  /* narrow frames (phones, embeds): fewer rows, lighter panels, more map */
+  @media (max-width: 520px) {
+    :root { --panel: rgba(255,255,255,.86); }
+    #head { display: flex; align-items: center; gap: 10px; padding: 5px 10px; }
+    #head h1 { font-size: 15px; white-space: nowrap; flex: none; }
+    #search { flex: 1; min-width: 0; margin-top: 0; }
+    #q { padding: 3px 8px; }
+    #bottom { padding: 5px 8px 3px; }
+    #bottom .row { gap: 4px 6px; }
+    #yearlabel { font-size: 19px; min-width: 0; }
+    #count { display: none; }
+    #bottom.more #count { display: block; flex-basis: 100%; }
+    .modes button, #play { padding: 3px 7px; font-size: 12.5px; }
+    #fold { padding: 2px 7px; }
+    #hist { height: 28px; margin-top: 3px; }
+    .axis { height: 13px; }
+    #credit { font-size: 9.5px; margin-top: 2px; }
+  }
 </style>
 </head>
 <body>
