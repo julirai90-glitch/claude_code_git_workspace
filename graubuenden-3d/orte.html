@@ -21,6 +21,12 @@
   .m b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .m span { display: block; font-size: 11px; color: #5f6870; }
   @media (min-width: 420px) { .m span::after { content: " Gebäude"; } }
+  /* ?orte=laax,silvaplana : only these places, larger tiles, no heading (single-tile embed after a text section) */
+  body.few h1 { display: none; }
+  body.few #grid { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); grid-auto-rows: minmax(90px, 1fr); }
+  body.few .m b { font-size: 14px; }
+  body.few .m span { font-size: 12px; }
+  body.few .m span::after { content: " Gebäude"; }
   #view { position: fixed; inset: 0; z-index: 10; background: #fff; display: flex; flex-direction: column; }
   #view[hidden] { display: none; }
   .bar { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
@@ -32,7 +38,7 @@
 <body>
 <div class="wrap">
   <h1>In 3D durch die Orte</h1>
-  <p class="sub">Jedes Gebäude einzeln, mit Zeitreise und Adresssuche. Eher für Computer und neuere Handys (2–5 MB).</p>
+  <p class="sub" id="sub">Jedes Gebäude einzeln, mit Zeitreise und Adresssuche. Eher für Computer und neuere Handys (2–5 MB).</p>
   <div id="grid"></div>
 </div>
 <div id="view" hidden>
@@ -42,8 +48,11 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("de-CH");
+const want = (new URLSearchParams(location.search).get("orte") || "").split(",").map(x => x.trim()).filter(Boolean);
+if (want.length) { document.body.classList.add("few"); $("sub").textContent = "Antippen: Das 3D öffnet sich hier (Computer und neuere Handys, 2–5 MB)."; }
 fetch("atlas.json").then(r => r.json()).then(A => {
-  $("grid").innerHTML = A.modelle.map(m => `<button type="button" class="m" data-o="${m.ordner}" data-n="${m.name}" title="${m.gebiet.split(" – ")[0]}">
+  const list = want.length ? want.map(w => A.modelle.find(m => m.ordner === w + "-3d" || m.ordner === w)).filter(Boolean) : A.modelle;
+  $("grid").innerHTML = list.map(m => `<button type="button" class="m" data-o="${m.ordner}" data-n="${m.name}" title="${m.gebiet.split(" – ")[0]}">
     <img src="bilder/${m.ordner}.jpg" alt="" loading="lazy" onerror="this.remove()">
     <div><b>${m.name}</b><span>${fmt(m.gebaeude)}</span></div></button>`).join("");
 });
