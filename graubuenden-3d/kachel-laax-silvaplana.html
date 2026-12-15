@@ -50,7 +50,7 @@
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString("de-CH");
 const want = (new URLSearchParams(location.search).get("orte") || document.querySelector('meta[name="orte"]')?.content || "").split(",").map(x => x.trim()).filter(Boolean);
-if (want.length) { document.body.classList.add("few"); $("sub").textContent = "Antippen: Das 3D öffnet sich hier (Computer und neuere Handys, 2–5 MB)."; }
+if (want.length) { document.body.classList.add("few"); $("sub").textContent = "Antippen: Das 3D öffnet sich hier."; }
 fetch("atlas.json").then(r => r.json()).then(A => {
   const list = want.length ? want.map(w => A.modelle.find(m => m.ordner === w + "-3d" || m.ordner === w)).filter(Boolean) : A.modelle;
   $("grid").innerHTML = list.map(m => `<button type="button" class="m" data-o="${m.ordner}" data-n="${m.name}" title="${m.gebiet.split(" – ")[0]}">
