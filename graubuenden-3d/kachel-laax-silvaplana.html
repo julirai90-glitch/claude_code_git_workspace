@@ -60,9 +60,9 @@ fetch("atlas.json").then(r => r.json()).then(A => {
 // 3D opens inside this frame, so readers stay in the article. A fresh iframe each time: no history entries,
 // and closing it frees the memory.
 const closeView = () => { if (document.fullscreenElement) document.exitFullscreen(); $("view").querySelector("iframe")?.remove(); $("view").hidden = true; };
-const few = document.body.classList.contains("few");
-// small tile embeds (about 200 px high) have no room for the 3D view: go full screen where the device allows it,
-// otherwise open the place in a new tab. The big grid keeps opening the 3D inside its own frame.
+// the same for every tile, in the small embeds and in the big grid: go full screen where the device allows it,
+// otherwise open the place in a new tab (iPhone). The 3D never has to fit into the article frame.
+const few = true;
 document.addEventListener("fullscreenchange", () => { if (few && !document.fullscreenElement) closeView(); });
 $("grid").addEventListener("click", e => {
   const b = e.target.closest("button[data-o]"); if (!b) return;
@@ -70,7 +70,7 @@ $("grid").addEventListener("click", e => {
   const f = document.createElement("iframe");
   f.title = `${b.dataset.n} in 3D`; f.allow = "fullscreen"; f.src = `../${b.dataset.o}/`;
   $("vt").textContent = f.title; $("view").append(f); $("view").hidden = false; $("back").focus();
-  if (few) $("view").requestFullscreen().catch(() => {});   // if refused, the view stays inside the frame
+  if (few) $("view").requestFullscreen().catch(() => {});   // if refused, the view stays inside the frame as a fallback
 });
 $("back").addEventListener("click", closeView);
 $("full").hidden = !document.fullscreenEnabled;
