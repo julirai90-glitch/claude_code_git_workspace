@@ -13,7 +13,7 @@
   h1 { font-size: 18px; line-height: 1.25; margin: 0; }
   .sub { margin: 0; font-size: 13px; color: #5f6870; }
   .seg { display: flex; border: 1px solid rgba(0,0,0,.18); border-radius: 8px; overflow: hidden; }
-  .seg button { flex: 1; font: inherit; font-size: 14px; min-height: 40px; border: 0; background: #fff; cursor: pointer; color: inherit; }
+  .seg button { flex: 1; min-width: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: inherit; font-size: 14px; min-height: 40px; border: 0; background: #fff; cursor: pointer; color: inherit; }
   .seg button + button { border-left: 1px solid rgba(0,0,0,.18); }
   .seg button[aria-pressed="true"] { background: #1d2125; color: #fff; }
   #chart { flex: 1; min-height: 0; width: 100%; display: block; touch-action: manipulation; }
@@ -37,7 +37,8 @@
 const $ = id => document.getElementById(id);
 const NOW = 2026.89;   // register export of 20 November 2026
 const COLORS = ["#9c3587", "#c23f7b", "#de5a62", "#ea704a", "#ef7d3c", "#f08b39", "#f19a37", "#f2a835", "#f3b436", "#efbe3b", "#e9c841", "#e3d44a"];
-const AREAS = ["Kanton", "Chur", "Laax", "Bonaduz"];
+const BASE = ["Kanton", "Chur", "Laax", "Bonaduz"];
+let AREAS = BASE.slice();
 let P, W, data = {}, area = "Kanton", sel = null;
 const years = ([a, b]) => (b == null ? NOW : b + 1) - a;
 const label = ([a, b]) => b == null ? `seit ${a}` : `${a}–${b}`;
@@ -75,7 +76,8 @@ fetch("atlas.json").then(r => r.json()).then(A => {
   data.Kanton = A.gemeinden[0].wohn.map((_, i) => A.gemeinden.reduce((s, g) => s + g.wohn[i], 0));
   AREAS.slice(1).forEach(n => { data[n] = A.gemeinden.find(g => g.name === n).wohn; });
   const seg = document.querySelector(".seg");
-  seg.innerHTML = AREAS.map(a => `<button data-a="${a}" aria-pressed="${a === area}">${a}</button>`).join("");
+  const buttons = () => { seg.innerHTML = AREAS.map(a => `<button data-a="${a}" aria-pressed="${a === area}">${a}</button>`).join(""); };
+  buttons();
   seg.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     area = b.dataset.a; sel = null;
@@ -83,6 +85,15 @@ fetch("atlas.json").then(r => r.json()).then(A => {
     draw(); read();
   });
   $("chart").addEventListener("click", e => { const i = e.target.dataset?.i; if (i != null) { sel = +i; draw(); read(); } });
+  // follow a selection made on the map embed (see karte.html): a chosen municipality joins the four buttons and is shown
+  const pick = bfs => {
+    const g = A.gemeinden.find(x => x.bfs === +bfs); if (!g) return;
+    data[g.name] = g.wohn;
+    AREAS = BASE.includes(g.name) ? BASE.slice() : BASE.concat(g.name);
+    area = g.name; sel = null; buttons(); draw(); read();
+  };
+  try { const v = sessionStorage.getItem("gr-gemeinde"); if (v) pick(v); } catch (e) {}
+  try { new BroadcastChannel("gr-gemeinde").onmessage = e => pick(e.data); } catch (e) {}
   read(); draw();
   addEventListener("resize", draw);
 }).catch(() => { $("read").textContent = "Die Daten konnten nicht geladen werden."; });
