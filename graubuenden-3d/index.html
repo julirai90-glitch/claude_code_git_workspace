@@ -74,6 +74,9 @@
   .sharelab span i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
   #hist { width: 100%; height: auto; display: block; margin-top: 12px; }
   #hist text { font-size: 11px; fill: var(--muted); }
+  #cum { width: 100%; height: auto; display: block; margin-top: 4px; }
+  #cum text { font-size: 11px; fill: var(--muted); }
+  #cum .lab { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; fill: #111; font-weight: 600; }
   #hist .ylab { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
   #detail .say { font-size: 15px; margin: 10px 0 0; }
   .btn3d { display: inline-block; margin-top: 12px; padding: 9px 14px; border-radius: 8px; background: var(--ink); color: #fff;
@@ -316,6 +319,23 @@ function histSVG(g, w, h, opts = {}) {
   }
   return s;
 }
+// cumulative share of today's stock built by the end of each period (straight lines between period ends)
+function cumSVG(g, W, H) {
+  const t0 = 1919, t1 = A.meta.bis, X = y => (y - t0) / (t1 - t0) * W, Y = v => H - v * H;
+  const pts = x => { const t = total(x) || 1; let c = 0; return x[unit].map((n, i) => { c += n; const b = P[i][1]; return [b == null ? t1 : b + 1, c / t]; }); };
+  const path = x => pts(x).map(([y, v], i) => `${i ? "L" : "M"}${X(y).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+  let s = [.25, .5, .75].map(v => `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#000" stroke-opacity="${v === .5 ? .22 : .08}"/><text x="${W - 2}" y="${Y(v) - 3}" text-anchor="end">${v * 100} %</text>`).join("");
+  s += `<path d="${path(A.kanton)}" fill="none" stroke="#111" stroke-width="1.4" stroke-dasharray="3 2"/>`;
+  s += `<path d="${path(g)}" fill="none" stroke="#6c3d98" stroke-width="2.6" stroke-linejoin="round"/>`;
+  const p = pts(g), i = p.findIndex(([, v]) => v >= .5);
+  if (i > 0) {   // where the line crosses 50 %: the median building of the municipality
+    const [y0, v0] = p[i - 1], [y1, v1] = p[i], y = y0 + (.5 - v0) / (v1 - v0) * (y1 - y0), right = X(y) > W * .6;
+    s += `<circle cx="${X(y).toFixed(1)}" cy="${Y(.5)}" r="4" fill="#6c3d98" stroke="#fff" stroke-width="1.5"/>` +
+      `<text class="lab" x="${(X(y) + (right ? -8 : 8)).toFixed(1)}" y="${Y(.5) + 16}" text-anchor="${right ? "end" : "start"}">Hälfte gebaut bis ${P[i][1]}</text>`;
+  } else s += `<text class="lab" x="8" y="${Y(.3)}">Hälfte schon vor 1919 gebaut</text>`;
+  s += `<text class="lab" x="${X(t0) + 4}" y="${Y(p[0][1]) - 6}">${pct(p[0][1])} vor 1919</text>`;
+  return s;
+}
 function yTicks(g, W, H) { // light grid lines at round per-year shares
   const top = Math.max(...rates(g), ...rates(A.kanton)) * 1.08;
   const step = [0.001, 0.002, 0.0025, 0.005, 0.01, 0.02, 0.025, 0.05].find(s => top / s <= 4) || 0.05;
@@ -350,6 +370,10 @@ function select(bfs, fromMap) {
     <svg id="hist" viewBox="0 -4 ${W} ${H + 22}" role="img" aria-label="Neue ${u} pro Jahr nach Bauperiode, ${g.name} und Kanton">${histSVG(g, W, H, { kanton: true })}${ticks}
       <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#999"/>${yTicks(g, W, H)}</svg>
     <div class="small muted">Balken: Anteil der heutigen ${u}, der pro Jahr der Periode gebaut wurde (ab 1919). <span style="white-space:nowrap">- - - Kanton Graubünden</span></div>
+    <div class="small" style="margin-top:16px"><b>Wie viel stand schon?</b></div>
+    <svg id="cum" viewBox="0 -4 ${W} ${H + 22}" role="img" aria-label="Anteil der heutigen ${u}, die bis zum jeweiligen Jahr gebaut waren, ${g.name} und Kanton">${cumSVG(g, W, H)}${ticks}
+      <line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#999"/></svg>
+    <div class="small muted">Linie: Anteil der heutigen ${u}, der bis dahin gebaut war. <span style="white-space:nowrap">- - - Kanton Graubünden</span></div>
     <p class="say">${say}</p>
     ${models.length ? models.map(m => `<a class="btn3d" href="../${m.ordner}/">${m.name} in 3D ansehen →</a><div class="small muted" style="margin-top:4px">${m.gebiet}.</div>`).join("")
             : `<p class="small muted" style="margin-top:10px">Für ${g.name} gibt es (noch) kein 3D-Modell.</p>`}`;
