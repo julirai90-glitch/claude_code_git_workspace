@@ -26,11 +26,15 @@
 <body>
 <div class="wrap">
   <h1>Wann in Graubünden gebaut wurde</h1>
-  <p class="sub">Anteil der heutigen Wohnhäuser, der pro Jahr dazukam (ab 1919).</p>
-  <div class="seg" role="group" aria-label="Gebiet"></div>
+  <p class="sub" id="sub">Anteil der heutigen Wohnhäuser, der pro Jahr dazukam (ab 1919).</p>
+  <div class="seg" id="view" role="group" aria-label="Darstellung">
+    <button data-v="balken" aria-pressed="true">Pro Jahr</button>
+    <button data-v="linie" aria-pressed="false">Insgesamt</button>
+  </div>
+  <div class="seg" id="areas" role="group" aria-label="Gebiet"></div>
   <svg id="chart" role="img" aria-label="Balkendiagramm nach Bauperiode"></svg>
   <p id="read" aria-live="polite"></p>
-  <p class="src">Gestrichelt: Kanton. Nur heute stehende Wohngebäude; die jüngsten sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.</p>
+  <p class="src" id="src">Gestrichelt: Kanton. Nur heute stehende Wohngebäude; die jüngsten sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.</p>
 </div>
 <script>
 "use strict";
@@ -39,17 +43,44 @@ const NOW = 2026.89;   // register export of 20 November 2026
 const COLORS = ["#9c3587", "#c23f7b", "#de5a62", "#ea704a", "#ef7d3c", "#f08b39", "#f19a37", "#f2a835", "#f3b436", "#efbe3b", "#e9c841", "#e3d44a"];
 const BASE = ["Kanton", "Chur", "Laax", "Bonaduz"];
 let AREAS = BASE.slice();
-let P, W, data = {}, area = "Kanton", sel = null;
+let P, ALLP, W, data = {}, area = "Kanton", sel = null, view = "balken";
 const years = ([a, b]) => (b == null ? NOW : b + 1) - a;
 const label = ([a, b]) => b == null ? `seit ${a}` : `${a}–${b}`;
 const rates = w => { const t = w.reduce((x, y) => x + y, 0); return P.map((p, k) => w[k + 1] / t / years(p)); };
+const cum = w => { const t = w.reduce((x, y) => x + y, 0); let c = 0; return w.map((n, i) => { c += n; const b = ALLP[i][1]; return [b == null ? NOW : b + 1, c / t]; }); };
 function read() {
+  if (view === "linie") {
+    const p = cum(data[area]), i = p.findIndex(([, v]) => v >= .5), nm = area === "Kanton" ? "Graubünden" : area, v0 = Math.round(p[0][1] * 100);
+    $("read").innerHTML = `<b>${nm}:</b> ${i === 0 ? "Mehr als die Hälfte der heutigen Wohnhäuser stand schon vor 1919" : "Die Hälfte der heutigen Wohnhäuser war bis " + ALLP[i][1] + " gebaut"}; ${v0} % stammen aus der Zeit vor 1919.`;
+    return;
+  }
   const w = data[area], i = sel ?? rates(w).indexOf(Math.max(...rates(w)));
   const n = Math.round(w[i + 1] / years(P[i])).toLocaleString("de-CH");
   $("read").innerHTML = `<b>${area === "Kanton" ? "Graubünden" : area}, ${label(P[i])}:</b> rund ${n} Wohnhäuser pro Jahr` +
     (sel == null ? " – so viele wie in keiner anderen Periode." : ".");
 }
+function drawLine() {
+  const svg = $("chart"), w = svg.clientWidth, h = svg.clientHeight, base = h - 18;
+  if (!w || !h) return;
+  const X = y => (y - 1919) / (NOW - 1919) * w, Y = v => base - v * (base - 20);
+  const path = a => cum(data[a]).map(([y, v], i) => `${i ? "L" : "M"}${X(y).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+  let s = [.25, .5, .75, 1].map(v => `<line x1="0" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="#000" stroke-opacity="${v === .5 ? .25 : .1}"/><text x="${w - 2}" y="${Y(v) - 3}" text-anchor="end">${v * 100} %</text>`).join("");
+  if (area !== "Kanton") s += `<path d="${path("Kanton")}" fill="none" stroke="#111" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  s += `<path d="${path(area)}" fill="none" stroke="#6c3d98" stroke-width="3" stroke-linejoin="round"/>`;
+  const p = cum(data[area]), i = p.findIndex(([, v]) => v >= .5), lab = "paint-order:stroke;stroke:#fff;stroke-width:3px;fill:#111;font-weight:600;font-size:12.5px";
+  if (i > 0) {
+    const [y0, v0] = p[i - 1], [y1, v1] = p[i], y = y0 + (.5 - v0) / (v1 - v0) * (y1 - y0), right = X(y) > w * .6;
+    s += `<circle cx="${X(y)}" cy="${Y(.5)}" r="5" fill="#6c3d98" stroke="#fff" stroke-width="2"/>` +
+      `<text style="${lab}" x="${X(y) + (right ? -9 : 9)}" y="${Y(.5) + 18}" text-anchor="${right ? "end" : "start"}">${w < 480 ? "Hälfte bis" : "Hälfte gebaut bis"} ${ALLP[i][1]}</text>`;
+  } else s += `<text style="${lab}" x="8" y="${Y(.3)}">Hälfte schon vor 1919 gebaut</text>`;
+  s += `<text style="${lab}" x="6" y="${Y(p[0][1]) - 7}">${Math.round(p[0][1] * 100)} % vor 1919</text>`;
+  s += `<line x1="0" x2="${w}" y1="${base}" y2="${base}" stroke="#999"/>`;
+  [1919, 1961, 1986, 2001].forEach(y => { s += `<text x="${X(y)}" y="${h - 3}">${y}</text>`; });
+  s += `<text x="${w}" y="${h - 3}" text-anchor="end">heute</text>`;
+  svg.innerHTML = s;
+}
 function draw() {
+  if (view === "linie") return drawLine();
   const svg = $("chart"), w = svg.clientWidth, h = svg.clientHeight, base = h - 18;
   if (!w || !h) return;
   const r = rates(data[area]), k = rates(data.Kanton);
@@ -72,10 +103,10 @@ function draw() {
   svg.innerHTML = s;
 }
 fetch("atlas.json").then(r => r.json()).then(A => {
-  P = A.meta.perioden.slice(1);
+  ALLP = A.meta.perioden; P = ALLP.slice(1);
   data.Kanton = A.gemeinden[0].wohn.map((_, i) => A.gemeinden.reduce((s, g) => s + g.wohn[i], 0));
   AREAS.slice(1).forEach(n => { data[n] = A.gemeinden.find(g => g.name === n).wohn; });
-  const seg = document.querySelector(".seg");
+  const seg = $("areas");
   const buttons = () => { seg.innerHTML = AREAS.map(a => `<button data-a="${a}" aria-pressed="${a === area}">${a}</button>`).join(""); };
   buttons();
   seg.addEventListener("click", e => {
@@ -94,6 +125,14 @@ fetch("atlas.json").then(r => r.json()).then(A => {
   };
   try { const v = sessionStorage.getItem("gr-gemeinde"); if (v) pick(v); } catch (e) {}
   try { new BroadcastChannel("gr-gemeinde").onmessage = e => pick(e.data); } catch (e) {}
+  $("view").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    view = b.dataset.v; sel = null;
+    $("view").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("sub").textContent = view === "linie" ? "Anteil der heutigen Wohnhäuser, der bis zum jeweiligen Jahr gebaut war." : "Anteil der heutigen Wohnhäuser, der pro Jahr dazukam (ab 1919).";
+    $("src").textContent = view === "linie" ? "Gestrichelt: Kanton. Zwischen den Periodenenden gerade Linien (Annahme: gleichmässig gebaut). Die jüngsten Häuser sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026." : "Gestrichelt: Kanton. Nur heute stehende Wohngebäude; die jüngsten sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.";
+    draw(); read();
+  });
   read(); draw();
   addEventListener("resize", draw);
 }).catch(() => { $("read").textContent = "Die Daten konnten nicht geladen werden."; });
