@@ -9,13 +9,16 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; }
   body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
-  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 6px; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 6px; position: relative; }
   h1 { font-size: 18px; line-height: 1.25; margin: 0; }
   .src { font-size: 11.5px; color: #5f6870; margin: 0; }
   #map { flex: 1; min-height: 0; width: 100%; touch-action: manipulation; }
   #map path { stroke: #fff; stroke-width: .6; vector-effect: non-scaling-stroke; cursor: pointer; }
   #map path.sel { stroke: #000; stroke-width: 2; }
   #read { margin: 0; min-height: 2.8em; font-size: 14px; }
+  #tip { position: absolute; z-index: 5; display: none; max-width: 230px; padding: 7px 10px; border-radius: 8px; background: #1d2125; color: #fff; font-size: 12.5px; line-height: 1.35; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #tip b { font-size: 14px; }
+  #tip span { display: block; opacity: .85; }
   #legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5f6870; }
   #legend .bar { display: flex; border-radius: 3px; overflow: hidden; }
   #legend .bar i { display: block; width: 26px; height: 10px; }
@@ -24,6 +27,7 @@
 <body>
 <div class="wrap">
   <h1>Gemeinde wählen</h1>
+  <div id="tip" role="status"></div>
   <svg id="map" role="img" aria-label="Karte der Bündner Gemeinden, dunkler heisst älterer Gebäudebestand"></svg>
   <p id="read" aria-live="polite">Gemeinde antippen. Die Grafik darunter zeigt dann diese Gemeinde.</p>
   <div id="legend"><span>jünger</span><span class="bar" id="bar"></span><span>älter</span></div>
@@ -51,7 +55,22 @@ function half(g) {
   for (let i = 0; i < g.wohn.length; i++) { c += g.wohn[i]; if (c >= t / 2) return A.meta.perioden[i][1]; }
   return null;
 }
-let A, sel = null, paths = {};
+let A, sel = null, paths = {}, hideT;
+const n0 = x => x.toLocaleString("de-CH");
+// small card next to the pointer (mouse: while hovering; touch: for a few seconds after the tap)
+function tip(g, ev, hold) {
+  const t = $("tip"), tot = total(g.wohn), h = half(g);
+  t.innerHTML = `<b>${g.name}</b><span>${n0(tot)} Wohngebäude · ${n0(g.einwohner)} Einwohnerinnen und Einwohner</span>` +
+    `<span>Hälfte der Wohngebäude ${h == null ? "erst nach 2015" : h === 1918 ? "vor 1919" : "bis " + h} gebaut · vor 1919: ${Math.round(g.wohn[0] / tot * 100)} %</span>`;
+  t.style.display = "block";
+  const r = $("map").parentNode.getBoundingClientRect(), w = t.offsetWidth, hh = t.offsetHeight;
+  let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 14;
+  if (x + w > r.width) x = Math.max(0, ev.clientX - r.left - w - 12);
+  if (y + hh > r.height) y = Math.max(0, ev.clientY - r.top - hh - 14);
+  t.style.left = x + "px"; t.style.top = y + "px";
+  clearTimeout(hideT); if (hold) hideT = setTimeout(() => { t.style.display = "none"; }, 3500);
+}
+const untip = () => { $("tip").style.display = "none"; };
 function read() {
   const g = sel && A.gemeinden.find(x => x.bfs === sel);
   if (!g) return;
@@ -70,10 +89,12 @@ fetch("atlas.json").then(r => r.json()).then(a => {
     const d = g.ringe.map(r => "M" + r.map(([x, y]) => (x - X0).toFixed(2) + "," + (Y1 - y).toFixed(2)).join("L") + "Z").join("");
     const v = age(g), cls = cut.filter(c => v < c).length;   // below a cut = older = darker
     const p = el("path", { d, "fill-rule": "evenodd", fill: COLORS[Math.max(0, Math.min(5, cls))] });
-    const t = el("title", {}); t.textContent = g.name; p.append(t);
-    p.addEventListener("click", () => {
+    p.addEventListener("pointermove", e => { if (e.pointerType === "mouse") tip(g, e, false); });
+    p.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") untip(); });
+    p.addEventListener("click", e => {
       if (sel) paths[sel].classList.remove("sel");
       sel = g.bfs; p.classList.add("sel"); $("map").append(p); read(); tell(g.bfs);
+      tip(g, e, true);
     });
     $("map").append(p); paths[g.bfs] = p;
   });
