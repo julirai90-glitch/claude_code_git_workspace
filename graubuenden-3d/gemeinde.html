@@ -68,7 +68,7 @@
   <svg id="chart" role="img" aria-label="Wann in der Gemeinde gebaut wurde, im Vergleich zum Kanton"></svg>
   <p id="cread" aria-live="polite"></p>
   <div id="links"></div>
-  <p class="src" id="src">Gestrichelt: Kanton. Bauperiode der heute stehenden Wohngebäude; die jüngsten sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.</p>
+  <p class="src" id="src">Balken: Anteil der heutigen Wohngebäude, der pro Jahr dazukam (ab 1919). Gestrichelt: Kanton. Die jüngsten sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.</p>
 </div>
 <div id="view" hidden>
   <div class="bar"><button id="back" type="button">← Zurück</button><span id="vt"></span><button id="full" type="button" hidden>Vollbild</button></div>
@@ -101,7 +101,8 @@ fetch("atlas.json").then(r => r.json()).then(A => {
       $("cread").innerHTML = `<b>${cur.name}:</b> ${i === 0 ? "Mehr als die Hälfte der heutigen Wohngebäude stand schon vor 1919" : "Die Hälfte der heutigen Wohngebäude war bis " + ALLP[i][1] + " gebaut"}.`;
     } else {
       const r = rates(cur.wohn), i = selP ?? r.indexOf(Math.max(...r));
-      $("cread").innerHTML = `<b>${cur.name}, ${plab(PP[i])}:</b> rund ${(r[i] * 100).toLocaleString("de-CH", { maximumFractionDigits: 1 }).replace(".", ",")} % des Bestands pro Jahr` + (selP == null ? " – so viel wie in keiner anderen Periode." : ".");
+      const n = cur.wohn[i + 1], yy = yrs(PP[i]), pj = n / yy, f1 = x => x >= 10 ? Math.round(x).toLocaleString("de-CH") : x.toLocaleString("de-CH", { maximumFractionDigits: 1 }).replace(".", ",");
+      $("cread").innerHTML = `<b>${cur.name}, ${plab(PP[i])}:</b> ${n.toLocaleString("de-CH")} der heutigen Wohngebäude entstanden in ${PP[i][1] == null ? "dieser Zeit" : "diesen " + Math.round(yy) + " Jahren"}, rund ${f1(pj)} pro Jahr.` + (selP == null ? " Das ist die Periode mit den meisten Neubauten pro Jahr." : "");
     }
   }
   function drawChart() {
@@ -146,7 +147,7 @@ fetch("atlas.json").then(r => r.json()).then(A => {
     const b = e.target.closest("button"); if (!b) return;
     view = b.dataset.v; selP = null;
     $("cview").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    $("src").textContent = (view === "linie" ? "Gestrichelt: Kanton. Zwischen den Periodenenden gerade Linien (Annahme: gleichmässig gebaut). " : "Gestrichelt: Kanton. Pro Jahr gerechnet, ab 1919. ") + "Die jüngsten Häuser sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.";
+    $("src").textContent = (view === "linie" ? "Gestrichelt: Kanton. Zwischen den Periodenenden gerade Linien (Annahme: gleichmässig gebaut). " : "Balken: Anteil der heutigen Wohngebäude, der pro Jahr dazukam (ab 1919). Gestrichelt: Kanton. ") + "Die jüngsten Häuser sind womöglich noch nicht alle erfasst. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026.";
     drawChart(); readChart();
   });
   $("chart").addEventListener("click", e => { const i = e.target.dataset?.i; if (i != null) { selP = +i; drawChart(); readChart(); } });
