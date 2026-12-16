@@ -123,7 +123,7 @@ fetch("atlas.json").then(r => r.json()).then(a => {
     p.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") untip(); });
     p.addEventListener("click", e => {
       if (sel) paths[sel].classList.remove("sel");
-      sel = g.bfs; p.classList.add("sel"); $("map").append(p); read(); if (MODE === "alter") tell(g.bfs);
+      sel = g.bfs; p.classList.add("sel"); $("map").append(p); read(); if (MODE !== "welle") tell(g.bfs);   // the maps that are kept in the article steer the municipality chart below
       tip(g, e, true);
     });
     $("map").append(p); paths[g.bfs] = p;

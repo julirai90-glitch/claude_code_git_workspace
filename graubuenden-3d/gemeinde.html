@@ -154,6 +154,7 @@ fetch("atlas.json").then(r => r.json()).then(A => {
   function show(g) {
     const n = g.wohn.reduce((a, b) => a + b, 0);
     $("facts").innerHTML = `<b>${g.name}</b>${n.toLocaleString("de-CH")} Wohngebäude` + (g.einwohner ? ` · ${g.einwohner.toLocaleString("de-CH")} Einwohnerinnen und Einwohner` : "")
+      + (g.einwohner ? `<br>${(n / g.einwohner).toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(".", ",")} Wohngebäude pro Einwohner (Kanton: 0,37)` : "")
       + (n < 300 ? ". Kleiner Bestand: Schon wenige Häuser verschieben die Anteile." : "");
     const v = GROUPS.map(x => share(g, x[1])), k = GROUPS.map(x => share(canton, x[1]));
     $("rows").innerHTML = GROUPS.map((x, i) => `<div class="row"><span>${x[0]}</span><div class="track"><div class="fill" style="width:${v[i] * 100}%;background:${x[2]}"></div><div class="mark" style="left:${k[i] * 100}%" title="Kanton ${pct(k[i])}"></div></div><b>${pct(v[i])}</b></div>`).join("");
