@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Wohngebäude pro Einwohner</title>
+<meta name="ansicht" content="dichte">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2125; background: #fff; }
+  .wrap { height: 100%; display: flex; flex-direction: column; padding: 2px; gap: 6px; position: relative; }
+  h1 { font-size: 18px; line-height: 1.25; margin: 0; }
+  .src { font-size: 11.5px; color: #5f6870; margin: 0; }
+  #map { flex: 1; min-height: 0; width: 100%; touch-action: manipulation; }
+  #map path { stroke: #fff; stroke-width: .6; vector-effect: non-scaling-stroke; cursor: pointer; }
+  #map path.sel { stroke: #000; stroke-width: 2; }
+  #read { margin: 0; min-height: 2.8em; font-size: 14px; }
+  #tip { position: absolute; z-index: 5; display: none; max-width: 230px; padding: 7px 10px; border-radius: 8px; background: #1d2125; color: #fff; font-size: 12.5px; line-height: 1.35; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #tip b { font-size: 14px; }
+  #tip span { display: block; opacity: .85; }
+  #legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5f6870; }
+  #legend.chips { flex-wrap: wrap; gap: 3px 12px; }
+  #legend .chip { white-space: nowrap; }
+  #legend .chip i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  #legend small { color: #8a939b; }
+  #legend .bar { display: flex; border-radius: 3px; overflow: hidden; }
+  #legend .bar i { display: block; width: 26px; height: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="tip" role="status"></div>
+  <svg id="map" role="img" aria-label="Karte der Bündner Gemeinden, dunkler heisst älterer Gebäudebestand"></svg>
+  <p id="read" aria-live="polite">Gemeinde antippen. Die Grafik darunter zeigt dann diese Gemeinde.</p>
+  <div id="legend"><span>jünger</span><span class="bar" id="bar"></span><span>älter</span></div>
+  <p class="src" id="src">Dunkler: höheres Alter der heute stehenden Wohngebäude. Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026</p>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+// one file, three maps (a <meta name="ansicht"> in the page picks one): "alter" = selection tool for the chart below,
+// "welle" = in which period the most was built per year, "dichte" = residential buildings per inhabitant
+const MODE = document.querySelector('meta[name="ansicht"]')?.content || "alter";
+const NOW = 2026.89;   // register export of 20 November 2026
+const WELLE = { colors: ["#6c2a7a", "#c23f7b", "#ef7d3c", "#f3b436", "#e6e06a"], labels: ["bis 1970", "1971–1980", "1981–1990", "1991–2000", "seit 2001"] };
+const DICHTE = { colors: ["#eaf4f1", "#bfe0d6", "#7fc2b0", "#3e9c88", "#1c6b5c"], labels: ["unter 0,25", "0,25–0,4", "0,4–0,7", "0,7–1", "ab 1"], cuts: [.25, .4, .7, 1] };
+const yrs = ([a, b]) => (b == null ? NOW : b + 1) - a;
+const plab = ([a, b]) => b == null ? `seit ${a}` : `${a}–${b}`;
+// period (index into perioden, from 1919 on) with the most dwellings built per year
+function peakIdx(g) {
+  const t = total(g.wohn); let best = 1, bv = -1;
+  for (let i = 1; i < g.wohn.length; i++) { const v = g.wohn[i] / t / yrs(A.meta.perioden[i]); if (v > bv) { bv = v; best = i; } }
+  return best;
+}
+const peakCls = i => i <= 3 ? 0 : i === 4 ? 1 : i <= 6 ? 2 : i <= 8 ? 3 : 4;
+const dens = g => total(g.wohn) / g.einwohner;
+const dcls = g => DICHTE.cuts.filter(c => dens(g) >= c).length;
+const de1 = x => x.toLocaleString("de-CH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(".", ",");
+const COLORS = ["#f3eef8", "#d9c8e8", "#b79bd3", "#9268b9", "#6c3d98", "#45206b"];   // light = newer, dark = older
+// middle of each construction period; the open ends are assumptions (only used to rank the colour, never shown)
+const MID = [1900, 1932, 1953, 1966, 1976, 1983, 1988, 1993, 1998, 2003, 2008, 2013, 2019];
+// tell the chart embed further down the article (separate iframe, same origin; no help from the CMS page needed).
+// sessionStorage covers the case that it is lazy-loaded only later.
+function tell(bfs) {
+  try { sessionStorage.setItem("gr-gemeinde", bfs); } catch (e) {}
+  try { new BroadcastChannel("gr-gemeinde").postMessage(bfs); } catch (e) {}
+}
+const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+const total = w => w.reduce((a, b) => a + b, 0);
+const age = g => MID.reduce((s, y, i) => s + y * g.wohn[i], 0) / total(g.wohn);   // mean year: older = smaller
+// first period by which half of today's dwellings were built
+function half(g) {
+  let c = 0; const t = total(g.wohn);
+  for (let i = 0; i < g.wohn.length; i++) { c += g.wohn[i]; if (c >= t / 2) return A.meta.perioden[i][1]; }
+  return null;
+}
+let A, sel = null, paths = {}, hideT;
+const n0 = x => x.toLocaleString("de-CH");
+// small card next to the pointer (mouse: while hovering; touch: for a few seconds after the tap)
+function tip(g, ev, hold) {
+  const t = $("tip"), tot = total(g.wohn), h = half(g);
+  if (MODE === "welle") {
+    const i = peakIdx(g), per = Math.round(g.wohn[i] / yrs(A.meta.perioden[i]));
+    t.innerHTML = `<b>${g.name}</b><span>Am meisten gebaut: ${plab(A.meta.perioden[i])}</span><span>rund ${n0(per)} Wohngebäude pro Jahr, insgesamt ${n0(tot)} heute stehende</span>`;
+  } else if (MODE === "dichte") {
+    t.innerHTML = `<b>${g.name}</b><span>${n0(tot)} Wohngebäude · ${n0(g.einwohner)} Einwohnerinnen und Einwohner</span><span>${de1(dens(g))} Wohngebäude pro Einwohner (Kanton: ${de1(KANTON)})</span>`;
+  } else t.innerHTML = `<b>${g.name}</b><span>${n0(tot)} Wohngebäude · ${n0(g.einwohner)} Einwohnerinnen und Einwohner</span>` +
+    `<span>Hälfte der Wohngebäude ${h == null ? "erst nach 2015" : h === 1918 ? "vor 1919" : "bis " + h} gebaut · vor 1919: ${Math.round(g.wohn[0] / tot * 100)} %</span>`;
+  t.style.display = "block";
+  const r = $("map").parentNode.getBoundingClientRect(), w = t.offsetWidth, hh = t.offsetHeight;
+  let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 14;
+  if (x + w > r.width) x = Math.max(0, ev.clientX - r.left - w - 12);
+  if (y + hh > r.height) y = Math.max(0, ev.clientY - r.top - hh - 14);
+  t.style.left = x + "px"; t.style.top = y + "px";
+  clearTimeout(hideT); if (hold) hideT = setTimeout(() => { t.style.display = "none"; }, 3500);
+}
+const untip = () => { $("tip").style.display = "none"; };
+function read() {
+  const g = sel && A.gemeinden.find(x => x.bfs === sel);
+  if (!g) return;
+  if (MODE === "welle") { $("read").innerHTML = `<b>${g.name}:</b> Am meisten pro Jahr gebaut wurde ${plab(A.meta.perioden[peakIdx(g)])}.`; return; }
+  if (MODE === "dichte") { $("read").innerHTML = `<b>${g.name}:</b> ${de1(dens(g))} Wohngebäude pro Einwohner (Kanton: ${de1(KANTON)}).`; return; }
+  const h = half(g);
+  $("read").innerHTML = `<b>${g.name}:</b> Die Hälfte der heutigen Wohngebäude wurde ${h == null ? "erst nach 2015" : h === 1918 ? "vor 1919" : "bis " + h} gebaut.`;
+}
+let KANTON = 0;
+fetch("atlas.json").then(r => r.json()).then(a => {
+  A = a;
+  const pts = A.gemeinden.flatMap(g => g.ringe.flat()), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const X0 = Math.min(...xs) - 1, Y1 = Math.max(...ys) + 1, W = Math.max(...xs) - X0 + 1, H = Y1 - Math.min(...ys) + 1;
+  $("map").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  // sixths of all municipalities by mean year, oldest in the darkest class
+  const order = A.gemeinden.map(g => age(g)).sort((x, y) => y - x);
+  const cut = [1, 2, 3, 4, 5].map(i => order[Math.floor(i * order.length / 6)]);
+  A.gemeinden.forEach(g => {
+    const d = g.ringe.map(r => "M" + r.map(([x, y]) => (x - X0).toFixed(2) + "," + (Y1 - y).toFixed(2)).join("L") + "Z").join("");
+    const v = age(g), cls = cut.filter(c => v < c).length;   // below a cut = older = darker
+    const fill = MODE === "welle" ? WELLE.colors[peakCls(peakIdx(g))] : MODE === "dichte" ? DICHTE.colors[dcls(g)] : COLORS[Math.max(0, Math.min(5, cls))];
+    const p = el("path", { d, "fill-rule": "evenodd", fill });
+    p.addEventListener("pointermove", e => { if (e.pointerType === "mouse") tip(g, e, false); });
+    p.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") untip(); });
+    p.addEventListener("click", e => {
+      if (sel) paths[sel].classList.remove("sel");
+      sel = g.bfs; p.classList.add("sel"); $("map").append(p); read(); if (MODE === "alter") tell(g.bfs);
+      tip(g, e, true);
+    });
+    $("map").append(p); paths[g.bfs] = p;
+  });
+  KANTON = A.gemeinden.reduce((x, g) => x + total(g.wohn), 0) / A.gemeinden.reduce((x, g) => x + g.einwohner, 0);
+  if (MODE === "alter") $("bar").innerHTML = COLORS.map(c => `<i style="background:${c}"></i>`).join("");
+  else {
+    const cf = MODE === "welle" ? WELLE : DICHTE, cnt = new Array(5).fill(0);
+    A.gemeinden.forEach(g => { cnt[MODE === "welle" ? peakCls(peakIdx(g)) : dcls(g)]++; });
+    $("legend").className = "chips";
+    $("legend").innerHTML = cf.colors.map((c, i) => `<span class="chip"><i style="background:${c}"></i>${cf.labels[i]} <small>(${cnt[i]})</small></span>`).join("");
+    if (MODE === "welle") { $("read").textContent = "Gemeinde antippen: In welcher Periode wurde dort pro Jahr am meisten gebaut? In Klammern: Zahl der Gemeinden."; $("src").textContent = "Spitzenperiode = Periode mit den meisten heute stehenden Wohngebäuden pro Jahr (ab 1919). Quelle: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026"; }
+    else { $("read").textContent = "Gemeinde antippen: Wie viele Wohngebäude stehen pro Einwohner? Kanton: " + de1(KANTON) + ". In Klammern: Zahl der Gemeinden."; $("src").textContent = "Wohngebäude (auch mit Nebennutzung) je ständigem Einwohner. Quellen: BFS, Gebäude- und Wohnungsregister, Stand 20.11.2026; BFS, Bevölkerungsstatistik 2025"; }
+  }
+}).catch(() => { $("read").textContent = "Die Daten konnten nicht geladen werden."; });
+</script>
+</body>
+</html>
