@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Wann wurde gebaut? – Häuser-Stripes</title>
+<!-- One page for all Gemeinden: colour = share of today's residential buildings built in that year (same scale for both rows).
+     Data: daten.json (python3 _bau_daten.py). Optional preselection: ?g=Bonaduz&v=Thusis -->
+<style>
+  :root { --ink: #1d2125; --mute: #5f6870; --line: #e3e6e8; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 18px; }
+  h1 { margin: 0 0 10px; font-size: 21px; line-height: 1.15; }
+  .pick { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pick label { flex: 1 1 200px; font-size: 13px; color: var(--mute); }
+  .pick select { display: block; width: 100%; margin-top: 3px; padding: 9px 8px; font: inherit; font-size: 16px; color: var(--ink);
+    border: 1px solid #c9ced2; border-radius: 6px; background: #fff; }
+  .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 5px; }
+  .head h2 { margin: 0; font-size: 22px; line-height: 1.1; }
+  .head p { margin: 0; font-size: 14.5px; color: #3c434a; }
+  .row { display: grid; grid-template-columns: 68px 1fr; gap: 6px; position: relative; }
+  .tile { background: #d9d2c8; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 20px; color: #3a3631; cursor: pointer; line-height: 1.05; text-align: center; }
+  .tile small { font-weight: 500; font-size: 11px; margin-top: 2px; }
+  .band { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; border-radius: 3px; }
+  .big { height: 116px; } .small { height: 44px; }
+  .cmp { margin-top: 12px; }
+  .cmp .head h2 { font-size: 16px; font-weight: 600; } .cmp .head p { font-size: 13.5px; }
+  .stripes { position: relative; }
+  .marker { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #1d2125; opacity: 0; pointer-events: none; }
+  .axis { position: relative; margin: 4px 0 0 74px; height: 18px; font-size: 12px; color: var(--mute); }
+  .axis span { position: absolute; transform: translateX(-50%); }
+  .info { min-height: 42px; margin: 8px 0 10px; padding: 8px 10px; background: #f4f5f6; border-radius: 6px; font-size: 14.5px; }
+  .info b { font-weight: 700; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); margin: 4px 0 10px; }
+  .legend i { flex: 0 0 150px; height: 12px; border-radius: 3px;
+    background: linear-gradient(90deg, #fff7e1 0%, #fdc86e 35%, #e7622d 65%, #7f1414 100%); }
+  .expl { margin: 0 0 8px; font-size: 15px; }
+  details { font-size: 14px; color: #3c434a; border-top: 1px solid var(--line); padding-top: 8px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 7px 0 0; }
+  .src { margin: 8px 0 0; font-size: 12px; color: var(--mute); }
+  .err { padding: 20px; color: #b42318; }
+</style>
+</head>
+<body>
+<main id="app" hidden>
+  <h1>Wann wurde in Ihrer Gemeinde gebaut?</h1>
+  <div class="pick">
+    <label>Gemeinde<select id="g"></select></label>
+    <label>Vergleich mit<select id="v"></select></label>
+  </div>
+
+  <div class="head"><h2 id="n1"></h2><p id="s1"></p></div>
+  <div class="row">
+    <div class="tile" id="t1"></div>
+    <div class="stripes" id="w1"><svg class="band big" id="b1" viewBox="0 0 108 1" preserveAspectRatio="none" shape-rendering="crispEdges"></svg><div class="marker" id="m1"></div></div>
+  </div>
+
+  <div class="cmp">
+    <div class="head"><h2 id="n2"></h2><p id="s2"></p></div>
+    <div class="row">
+      <div class="tile" id="t2"></div>
+      <div class="stripes" id="w2"><svg class="band small" id="b2" viewBox="0 0 108 1" preserveAspectRatio="none" shape-rendering="crispEdges"></svg><div class="marker" id="m2"></div></div>
+    </div>
+  </div>
+  <div class="axis" id="axis"></div>
+
+  <div class="info" id="info" aria-live="polite">Streifen antippen oder darüberfahren: Dann steht hier, wie viele Häuser in diesem Jahr gebaut wurden.</div>
+
+  <div class="legend"><span>wenig gebaut</span><i></i><span>viel gebaut</span></div>
+  <p class="expl">Jeder Streifen ist ein Jahr. Je dunkler, desto mehr Wohnhäuser wurden in diesem Jahr gebaut – im Verhältnis zu allen Wohnhäusern der Gemeinde. Ganz hell heisst: In diesem Jahr entstand kein Haus, das heute noch steht. Beide Zeilen haben dieselben Farben, der Vergleich ist also fair. Grau: vor 1919 gebaut, das genaue Jahr kennt das Register nicht.</p>
+
+  <details>
+    <summary>Was ist hier gemessen, was nicht?</summary>
+    <p>Gezählt sind Wohnhäuser, die heute stehen. Abgerissene Häuser fehlen.</p>
+    <p id="grob"></p>
+    <p>Die dunkelste Farbe gilt ab 3 von 100 Häusern in einem Jahr. In kleinen Gemeinden reicht dafür schon eine Siedlung.</p>
+  </details>
+  <p class="src" id="src"></p>
+</main>
+<div class="err" id="err" hidden>Die Daten konnten nicht geladen werden. Bitte die Seite neu laden.</div>
+
+<script>
+(async () => {
+  const MX = 3.0, STOPS = [[0, [255, 247, 225]], [0.35, [253, 200, 110]], [0.65, [231, 98, 45]], [1, [127, 20, 20]]];
+  const colour = p => {
+    const t = Math.min(1, p / MX);
+    for (let i = 1; i < STOPS.length; i++) if (t <= STOPS[i][0]) {
+      const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], f = (t - a) / (b - a);
+      return "rgb(" + ca.map((c, k) => Math.round(c + (cb[k] - c) * f)).join(",") + ")";
+    }
+  };
+  let D;
+  try { D = await fetch("daten.json").then(r => { if (!r.ok) throw 0; return r.json(); }); }
+  catch (e) { document.getElementById("err").hidden = false; return; }
+  const Y0 = D.von, N = D.bis - D.von + 1;
+  const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'"), pct = x => x.toFixed(1).replace(".", ",");  // fixed Swiss format, independent of browser locale
+  const $ = id => document.getElementById(id);
+  const kanton = Object.assign({ name: "Kanton Graubünden", key: "kanton" }, D.kanton);
+  const items = [kanton].concat(D.gemeinden.map(g => Object.assign({ key: String(g.bfs) }, g)));
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  items.forEach(it => { it.base = it.vor1919 + sum(it.jahre); });
+  const fold = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]/g, "");
+  const byName = n => items.find(i => i.key !== "kanton" && fold(i.name) === fold(n || ""));
+  // selects
+  const gs = $("g"), vs = $("v");
+  D.gemeinden.slice().sort((a, b) => a.name.localeCompare(b.name, "de")).forEach(g => gs.add(new Option(g.name, g.bfs)));
+  vs.add(new Option("Kanton Graubünden", "kanton"));
+  D.gemeinden.slice().sort((a, b) => a.name.localeCompare(b.name, "de")).forEach(g => vs.add(new Option(g.name, g.bfs)));
+  const q = new URLSearchParams(location.search);
+  gs.value = (byName(q.get("g")) || byName("Chur")).key;
+  vs.value = (byName(q.get("v")) || kanton).key;
+  const get = k => items.find(i => i.key === k);
+
+  const half = it => {
+    if (it.vor1919 * 2 >= it.base) return "Mehr als die Hälfte der Wohnhäuser stammt aus der Zeit vor 1919.";
+    let c = it.vor1919;
+    for (let i = 0; i < N; i++) { c += it.jahre[i]; if (c * 2 >= it.base) return "Die Hälfte der Wohnhäuser stand schon " + (Y0 + i) + ".  "; }
+  };
+  const since = it => { const i = 2001 - Y0; return "Seit 2001 gebaut: " + Math.round(sum(it.jahre.slice(i)) / it.base * 100) + " von 100."; };
+
+  function paint(svg, tile, it, big) {
+    svg.innerHTML = it.jahre.map((n, i) => `<rect x="${i}" y="0" width="1.04" height="1" fill="${colour(n / it.base * 100)}"/>`).join("");
+    tile.innerHTML = Math.round(it.vor1919 / it.base * 100) + " %" + (big ? "<small>vor 1919</small>" : "");
+  }
+  let A, B, idx = -1;
+  function render() {
+    A = get(gs.value); B = get(vs.value);
+    $("n1").textContent = A.name; $("s1").textContent = half(A).trim() + " " + since(A);
+    $("n2").textContent = "Zum Vergleich: " + B.name; $("s2").textContent = half(B).trim() + " " + since(B);
+    paint($("b1"), $("t1"), A, true); paint($("b2"), $("t2"), B, false);
+    const grobA = Math.round(A.grob / (A.base + A.grob) * 100), grobK = Math.round(kanton.grob / (kanton.base + kanton.grob) * 100);
+    $("grob").textContent = "Bei manchen Häusern kennt das Register nur eine grobe Bauzeit (zum Beispiel «1946–1960»). Sie fehlen in den Streifen: bei " +
+      A.name + " " + grobA + " von 100 Häusern" + (A.key === "kanton" ? "" : ", im ganzen Kanton " + grobK + " von 100") + ".";
+    $("src").textContent = "Quelle: " + D.quelle + ". Bestehende Wohnhäuser.";
+    $("info").textContent = "Streifen antippen oder darüberfahren: Dann steht hier, wie viele Häuser in diesem Jahr gebaut wurden.";
+    mark(-1);
+  }
+  const hauser = n => n === 0 ? "kein Haus" : n === 1 ? "1 Haus" : fmt(n) + " Häuser";
+  function mark(i) {
+    idx = i;
+    for (const k of ["1", "2"]) { const m = $("m" + k); m.style.opacity = i < 0 ? 0 : 1; m.style.left = ((i + 0.5) / N * 100) + "%"; }
+  }
+  function show(i) {
+    mark(i);
+    const row = (it, label) => `<b>${label}:</b> ${hauser(it.jahre[i])} (${pct(it.jahre[i] / it.base * 100)} %)`;
+    $("info").innerHTML = `<b>${Y0 + i}</b> · ` + row(A, A.name) + (B.key === A.key ? "" : " · " + row(B, B.name));
+  }
+  function bandPos(ev, el) { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.floor((ev.clientX - r.left) / r.width * N))); }
+  for (const id of ["w1", "w2"]) {
+    const el = $(id);
+    el.addEventListener("pointermove", ev => show(bandPos(ev, el)));
+    el.addEventListener("pointerdown", ev => show(bandPos(ev, el)));
+    el.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") { mark(-1); } });
+  }
+  for (const [id, who] of [["t1", () => A], ["t2", () => B]]) $(id).addEventListener("click", () => {
+    const it = who(); mark(-1);
+    $("info").innerHTML = `<b>Vor 1919 gebaut:</b> ${it.name}, ${hauser(it.vor1919)} (${Math.round(it.vor1919 / it.base * 100)} von 100). Das genaue Jahr kennt das Register nicht.`;
+  });
+  // axis
+  $("axis").innerHTML = [1930, 1950, 1970, 1990, 2010].map(y => `<span style="left:${(y - Y0 + 0.5) / N * 100}%">${y}</span>`).join("");
+  gs.addEventListener("change", render); vs.addEventListener("change", render);
+  $("app").hidden = false; render();
+})();
+</script>
+</body>
+</html>
