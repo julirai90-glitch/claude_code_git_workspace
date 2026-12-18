@@ -1,0 +1,34 @@
+{
+ "name": "San Vittore",
+ "gemeinde": "San Vittore",
+ "bfs": 3835,
+ "boundary_year": "aktuell",
+ "clip": [
+  2725700,
+  1119900,
+  2729900,
+  1123900
+ ],
+ "terrain_km": [
+  2724,
+  2732,
+  1118,
+  1126
+ ],
+ "start": [
+  2728141,
+  1121800
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "San Vittore: Siedlungsausschnitt von 4,2 × 4,0 km (93 % der Gebäude) aus der Gemeinde (21.9 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

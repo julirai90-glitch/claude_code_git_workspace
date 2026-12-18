@@ -1,0 +1,34 @@
+{
+ "name": "Cama",
+ "gemeinde": "Cama",
+ "bfs": 3831,
+ "boundary_year": "aktuell",
+ "clip": [
+  2732800,
+  1125100,
+  2735000,
+  1127500
+ ],
+ "terrain_km": [
+  2731,
+  2737,
+  1123,
+  1129
+ ],
+ "start": [
+  2733555,
+  1126306
+ ],
+ "start_zoom": 0.7,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Cama: Siedlungsausschnitt von 2,2 × 2,4 km (95 % der Gebäude) aus der Gemeinde (14.6 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

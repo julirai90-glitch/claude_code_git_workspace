@@ -1,0 +1,34 @@
+{
+ "name": "Tschappina",
+ "gemeinde": "Tschappina",
+ "bfs": 3669,
+ "boundary_year": "aktuell",
+ "clip": [
+  2745200,
+  1170000,
+  2750000,
+  1174200
+ ],
+ "terrain_km": [
+  2743,
+  2752,
+  1168,
+  1176
+ ],
+ "start": [
+  2748647,
+  1172736
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Tschappina: Siedlungsausschnitt von 4,8 × 4,2 km (92 % der Gebäude) aus der Gemeinde (24.8 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

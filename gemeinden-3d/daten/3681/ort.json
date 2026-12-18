@@ -1,0 +1,34 @@
+{
+ "name": "Avers",
+ "gemeinde": "Avers",
+ "bfs": 3681,
+ "boundary_year": "aktuell",
+ "clip": [
+  2756200,
+  1145300,
+  2763500,
+  1151100
+ ],
+ "terrain_km": [
+  2754,
+  2765,
+  1143,
+  1153
+ ],
+ "start": [
+  2759819,
+  1148379
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Avers: Siedlungsausschnitt von 7,3 × 5,8 km (84 % der Gebäude) aus der Gemeinde (93.7 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

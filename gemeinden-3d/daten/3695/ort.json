@@ -1,0 +1,34 @@
+{
+ "name": "Sufers",
+ "gemeinde": "Sufers",
+ "bfs": 3695,
+ "boundary_year": "aktuell",
+ "clip": [
+  2746700,
+  1157800,
+  2749900,
+  1161700
+ ],
+ "terrain_km": [
+  2745,
+  2752,
+  1156,
+  1164
+ ],
+ "start": [
+  2747184,
+  1160058
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Sufers: Siedlungsausschnitt von 3,2 × 3,9 km (97 % der Gebäude) aus der Gemeinde (34.5 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

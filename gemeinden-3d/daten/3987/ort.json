@@ -1,0 +1,34 @@
+{
+ "name": "Trun",
+ "gemeinde": "Trun",
+ "bfs": 3987,
+ "boundary_year": "aktuell",
+ "clip": [
+  2716200,
+  1175800,
+  2721600,
+  1180400
+ ],
+ "terrain_km": [
+  2714,
+  2724,
+  1174,
+  1182
+ ],
+ "start": [
+  2718904,
+  1178104
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Trun: Siedlungsausschnitt von 5,4 × 4,6 km (96 % der Gebäude) aus der Gemeinde (51.7 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Schluein",
+ "gemeinde": "Schluein",
+ "bfs": 3582,
+ "boundary_year": "aktuell",
+ "clip": [
+  2735000,
+  1182000,
+  2737600,
+  1184300
+ ],
+ "terrain_km": [
+  2733,
+  2740,
+  1180,
+  1186
+ ],
+ "start": [
+  2736370,
+  1183180
+ ],
+ "start_zoom": 0.7,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Schluein: Siedlungsausschnitt von 2,6 × 2,3 km (96 % der Gebäude) aus der Gemeinde (4.8 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

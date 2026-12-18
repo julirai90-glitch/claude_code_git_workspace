@@ -1,0 +1,34 @@
+{
+ "name": "Fürstenau",
+ "gemeinde": "Fürstenau",
+ "bfs": 3633,
+ "boundary_year": "aktuell",
+ "clip": [
+  2753100,
+  1175300,
+  2754200,
+  1177300
+ ],
+ "terrain_km": [
+  2751,
+  2756,
+  1173,
+  1179
+ ],
+ "start": [
+  2753819,
+  1176331
+ ],
+ "start_zoom": 0.4,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Fürstenau: Siedlungsausschnitt von 1,1 × 2,0 km (96 % der Gebäude) aus der Gemeinde (1.2 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

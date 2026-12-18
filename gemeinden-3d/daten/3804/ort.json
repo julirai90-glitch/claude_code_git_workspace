@@ -1,0 +1,34 @@
+{
+ "name": "Buseno",
+ "gemeinde": "Buseno",
+ "bfs": 3804,
+ "boundary_year": "aktuell",
+ "clip": [
+  2726200,
+  1123400,
+  2730300,
+  1128000
+ ],
+ "terrain_km": [
+  2724,
+  2732,
+  1121,
+  1130
+ ],
+ "start": [
+  2728512,
+  1125715
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Buseno: Siedlungsausschnitt von 4,1 × 4,6 km (96 % der Gebäude) aus der Gemeinde (11 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Breil/Brigels",
+ "gemeinde": "Breil/Brigels",
+ "bfs": 3981,
+ "boundary_year": "aktuell",
+ "clip": [
+  2720600,
+  1177400,
+  2727500,
+  1183500
+ ],
+ "terrain_km": [
+  2719,
+  2729,
+  1175,
+  1185
+ ],
+ "start": [
+  2723849,
+  1180320
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Breil/Brigels: Siedlungsausschnitt von 6,9 × 6,1 km (66 % der Gebäude) aus der Gemeinde (96.3 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

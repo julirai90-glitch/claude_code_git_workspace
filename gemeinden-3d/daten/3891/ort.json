@@ -1,0 +1,34 @@
+{
+ "name": "Luzein",
+ "gemeinde": "Luzein",
+ "bfs": 3891,
+ "boundary_year": "aktuell",
+ "clip": [
+  2773200,
+  1198200,
+  2780500,
+  1203200
+ ],
+ "terrain_km": [
+  2771,
+  2782,
+  1196,
+  1205
+ ],
+ "start": [
+  2776921,
+  1200027
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Luzein: Siedlungsausschnitt von 7,3 × 5,0 km (64 % der Gebäude) aus der Gemeinde (83.8 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

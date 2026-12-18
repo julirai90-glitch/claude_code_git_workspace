@@ -1,0 +1,34 @@
+{
+ "name": "Medel (Lucmagn)",
+ "gemeinde": "Medel (Lucmagn)",
+ "bfs": 3983,
+ "boundary_year": "aktuell",
+ "clip": [
+  2705300,
+  1166800,
+  2711300,
+  1172000
+ ],
+ "terrain_km": [
+  2703,
+  2713,
+  1165,
+  1174
+ ],
+ "start": [
+  2708637,
+  1170001
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Medel (Lucmagn): Siedlungsausschnitt von 6,0 × 5,2 km (78 % der Gebäude) aus der Gemeinde (136.3 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

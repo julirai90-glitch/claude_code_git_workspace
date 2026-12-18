@@ -1,0 +1,34 @@
+{
+ "name": "Safiental",
+ "gemeinde": "Safiental",
+ "bfs": 3672,
+ "boundary_year": "aktuell",
+ "clip": [
+  2740900,
+  1180300,
+  2747400,
+  1186000
+ ],
+ "terrain_km": [
+  2739,
+  2749,
+  1178,
+  1188
+ ],
+ "start": [
+  2744576,
+  1183446
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Safiental: Siedlungsausschnitt von 6,5 × 5,7 km (30 % der Gebäude) aus der Gemeinde (151.2 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "S-chanf",
+ "gemeinde": "S-chanf",
+ "bfs": 3788,
+ "boundary_year": "aktuell",
+ "clip": [
+  2793700,
+  1162800,
+  2798800,
+  1168900
+ ],
+ "terrain_km": [
+  2792,
+  2801,
+  1161,
+  1171
+ ],
+ "start": [
+  2795311,
+  1165705
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "S-chanf: Siedlungsausschnitt von 5,1 × 6,1 km (85 % der Gebäude) aus der Gemeinde (138.3 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

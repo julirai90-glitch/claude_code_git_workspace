@@ -1,0 +1,34 @@
+{
+ "name": "Grüsch",
+ "gemeinde": "Grüsch",
+ "bfs": 3961,
+ "boundary_year": "aktuell",
+ "clip": [
+  2765100,
+  1202500,
+  2772300,
+  1208900
+ ],
+ "terrain_km": [
+  2763,
+  2774,
+  1201,
+  1211
+ ],
+ "start": [
+  2768766,
+  1205736
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Grüsch: Siedlungsausschnitt von 7,2 × 6,4 km (85 % der Gebäude) aus der Gemeinde (43.6 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Pontresina",
+ "gemeinde": "Pontresina",
+ "bfs": 3784,
+ "boundary_year": "aktuell",
+ "clip": [
+  2787400,
+  1149300,
+  2792000,
+  1154100
+ ],
+ "terrain_km": [
+  2785,
+  2794,
+  1147,
+  1156
+ ],
+ "start": [
+  2788962,
+  1152286
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Pontresina: Siedlungsausschnitt von 4,6 × 4,8 km (89 % der Gebäude) aus der Gemeinde (118 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

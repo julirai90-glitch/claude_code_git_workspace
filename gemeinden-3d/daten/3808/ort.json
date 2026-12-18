@@ -1,0 +1,34 @@
+{
+ "name": "Rossa",
+ "gemeinde": "Rossa",
+ "bfs": 3808,
+ "boundary_year": "aktuell",
+ "clip": [
+  2727800,
+  1133700,
+  2732900,
+  1139800
+ ],
+ "terrain_km": [
+  2726,
+  2735,
+  1132,
+  1142
+ ],
+ "start": [
+  2729850,
+  1136842
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Rossa: Siedlungsausschnitt von 5,1 × 6,1 km (91 % der Gebäude) aus der Gemeinde (58.8 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

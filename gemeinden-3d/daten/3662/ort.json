@@ -1,0 +1,34 @@
+{
+ "name": "Flerden",
+ "gemeinde": "Flerden",
+ "bfs": 3662,
+ "boundary_year": "aktuell",
+ "clip": [
+  2748000,
+  1173300,
+  2751600,
+  1175000
+ ],
+ "terrain_km": [
+  2746,
+  2754,
+  1171,
+  1177
+ ],
+ "start": [
+  2750374,
+  1174248
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Flerden: Siedlungsausschnitt von 3,6 × 1,7 km (94 % der Gebäude) aus der Gemeinde (6.1 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

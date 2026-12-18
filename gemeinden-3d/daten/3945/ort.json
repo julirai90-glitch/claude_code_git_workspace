@@ -1,0 +1,34 @@
+{
+ "name": "Trimmis",
+ "gemeinde": "Trimmis",
+ "bfs": 3945,
+ "boundary_year": "aktuell",
+ "clip": [
+  2760000,
+  1194800,
+  2764500,
+  1198800
+ ],
+ "terrain_km": [
+  2758,
+  2766,
+  1193,
+  1201
+ ],
+ "start": [
+  2762068,
+  1196719
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Trimmis: Siedlungsausschnitt von 4,5 × 4,0 km (95 % der Gebäude) aus der Gemeinde (42.9 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Küblis",
+ "gemeinde": "Küblis",
+ "bfs": 3882,
+ "boundary_year": "aktuell",
+ "clip": [
+  2777300,
+  1197900,
+  2779800,
+  1200200
+ ],
+ "terrain_km": [
+  2775,
+  2782,
+  1196,
+  1202
+ ],
+ "start": [
+  2778402,
+  1199049
+ ],
+ "start_zoom": 0.7,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Küblis: Siedlungsausschnitt von 2,5 × 2,3 km (94 % der Gebäude) aus der Gemeinde (8.2 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

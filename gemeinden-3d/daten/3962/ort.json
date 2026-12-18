@@ -1,0 +1,34 @@
+{
+ "name": "Schiers",
+ "gemeinde": "Schiers",
+ "bfs": 3962,
+ "boundary_year": "aktuell",
+ "clip": [
+  2769100,
+  1201900,
+  2775000,
+  1208200
+ ],
+ "terrain_km": [
+  2767,
+  2777,
+  1200,
+  1210
+ ],
+ "start": [
+  2771260,
+  1204982
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Schiers: Siedlungsausschnitt von 5,9 × 6,3 km (87 % der Gebäude) aus der Gemeinde (61.3 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

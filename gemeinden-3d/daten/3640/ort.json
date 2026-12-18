@@ -1,0 +1,34 @@
+{
+ "name": "Sils im Domleschg",
+ "gemeinde": "Sils im Domleschg",
+ "bfs": 3640,
+ "boundary_year": "aktuell",
+ "clip": [
+  2753200,
+  1172800,
+  2755600,
+  1175300
+ ],
+ "terrain_km": [
+  2751,
+  2758,
+  1171,
+  1177
+ ],
+ "start": [
+  2754465,
+  1174111
+ ],
+ "start_zoom": 0.7,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Sils im Domleschg: Siedlungsausschnitt von 2,4 × 2,5 km (92 % der Gebäude) aus der Gemeinde (9.5 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Scharans",
+ "gemeinde": "Scharans",
+ "bfs": 3638,
+ "boundary_year": "aktuell",
+ "clip": [
+  2753700,
+  1173800,
+  2757000,
+  1178000
+ ],
+ "terrain_km": [
+  2752,
+  2759,
+  1172,
+  1180
+ ],
+ "start": [
+  2754333,
+  1176113
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Scharans: Siedlungsausschnitt von 3,3 × 4,2 km (94 % der Gebäude) aus der Gemeinde (14.3 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

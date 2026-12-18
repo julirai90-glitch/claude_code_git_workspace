@@ -1,0 +1,34 @@
+{
+ "name": "Rongellen",
+ "gemeinde": "Rongellen",
+ "bfs": 3711,
+ "boundary_year": "aktuell",
+ "clip": [
+  2752400,
+  1170700,
+  2754300,
+  1171900
+ ],
+ "terrain_km": [
+  2750,
+  2756,
+  1169,
+  1174
+ ],
+ "start": [
+  2753216,
+  1171447
+ ],
+ "start_zoom": 0.4,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "ganze Gemeinde Rongellen (2 km²)",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Roveredo (GR)",
+ "gemeinde": "Roveredo (GR)",
+ "bfs": 3834,
+ "boundary_year": "aktuell",
+ "clip": [
+  2727700,
+  1118800,
+  2733700,
+  1123500
+ ],
+ "terrain_km": [
+  2726,
+  2736,
+  1117,
+  1125
+ ],
+ "start": [
+  2730275,
+  1121807
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Roveredo (GR): Siedlungsausschnitt von 6,0 × 4,7 km (96 % der Gebäude) aus der Gemeinde (39 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

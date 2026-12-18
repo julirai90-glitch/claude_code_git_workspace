@@ -1,0 +1,34 @@
+{
+ "name": "Albula/Alvra",
+ "gemeinde": "Albula/Alvra",
+ "bfs": 3542,
+ "boundary_year": "aktuell",
+ "clip": [
+  2764900,
+  1168300,
+  2770900,
+  1174600
+ ],
+ "terrain_km": [
+  2763,
+  2773,
+  1166,
+  1177
+ ],
+ "start": [
+  2768584,
+  1171456
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Albula/Alvra: Siedlungsausschnitt von 6,0 × 6,3 km (47 % der Gebäude) aus der Gemeinde (93.9 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Celerina/Schlarigna",
+ "gemeinde": "Celerina/Schlarigna",
+ "bfs": 3782,
+ "boundary_year": "aktuell",
+ "clip": [
+  2784100,
+  1152900,
+  2786800,
+  1155100
+ ],
+ "terrain_km": [
+  2782,
+  2789,
+  1151,
+  1157
+ ],
+ "start": [
+  2785406,
+  1153847
+ ],
+ "start_zoom": 0.7,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Celerina/Schlarigna: Siedlungsausschnitt von 2,7 × 2,2 km (93 % der Gebäude) aus der Gemeinde (24 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

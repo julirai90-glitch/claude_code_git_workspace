@@ -1,0 +1,34 @@
+{
+ "name": "Zillis-Reischen",
+ "gemeinde": "Zillis-Reischen",
+ "bfs": 3712,
+ "boundary_year": "aktuell",
+ "clip": [
+  2752800,
+  1165200,
+  2757400,
+  1170100
+ ],
+ "terrain_km": [
+  2751,
+  2759,
+  1163,
+  1172
+ ],
+ "start": [
+  2753803,
+  1166907
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Zillis-Reischen: Siedlungsausschnitt von 4,6 × 4,9 km (96 % der Gebäude) aus der Gemeinde (24.4 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

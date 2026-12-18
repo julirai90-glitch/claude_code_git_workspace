@@ -1,0 +1,34 @@
+{
+ "name": "La Punt Chamues-ch",
+ "gemeinde": "La Punt Chamues-ch",
+ "bfs": 3785,
+ "boundary_year": "aktuell",
+ "clip": [
+  2789600,
+  1160400,
+  2791800,
+  1162200
+ ],
+ "terrain_km": [
+  2788,
+  2794,
+  1158,
+  1164
+ ],
+ "start": [
+  2790749,
+  1161433
+ ],
+ "start_zoom": 0.7,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "La Punt Chamues-ch: Siedlungsausschnitt von 2,2 × 1,8 km (94 % der Gebäude) aus der Gemeinde (63.4 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

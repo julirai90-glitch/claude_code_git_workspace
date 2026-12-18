@@ -1,0 +1,34 @@
+{
+ "name": "Tujetsch",
+ "gemeinde": "Tujetsch",
+ "bfs": 3986,
+ "boundary_year": "aktuell",
+ "clip": [
+  2698500,
+  1167700,
+  2704800,
+  1173700
+ ],
+ "terrain_km": [
+  2697,
+  2707,
+  1166,
+  1176
+ ],
+ "start": [
+  2702157,
+  1170736
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Tujetsch: Siedlungsausschnitt von 6,3 × 6,0 km (87 % der Gebäude) aus der Gemeinde (133.6 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Seewis im Prättigau",
+ "gemeinde": "Seewis im Prättigau",
+ "bfs": 3972,
+ "boundary_year": "aktuell",
+ "clip": [
+  2763700,
+  1204600,
+  2768300,
+  1209300
+ ],
+ "terrain_km": [
+  2762,
+  2770,
+  1203,
+  1211
+ ],
+ "start": [
+  2767052,
+  1206135
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Seewis im Prättigau: Siedlungsausschnitt von 4,6 × 4,7 km (92 % der Gebäude) aus der Gemeinde (49.6 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

@@ -1,0 +1,34 @@
+{
+ "name": "Andeer",
+ "gemeinde": "Andeer",
+ "bfs": 3701,
+ "boundary_year": "aktuell",
+ "clip": [
+  2749700,
+  1160500,
+  2755200,
+  1165600
+ ],
+ "terrain_km": [
+  2748,
+  2757,
+  1159,
+  1168
+ ],
+ "start": [
+  2752508,
+  1163088
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Andeer: Siedlungsausschnitt von 5,5 × 5,1 km (93 % der Gebäude) aus der Gemeinde (46.4 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

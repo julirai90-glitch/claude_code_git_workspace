@@ -1,0 +1,34 @@
+{
+ "name": "Fläsch",
+ "gemeinde": "Fläsch",
+ "bfs": 3951,
+ "boundary_year": "aktuell",
+ "clip": [
+  2755000,
+  1208700,
+  2759400,
+  1212900
+ ],
+ "terrain_km": [
+  2753,
+  2761,
+  1207,
+  1215
+ ],
+ "start": [
+  2757351,
+  1210829
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Fläsch: Siedlungsausschnitt von 4,4 × 4,2 km (92 % der Gebäude) aus der Gemeinde (20 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

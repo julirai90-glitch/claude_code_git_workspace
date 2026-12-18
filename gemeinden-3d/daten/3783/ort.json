@@ -1,0 +1,34 @@
+{
+ "name": "Madulain",
+ "gemeinde": "Madulain",
+ "bfs": 3783,
+ "boundary_year": "aktuell",
+ "clip": [
+  2791000,
+  1162100,
+  2792100,
+  1163200
+ ],
+ "terrain_km": [
+  2789,
+  2794,
+  1160,
+  1165
+ ],
+ "start": [
+  2791192,
+  1162626
+ ],
+ "start_zoom": 0.4,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Madulain: Siedlungsausschnitt von 1,1 × 1,1 km (98 % der Gebäude) aus der Gemeinde (16.4 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

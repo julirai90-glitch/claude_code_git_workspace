@@ -1,0 +1,34 @@
+{
+ "name": "Fideris",
+ "gemeinde": "Fideris",
+ "bfs": 3861,
+ "boundary_year": "aktuell",
+ "clip": [
+  2773100,
+  1195500,
+  2777600,
+  1199700
+ ],
+ "terrain_km": [
+  2771,
+  2780,
+  1194,
+  1202
+ ],
+ "start": [
+  2775561,
+  1198489
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Fideris: Siedlungsausschnitt von 4,5 × 4,2 km (84 % der Gebäude) aus der Gemeinde (25.6 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

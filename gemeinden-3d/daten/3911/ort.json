@@ -1,0 +1,34 @@
+{
+ "name": "Churwalden",
+ "gemeinde": "Churwalden",
+ "bfs": 3911,
+ "boundary_year": "aktuell",
+ "clip": [
+  2757100,
+  1180200,
+  2763800,
+  1186600
+ ],
+ "terrain_km": [
+  2755,
+  2766,
+  1178,
+  1189
+ ],
+ "start": [
+  2760537,
+  1183441
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Churwalden: Siedlungsausschnitt von 6,7 × 6,4 km (61 % der Gebäude) aus der Gemeinde (48.8 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

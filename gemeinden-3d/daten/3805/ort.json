@@ -1,0 +1,34 @@
+{
+ "name": "Castaneda",
+ "gemeinde": "Castaneda",
+ "bfs": 3805,
+ "boundary_year": "aktuell",
+ "clip": [
+  2729800,
+  1123400,
+  2731900,
+  1124900
+ ],
+ "terrain_km": [
+  2728,
+  2734,
+  1121,
+  1127
+ ],
+ "start": [
+  2730978,
+  1124327
+ ],
+ "start_zoom": 0.4,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Castaneda: Siedlungsausschnitt von 2,1 × 1,5 km (97 % der Gebäude) aus der Gemeinde (3.9 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

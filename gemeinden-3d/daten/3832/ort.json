@@ -1,0 +1,34 @@
+{
+ "name": "Grono",
+ "gemeinde": "Grono",
+ "bfs": 3832,
+ "boundary_year": "aktuell",
+ "clip": [
+  2730900,
+  1121200,
+  2735400,
+  1126300
+ ],
+ "terrain_km": [
+  2729,
+  2737,
+  1119,
+  1128
+ ],
+ "start": [
+  2732020,
+  1123168
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Grono: Siedlungsausschnitt von 4,5 × 5,1 km (91 % der Gebäude) aus der Gemeinde (37.5 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

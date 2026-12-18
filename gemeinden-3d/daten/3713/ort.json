@@ -1,0 +1,34 @@
+{
+ "name": "Ferrera",
+ "gemeinde": "Ferrera",
+ "bfs": 3713,
+ "boundary_year": "aktuell",
+ "clip": [
+  2751400,
+  1156000,
+  2757200,
+  1160500
+ ],
+ "terrain_km": [
+  2749,
+  2759,
+  1154,
+  1162
+ ],
+ "start": [
+  2753628,
+  1158842
+ ],
+ "start_zoom": 1.0,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Ferrera: Siedlungsausschnitt von 5,8 × 4,5 km (61 % der Gebäude) aus der Gemeinde (75.4 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}

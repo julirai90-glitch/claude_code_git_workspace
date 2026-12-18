@@ -1,0 +1,34 @@
+{
+ "name": "Jenins",
+ "gemeinde": "Jenins",
+ "bfs": 3952,
+ "boundary_year": "aktuell",
+ "clip": [
+  2759900,
+  1206200,
+  2761900,
+  1208300
+ ],
+ "terrain_km": [
+  2758,
+  2764,
+  1204,
+  1210
+ ],
+ "start": [
+  2761077,
+  1207262
+ ],
+ "start_zoom": 0.4,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Jenins: Siedlungsausschnitt von 2,0 × 2,1 km (94 % der Gebäude) aus der Gemeinde (10.3 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1919,
+ "auto": true
+}

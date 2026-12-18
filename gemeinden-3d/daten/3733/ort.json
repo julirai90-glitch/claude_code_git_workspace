@@ -1,0 +1,34 @@
+{
+ "name": "Tamins",
+ "gemeinde": "Tamins",
+ "bfs": 3733,
+ "boundary_year": "aktuell",
+ "clip": [
+  2747700,
+  1187300,
+  2752400,
+  1191600
+ ],
+ "terrain_km": [
+  2746,
+  2754,
+  1185,
+  1194
+ ],
+ "start": [
+  2749860,
+  1188362
+ ],
+ "start_zoom": 0.9,
+ "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
+ "area_text": "Tamins: Siedlungsausschnitt von 4,7 × 4,3 km (80 % der Gebäude) aus der Gemeinde (40.5 km²); weitere Weiler und Höfe fehlen",
+ "place_classes": [
+  "neighbourhood",
+  "village",
+  "hamlet"
+ ],
+ "exclude_places": [],
+ "landmarks": [],
+ "start_year": 1850,
+ "auto": true
+}
