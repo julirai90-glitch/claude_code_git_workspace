@@ -82,6 +82,8 @@
   .btn3d { display: inline-block; margin-top: 12px; padding: 9px 14px; border-radius: 8px; background: var(--ink); color: #fff;
     text-decoration: none; font-weight: 600; font-size: 15px; }
   .btn3d:hover { background: #000; }
+  .btn2 { background: #fff; color: var(--ink); border: 1px solid #c9ced2; margin-right: 8px; }
+  .btn2:hover { background: #f4f5f6; }
 
   #multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
   #multi.short .mini:nth-child(n+25):not(.sel) { display: none; }
@@ -159,9 +161,14 @@
   <div id="multi" class="short"></div>
   <button id="more" aria-expanded="false">Alle 100 Gemeinden zeigen</button>
 
+  <h2>Jahr für Jahr: Häuser-Stripes</h2>
+  <p class="muted small" style="margin:0 0 4px">Für jede Gemeinde ein Streifen: Jedes Jahr hat eine Farbe, dunkler heisst mehr Wohnhäuser gebaut. Mit Vergleich zum Kanton oder zu einer anderen Gemeinde.</p>
+  <a class="btn3d" href="../haeuser-stripes/">Häuser-Stripes öffnen →</a>
+
   <h2>In 3D durch die Orte</h2>
   <p class="muted small" style="margin:0">Jedes Gebäude einzeln, mit Baujahr-Zeitreise und Adresssuche. Eher für Computer und neuere Handys (2–5 MB Daten).</p>
   <div id="models"></div>
+  <p class="muted small">Alle anderen Gemeinden: in der Karte oder Liste die Gemeinde antippen, dann «in 3D ansehen».</p>
 
   <details class="method">
     <summary>Was ist gemessen, was nicht?</summary>
@@ -376,7 +383,8 @@ function select(bfs, fromMap) {
     <div class="small muted">Linie: Anteil der heutigen ${u}, der bis dahin gebaut war. <span style="white-space:nowrap">- - - Kanton Graubünden</span></div>
     <p class="say">${say}</p>
     ${models.length ? models.map(m => `<a class="btn3d" href="../${m.ordner}/">${m.name} in 3D ansehen →</a><div class="small muted" style="margin-top:4px">${m.gebiet}.</div>`).join("")
-            : `<p class="small muted" style="margin-top:10px">Für ${g.name} gibt es (noch) kein 3D-Modell.</p>`}`;
+            : `<a class="btn3d" href="../gemeinden-3d/?g=${g.bfs}">${esc(g.name)} in 3D ansehen →</a><div class="small muted" style="margin-top:4px">Ausschnitt der Siedlung, automatisch aus den Registerdaten erzeugt; abgelegene Weiler und Höfe können fehlen.</div>`}
+    <a class="btn3d btn2" href="../haeuser-stripes/?g=${encodeURIComponent(g.name)}">${esc(g.name)}: Häuser-Stripes ansehen →</a><div class="small muted" style="margin-top:4px">Jahr für Jahr: wann in der Gemeinde gebaut wurde, mit Vergleich.</div>`;
   history.replaceState(null, "", "?g=" + encodeURIComponent(g.name));
   if (fromMap && matchMedia("(max-width: 820px)").matches) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -445,7 +453,7 @@ function lead() {
   $("lead").innerHTML = (unit === "wohn" ? `Von den heute ${fmt(total(k))} Wohngebäuden in Graubünden stehen ${pct(share(k, [0]))} schon seit vor 1919 – `
     : `Von den heute ${fmt(total(k))} Wohnungen in Graubünden liegen ${pct(share(k, [0]))} in Gebäuden von vor 1919 – `) +
     `unter den Gemeinden mit mindestens 300 Wohngebäuden reicht die Spanne von ${pct(share(sorted.at(-1), [0]))} in ${sorted.at(-1).name} bis ${pct(share(sorted[0], [0]))} in ${sorted[0].name}. ` +
-    `Die Karte zeigt, wie alt der heutige Bestand jeder der 100 Gemeinden ist – abgerissene Häuser fehlen. ${A.modelle.length} Orte gibt es zusätzlich als 3D-Modell.`;
+    `Die Karte zeigt, wie alt der heutige Bestand jeder der 100 Gemeinden ist – abgerissene Häuser fehlen. Zu jeder Gemeinde gibt es zusätzlich eine 3D-Ansicht.`;
 }
 
 function finds() { // two descriptive findings (1961–1980 card removed: Zernez top value unverified, likely bulk-recorded GWR entries), computed from the data (only municipalities with >= 300 residential buildings)
