@@ -28,6 +28,18 @@ Kacheln Häuser, Zweitwohnungen, Alter, Sonne verlinken den jeweiligen Südostsc
 Gemessen (sechs Testgemeinden, längste Namen): Inhalt 797 px bei 320 px Breite, 747 bei 360, 577 bei 760.
 860 px deckt alles; auf dem Desktop bleiben unten rund 200–280 px leer (Kacheln strecken sich höchstens 48 px pro Zeile).
 
+## Karte (`karte.html`, lokal, noch nicht gepusht)
+Themenwahl mit denselben sechs Kennzahlen, Gemeindegrenzen aus `geo.json` (von `build.py` aus `graubuenden-3d/atlas.json`).
+Klassengrenzen fest und gerundet (je rund ein Fünftel der Gemeinden), Bevölkerung symmetrisch um 0.
+Antippen einer Gemeinde schaltet den Steckbrief um und umgekehrt (`BroadcastChannel("gr-dorf")` + sessionStorage;
+getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Sonne und Spital färben die ganze Gemeinde nach dem grössten Dorf.
+```html
+<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/karte.html"
+  title="Graubünden in Zahlen: Karte der 100 Gemeinden" loading="lazy" scrolling="no"
+  style="width:100%; height:640px; border:none; display:block;"></iframe>
+```
+640 px gemessen bei 360 und 760 px Breite; die Karte schrumpft, wenn der Rahmen knapp ist.
+
 ## Offen
 - **Vor Publikation:** Zahlen stichprobenweise gegen Originalartikel prüfen; Freigabe Julian.
 - **Erreichbarkeit:** Entscheide offen (Ziele ausserhalb GR, Frist 08:00). **Arosa: Modell liefert keinen Spitalwert**,

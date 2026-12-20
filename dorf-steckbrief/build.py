@@ -116,6 +116,16 @@ for k, v in missing.items():
     print(f"{k}: {len(v)} ohne Wert {v[:8]}", file=sys.stderr)
 print("Schatten-Gemeindenamen ohne Treffer:", sorted(unmatched), file=sys.stderr)
 
+
+# --- map geometry: SVG paths in km (y flipped), for karte.html ---------------
+pts = [pt for g in atlas["gemeinden"] for r in g["ringe"] for pt in r]
+X0, Y1 = min(p[0] for p in pts), max(p[1] for p in pts)
+W, H = max(p[0] for p in pts) - X0, Y1 - min(p[1] for p in pts)
+paths = {g["bfs"]: "".join("M" + "L".join(f"{x - X0:.2f},{Y1 - y:.2f}" for x, y in r) + "Z" for r in g["ringe"])
+         for g in atlas["gemeinden"]}
+json.dump({"w": round(W, 2), "h": round(H, 2), "quelle": atlas["meta"]["quelle_grenzen"], "pfade": paths},
+          open(OUT.parent / "geo.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
 meta = {
     "stand": "2026-12-20",
     "quellen": {

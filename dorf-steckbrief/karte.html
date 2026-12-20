@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graubünden in Zahlen – Karte</title>
+<style>
+  :root{ --so:#004070; --ink:#1d2125; --muted:#5f6870; --line:#e3e5e8; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:#fff; color:var(--ink);
+    font-family:"Open Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap{ max-width:820px; margin:0 auto; padding:12px 12px 8px; }
+  .kicker{ color:var(--so); font-weight:700; font-size:.72rem; letter-spacing:.05em; text-transform:uppercase; }
+  h1{ font-size:1.25rem; margin:2px 0 8px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chips button{ font:inherit; font-size:.84rem; padding:6px 11px; border-radius:16px; border:1.5px solid var(--so);
+    background:#fff; color:var(--so); cursor:pointer; }
+  .chips button[aria-pressed="true"]{ background:var(--so); color:#fff; font-weight:700; }
+  .q{ font-size:.92rem; font-weight:600; margin:10px 0 4px; }
+  #map{ width:100%; display:block; }
+  #map path{ stroke:#fff; stroke-width:.35; cursor:pointer; vector-effect:non-scaling-stroke; }
+  #map path.sel{ stroke:#111; stroke-width:2.2; }
+  .legend{ display:flex; align-items:center; gap:0; font-size:.72rem; color:var(--muted); margin-top:4px; flex-wrap:wrap; }
+  .legend .sw{ display:flex; flex-direction:column; flex:1; min-width:48px; }
+  .legend .sw i{ display:block; height:10px; }
+  .legend .sw span{ padding-top:2px; line-height:1.2; }
+  .legend .ends{ display:flex; justify-content:space-between; width:100%; font-size:.7rem; margin-top:1px; }
+  .info{ margin-top:8px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; font-size:.88rem; min-height:58px;
+    display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .info b{ color:var(--so); }
+  .info button{ font:inherit; font-size:.8rem; font-weight:700; color:#fff; background:var(--so); border:0; border-radius:16px;
+    padding:6px 11px; cursor:pointer; white-space:nowrap; }
+  .foot{ font-size:.7rem; color:var(--muted); margin-top:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Graubünden in Zahlen</div>
+  <h1>So unterschiedlich sind die 100 Gemeinden</h1>
+  <div class="chips" id="chips" role="group" aria-label="Thema wählen"></div>
+  <div class="q" id="question"></div>
+  <svg id="map" role="img" aria-label="Karte der Bündner Gemeinden"></svg>
+  <div class="legend" id="legend"></div>
+  <div class="info" id="info"><span>Tippen Sie auf eine Gemeinde.</span></div>
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+const NF = (x, d=0) => x.toLocaleString("de-CH", {minimumFractionDigits:d, maximumFractionDigits:d}).replace(/\./g, d ? "," : "'").replace(/’/g,"'");
+const pct = x => NF(x, 1).replace(",0", "") + " %";
+const SEQ = ["#e4edf5", "#b3cce3", "#77a3cc", "#3a73a8", "#004070"];
+const DIV = ["#b5462e", "#e8a28c", "#eef0f2", "#86aed3", "#004070"];
+
+// themes = the six profile tiles; breaks are fixed, rounded values (each class holds roughly a fifth)
+const THEMES = [
+  { key:"haus", unit:"in Prozent", chip:"Alte Häuser", q:"Anteil der Wohnhäuser, die vor 1919 gebaut wurden",
+    v:g=>g.haus_anteil, fmt:pct, br:[20,27,35,42], col:SEQ,
+    say:g=>`<b>${pct(g.haus_anteil)}</b> der Wohnhäuser wurden vor 1919 gebaut`, lo:"neuer", hi:"älter", src:"haus" },
+  { key:"zwg", unit:"in Prozent", chip:"Zweitwohnungen", q:"Anteil der Zweitwohnungen an allen Wohnungen, März 2026",
+    v:g=>g.zwg_anteil, fmt:pct, br:[25,45,55,70], col:SEQ,
+    say:g=>`<b>${pct(g.zwg_anteil)}</b> der Wohnungen sind Zweitwohnungen`, lo:"wenige", hi:"viele", src:"zwg" },
+  { key:"pop", unit:"", labs:["über 15 % weniger","5–15 % weniger","etwa gleich","5–15 % mehr","über 15 % mehr"], chip:"Einwohner 2055", q:"So verändert sich die Einwohnerzahl bis 2055 (Prognose)",
+    v:g=>g.pop_delta, fmt:x=>(x>0?"+":"")+pct(x), br:[-15,-5,5,15], col:DIV,
+    say:g=>`<b>${g.pop_delta>0?"+":""}${pct(g.pop_delta)}</b> Einwohner bis 2055`, lo:"schrumpft", hi:"wächst", src:"pop" },
+  { key:"alter", unit:"in Jahren", chip:"Alter", q:"So alt sind die Einwohnerinnen und Einwohner im Schnitt, 2024",
+    v:g=>g.alter, fmt:x=>NF(x)+" J.", br:[44,45,47,49], col:SEQ,
+    say:g=>`im Schnitt <b>${NF(g.alter,1).replace(",0","")} Jahre</b> alt`, lo:"jünger", hi:"älter", src:"alter" },
+  { key:"sonne", unit:"in Stunden", chip:"Sonne im Winter", q:"So viele Stunden scheint die Sonne im ganzen Dezember (im grössten Dorf)",
+    v:g=>g.sonne_dez, fmt:x=>NF(x)+" h", br:[100,135,160,190], col:SEQ.slice().reverse(),
+    say:g=>`<b>${NF(g.sonne_dez)} Stunden</b> Sonne im Dezember in ${g.sonne_ort}`, lo:"wenig Sonne", hi:"viel Sonne", src:"sonne" },
+  { key:"spital", unit:"in Minuten", chip:"Weg ins Spital", q:"So lange dauert es mit Bus und Bahn ins nächste Spital (ab dem grössten Dorf)",
+    v:g=>g.spital_min, fmt:x=>NF(x)+" Min.", br:[15,25,30,45], col:SEQ,
+    say:g=>g.spital_min==null ? `kein Wert für ${g.spital_ort}` : `<b>${NF(g.spital_min)} Minuten</b> ab ${g.spital_ort} ins Spital`,
+    lo:"kurz", hi:"lang", src:"spital" },
+];
+const NODATA = "#d7d9dc";
+let G = {}, GEO, theme = THEMES[0], sel = null, D;
+
+function cls(t, v){ if (v == null) return -1; let i = 0; while (i < t.br.length && v >= t.br[i]) i++; return i; }
+
+function draw(){
+  const t = theme;
+  document.getElementById("question").textContent = t.q;
+  document.querySelectorAll("#chips button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === t.key));
+  document.querySelectorAll("#map path").forEach(p => {
+    const g = G[p.dataset.b], c = cls(t, t.v(g));
+    p.setAttribute("fill", c < 0 ? NODATA : t.col[c]);
+  });
+  // legend: five swatches with their ranges
+  const n = x => t.fmt(x).replace(/\s?(%|J\.|h|Min\.)$/, "");  // numbers only, unit goes into the end line
+  const lab = t.labs || [`unter ${n(t.br[0])}`, ...t.br.slice(0,-1).map((b,i)=>`${n(b)}–${n(t.br[i+1])}`), `ab ${n(t.br[t.br.length-1])}`];
+  document.getElementById("legend").innerHTML = t.col.map((c,i)=>`<div class="sw"><i style="background:${c}"></i><span>${lab[i]}</span></div>`).join("")
+    + `<div class="ends"><span>‹ ${t.lo}</span><span>${t.unit}</span><span>${t.hi} ›</span></div>`;
+  document.getElementById("foot").textContent = "Quelle: " + D.meta.quellen[t.src] + ". Gemeindegrenzen: swisstopo.";
+  info();
+}
+
+function info(){
+  const box = document.getElementById("info");
+  if (!sel) { box.innerHTML = "<span>Tippen Sie auf eine Gemeinde.</span>"; return; }
+  const g = G[sel];
+  box.innerHTML = `<span><b>${g.name}:</b> ${theme.say(g)}</span>`;
+}
+
+function select(b, fromOutside){
+  sel = b;
+  document.querySelectorAll("#map path.sel").forEach(p => p.classList.remove("sel"));
+  const p = document.querySelector(`#map path[data-b="${b}"]`);
+  if (p) { p.classList.add("sel"); p.parentNode.appendChild(p); }  // bring outline to front
+  info();
+  if (!fromOutside) send(b, false);
+}
+
+// sync with the profile embed on the same page (same origin, no CMS scripts needed)
+const bc = "BroadcastChannel" in window ? new BroadcastChannel("gr-dorf") : null;
+function send(b, scroll){
+  try { sessionStorage.setItem("dorf-steckbrief", b); } catch(e) {}
+  if (bc) bc.postMessage({ bfs: b, from: "karte", scroll });
+}
+if (bc) bc.onmessage = e => { if (e.data && e.data.from !== "karte" && G[e.data.bfs]) select(e.data.bfs, true); };
+
+function fit(){
+  // CMS iframe has a fixed height: shrink the map so everything fits
+  const svg = document.getElementById("map");
+  svg.style.height = "";
+  const over = Math.ceil(document.querySelector(".wrap").getBoundingClientRect().bottom) - window.innerHeight;
+  const natural = svg.getBoundingClientRect().height;
+  if (over > 0) svg.style.height = Math.max(180, natural - over) + "px";
+}
+window.addEventListener("resize", fit);
+
+Promise.all([fetch("daten.json").then(r=>r.json()), fetch("geo.json").then(r=>r.json())]).then(([d, geo]) => {
+  D = d; GEO = geo;
+  d.gemeinden.forEach(g => G[g.bfs] = g);
+  const svg = document.getElementById("map");
+  svg.setAttribute("viewBox", `0 0 ${geo.w} ${geo.h}`);
+  svg.innerHTML = Object.entries(geo.pfade).map(([b, p]) => `<path d="${p}" data-b="${b}"><title>${G[b].name}</title></path>`).join("");
+  svg.addEventListener("click", e => { const p = e.target.closest("path"); if (p) select(+p.dataset.b); });
+  svg.addEventListener("mousemove", e => { const p = e.target.closest("path"); if (p && +p.dataset.b !== sel) select(+p.dataset.b, true); });  // hover: local only
+  document.getElementById("chips").innerHTML = THEMES.map(t => `<button type="button" data-k="${t.key}">${t.chip}</button>`).join("");
+  document.getElementById("chips").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    theme = THEMES.find(t => t.key === b.dataset.k); draw();
+  });
+  draw();
+  let start = null; try { start = +sessionStorage.getItem("dorf-steckbrief"); } catch(e) {}
+  if (start && G[start]) select(start, true);
+  fit();
+});
+</script>
+</body>
+</html>

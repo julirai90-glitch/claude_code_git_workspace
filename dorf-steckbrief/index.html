@@ -113,7 +113,7 @@ function strip(t, g){
     <div class="ends"><span>${lo[1].name}&nbsp;<b>${t.fmt(lo[0]).replace(/ /g,"&nbsp;")}</b></span><span>${hi[1].name}&nbsp;<b>${t.fmt(hi[0]).replace(/ /g,"&nbsp;")}</b></span></div></div>`;
 }
 
-function show(g){
+function show(g, fromOutside){
   cur = g;
   document.getElementById("gname").textContent = g.name;
   document.getElementById("gew").textContent = NF(g.ew2025) + " Einwohnerinnen und Einwohner (2025)";
@@ -121,6 +121,7 @@ function show(g){
       <div class="big">${t.big(g)}</div><div class="txt">${t.txt(g)}</div><div class="sub">${t.sub(g)}</div>${strip(t, g)}${ART[t.key] ? `<a class="art" href="${ART[t.key]}" target="_blank" rel="noopener">Zum Artikel ›</a>` : ""}</div>`).join("");
   document.getElementById("b3d").style.display = g.d3 ? "" : "none";
   try { sessionStorage.setItem("dorf-steckbrief", g.bfs); } catch(e) {}
+  if (bc && !fromOutside) bc.postMessage({ bfs: g.bfs, from: "steckbrief" });
   fitHeight();
 }
 
@@ -172,6 +173,10 @@ document.getElementById("b3d").addEventListener("click", () => {
   open("o3d");
 });
 document.getElementById("bq").addEventListener("click", () => open("oq"));
+
+// sync with the map embed on the same page
+const bc = "BroadcastChannel" in window ? new BroadcastChannel("gr-dorf") : null;
+if (bc) bc.onmessage = e => { const g = e.data && e.data.from !== "steckbrief" && G.find(x => x.bfs == e.data.bfs); if (g) show(g, true); };
 
 fetch("daten.json").then(r => r.json()).then(d => {
   DATA = d; G = d.gemeinden;
