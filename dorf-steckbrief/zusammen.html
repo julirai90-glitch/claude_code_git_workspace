@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ihr Dorf in Zahlen – Steckbrief und Karte</title>
+<style>
+  body{ margin:0; background:#f4f6f8; color:#1a1a1a;
+    font-family:"Open Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  header{ max-width:1400px; margin:0 auto; padding:20px 16px 8px; }
+  h1{ margin:0 0 4px; font-size:26px; color:#004070; }
+  header p{ margin:0; font-size:15px; color:#444; }
+  /* stacked like in the article; side by side on wide screens */
+  main{ max-width:1400px; margin:0 auto; padding:8px 16px 24px; display:grid; gap:16px; grid-template-columns:minmax(0,1fr); }
+  .box{ background:#fff; border-radius:10px; padding:8px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  iframe{ width:100%; border:none; display:block; }
+  #steck{ height:860px; } #karte{ height:640px; }
+  @media (min-width:1100px){
+    main{ grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); align-items:start; }
+    #karte{ height:860px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ihr Dorf in Zahlen</h1>
+  <p>Gemeinde suchen oder auf der Karte antippen – Steckbrief und Karte zeigen jeweils dieselbe Gemeinde.</p>
+</header>
+<main>
+  <div class="box"><iframe id="steck" src="./" title="Graubünden in Zahlen: Steckbrief Ihrer Gemeinde" scrolling="no"></iframe></div>
+  <div class="box"><iframe id="karte" src="karte.html" title="Graubünden in Zahlen: Karte der 100 Gemeinden" scrolling="no"></iframe></div>
+</main>
+</body>
+</html>
