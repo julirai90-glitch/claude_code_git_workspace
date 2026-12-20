@@ -1,0 +1,38 @@
+# Dorf-Steckbrief «Wie ist es in Ihrem Dorf?» (Stand 20.12.2026)
+
+Gepusht am 20.12.2026 (nur Ordner `dorf-steckbrief/`), im CMS noch nicht eingebaut. Ein Embed für den Sammelartikel «Graubünden in Zahlen»:
+Gemeinde suchen → sechs Kacheln, je mit Punktestreifen aller 100 Gemeinden, Knopf «Ihr Dorf in 3D» (Overlay im Kasten).
+Kacheln Häuser, Zweitwohnungen, Alter, Sonne verlinken den jeweiligen Südostschweiz-Artikel (neuer Tab); URLs aus der Sitemap, geprüft 20.12.2026.
+
+## Dateien
+- `build.py` – führt die Projektdaten per BFS-Nummer zusammen → `daten.json`. Aus `graubuenden-stats/` starten:
+  `python3 dorf-steckbrief/build.py` (meldet fehlende Werte; prüft Laax 62/942 gegen STAND-2026-12-17.md).
+- `index.html` – das Embed, lädt `daten.json`. 3D-Links relativ (`../<ort>-3d/`, `../gemeinden-3d/index.html?g=<BFS>`).
+
+## Kacheln und Quellen
+| Kachel | Quelle | Stand |
+|---|---|---|
+| Wohnhäuser vor 1919 | GWR-Export (nur Wohngebäude mit Bauperiode), `graubuenden-3d/atlas.json` | 20.11.2026 |
+| Zweitwohnungen | AWT GR, data.gr.ch dvs_awt_soci_20260112 | März 2026 |
+| Einwohner bis 2055 | Wüest Partner / ARE GR, Szenario mittel (`ausgaben/10-bevoelkerung-2055`) | Juni 2025 |
+| Durchschnittsalter | AWT GR 2024; Tschiertschen-Praden gewichtet zu Chur gezählt | 2024 |
+| Sonne im Dezember | Schattenseite-Modell, grösstes Dorf (gleichnamiges bevorzugt) | 27.11.2026 |
+| ÖV ins Spital | Erreichbarkeits-Modell, Fahrplan 2027, Ankunft bis 08:00, Spitäler auch ausserhalb GR | 11.12.2026 |
+
+## Embed-Code (Purple Hub, Kasten «Individuelles HTML»)
+```html
+<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/"
+  title="Wie ist es in Ihrem Dorf? Graubünden in Zahlen" loading="lazy" scrolling="no" allowfullscreen
+  style="width:100%; height:860px; border:none; display:block;"></iframe>
+```
+Gemessen (sechs Testgemeinden, längste Namen): Inhalt 797 px bei 320 px Breite, 747 bei 360, 577 bei 760.
+860 px deckt alles; auf dem Desktop bleiben unten rund 200–280 px leer (Kacheln strecken sich höchstens 48 px pro Zeile).
+
+## Offen
+- **Vor Publikation:** Zahlen stichprobenweise gegen Originalartikel prüfen; Freigabe Julian.
+- **Erreichbarkeit:** Entscheide offen (Ziele ausserhalb GR, Frist 08:00). **Arosa: Modell liefert keinen Spitalwert**,
+  obwohl Litzirüti um 07:09 in Chur ist → vermutlich Modelllücke im Erreichbarkeits-Atlas, prüfen (Kachel zeigt «kein Wert»).
+- **3D-Viewer** ist bisher nicht verlinkt (Julian wollte warten); Knopf verlinkt ihn.
+- Ortsnamen zwischen Sonne- und Spital-Kachel teils verschieden geschrieben (Davos/Davos Dorf, Samnaun/Ravaisch, Rongellen/Im ussera Gada).
+- Arosa-3D ist ein Ausschnitt (ohne Langwies usw.), Overlay-Titel sagt nur «Arosa in 3D».
+- Vor weiteren Pushes: `git fetch origin gh-pages` + Diff-Check, nur `dorf-steckbrief/` explizit stagen.

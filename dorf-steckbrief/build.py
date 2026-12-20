@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Build daten.json for the 'Ihr Dorf in Zahlen' profile embed.
+
+Joins existing project datasets by BFS number (100 municipalities, status 2025+).
+Run from graubuenden-stats/: python3 dorf-steckbrief/build.py
+"""
+import base64, gzip, json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = Path(__file__).resolve().parent / "daten.json"
+
+
+def load(p):
+    return json.load(open(ROOT / p, encoding="utf-8"))
+
+
+# --- base: Häuser-Atlas (GWR export 2026-11-20, STATPOP 2025) -------------
+atlas = load("graubuenden-3d/atlas.json")
+G = {}
+for g in atlas["gemeinden"]:
+    wohn = g["wohn"]  # residential buildings per period, [0] = before 1919
+    total = sum(wohn)
+    G[g["bfs"]] = {
+        "bfs": g["bfs"], "name": g["name"], "ew2025": g["einwohner"],
+        "haus_vor1919": wohn[0], "haus_total": total,
+        "haus_anteil": round(100 * wohn[0] / total, 1) if total else None,
+    }
+assert len(G) == 100, len(G)
+
+# --- 3D: own model folder or shared viewer ---------------------------------
+ort3d = {m["bfs"]: m["ordner"] for m in atlas["modelle"]}
+ort3dname = {m["bfs"]: m["name"] for m in atlas["modelle"]}
+viewer = {d["bfs"] for d in load("gemeinden-3d/daten/index.json")}
+for b, g in G.items():
+    if b in ort3d:
+        g["d3"] = f"{ort3d[b]}/"
+        g["d3name"] = ort3dname[b]
+    elif b in viewer:
+        g["d3"] = f"gemeinden-3d/index.html?g={b}"
+    else:
+        g["d3"] = None
+
+# --- second homes (AWT GR, March 2026) -------------------------------------
+for z in load("zweitwohnungen_data.json")["gemeinden"]:
+    b = int(z["bfs"])
+    G[b]["zwg_anteil"] = round(z["aktuell"]["anteil"], 1)
+
+# --- population 2055 (Wüest Partner / ARE GR, June 2025, medium scenario) ---
+h = (ROOT / "ausgaben/10-bevoelkerung-2055/10-bevoelkerung-2055.html").read_text(encoding="utf-8")
+for p in json.loads(re.search(r"const DATA = (\[.*?\]);", h, re.S).group(1)):
+    b = int(p["geo"])
+    G[b]["pop2025_wp"] = p["pop2025"]
+    G[b]["pop2055"] = p["pop2055"]
+    G[b]["pop_delta"] = round(100 * (p["pop2055"] / p["pop2025"] - 1), 1)
+
+# --- average age 2024 (AWT GR); Tschiertschen-Praden (3932) folded into Chur --
+dem = {g["nr"]: g for g in load("ausgaben/03-demografie/gemeinden_demografie_2024.json")["gemeinden"]}
+if 3932 in dem:
+    c, t = dem[3901], dem.pop(3932)
+    n = c["total"] + t["total"]
+    c["avg_age"] = (c["avg_age"] * c["total"] + t["avg_age"] * t["total"]) / n
+    c["total"] = n
+for b, d in dem.items():
+    G[b]["alter"] = round(d["avg_age"], 1)
+
+# --- winter sun, main place (shade model, Copernicus GLO-30) ----------------
+s = (ROOT / "schattenseite/data/places.js").read_text(encoding="utf-8")
+places = json.loads(gzip.decompress(base64.b64decode(re.search(r'PLACES_B64="([^"]+)"', s).group(1))))["places"]
+byname = {g["name"]: b for b, g in G.items()}
+byname.update({"Obersaxen-Mundaun": 3988, "Roveredo GR": byname["Roveredo (GR)"]})  # name variants in shade data
+best = {}
+unmatched = set()
+for p in places:
+    b = byname.get(p["g"])
+    if b is None:
+        unmatched.add(p["g"]); continue
+    # prefer villages/towns; hamlets only if a municipality has nothing else
+    key = (p["t"] != "hamlet", re.sub(r" (GR|\(GR\))$", "", p["n"]) == G[b]["name"], p.get("pop") or 0)
+    if b not in best or key > best[b][0]:
+        best[b] = (key, p)
+for b, (_, p) in best.items():
+    st = p["s"]
+    G[b]["sonne_ort"] = re.sub(r" (GR|\(GR\))$", "", p["n"])
+    G[b]["sonne_dez"] = round(st["decH"])         # hours of direct sun in December
+    G[b]["sonne_dez_flach"] = round(st["decFlatH"])  # same without mountains
+    G[b]["sonne_dunkel"] = st["dark"]             # days without any direct sun
+
+def clean(n):
+    return re.sub(r" (GR|\(GR\))$", "", n)
+
+
+# --- public transport to hospital, main place (model, timetable 2027) -------
+e = load("erreichbarkeit-gr/erreichbarkeit.json")
+RANK = {"10'000 bis 49'999": 6, "2'000 bis 9'999": 5, "1'000 bis 1'999": 4,
+        "100 bis 999": 3, "50 bis 99": 2, "20 bis 49": 1}
+main = {}
+for d in e["dorf"]:
+    b = d["b"]
+    same = clean(d["n"]) == clean(G[b].get("sonne_ort", ""))  # same place as sun tile
+    key = (same, d["n"] == G[b]["name"], RANK.get(d["ew"], 0))
+    if b not in main or key > main[b][0]:
+        main[b] = (key, d)
+for b, (_, d) in main.items():
+    sp = d["r"].get("spital", {}).get("a")
+    G[b]["spital_ort"] = clean(d["n"])
+    G[b]["spital_min"] = sp["m"] if sp else None
+    G[b]["spital_ziel"] = sp["z"] if sp else None
+
+# --- checks -----------------------------------------------------------------
+laax = next(g for g in G.values() if g["name"] == "Laax")
+assert (laax["haus_vor1919"], laax["haus_total"]) == (62, 942), laax  # STAND-2026-12-17.md
+missing = {k: [g["name"] for g in G.values() if g.get(k) is None]
+           for k in ["zwg_anteil", "pop_delta", "alter", "sonne_dez", "spital_min", "d3"]}
+for k, v in missing.items():
+    print(f"{k}: {len(v)} ohne Wert {v[:8]}", file=sys.stderr)
+print("Schatten-Gemeindenamen ohne Treffer:", sorted(unmatched), file=sys.stderr)
+
+meta = {
+    "stand": "2026-12-20",
+    "quellen": {
+        "haus": "BFS, Gebäude- und Wohnungsregister (GWR), Export Kanton GR vom 20.11.2026; nur Wohngebäude mit Bauperiode",
+        "zwg": "Amt für Wirtschaft und Tourismus GR, data.gr.ch (dvs_awt_soci_20260112), März 2026",
+        "pop": "Bevölkerungsperspektive Gemeinden 2025–2055, Wüest Partner AG / ARE GR, Juni 2025, Szenario mittel",
+        "alter": "Amt für Wirtschaft und Tourismus GR, ständige Wohnbevölkerung 2024 (Tschiertschen-Praden zu Chur gezählt)",
+        "sonne": "Eigene Modellrechnung: Gelände Copernicus GLO-30 und swisstopo, Sonnenstand NOAA; Ortsmitte des grössten Dorfs",
+        "spital": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Spitäler auch ausserhalb GR",
+        "ew": "BFS STATPOP, ständige Wohnbevölkerung 2025",
+    },
+}
+json.dump({"meta": meta, "gemeinden": sorted(G.values(), key=lambda g: g["name"])},
+          open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+print("ok", OUT, OUT.stat().st_size, "bytes", file=sys.stderr)
