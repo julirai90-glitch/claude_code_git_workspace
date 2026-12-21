@@ -52,7 +52,7 @@ for p in json.loads(re.search(r"const DATA = (\[.*?\]);", h, re.S).group(1)):
     b = int(p["geo"])
     G[b]["pop2025_wp"] = p["pop2025"]
     G[b]["pop2055"] = p["pop2055"]
-    G[b]["pop_delta"] = round(100 * (p["pop2055"] / p["pop2025"] - 1), 1)
+    G[b]["pop_delta"] = round(100 * (p["pop2055"] / p["pop2025"] - 1), 1) + 0.0  # avoid -0.0
 
 # --- average age 2024 (AWT GR); Tschiertschen-Praden (3932) folded into Chur --
 dem = {g["nr"]: g for g in load("ausgaben/03-demografie/gemeinden_demografie_2024.json")["gemeinden"]}
@@ -69,6 +69,8 @@ s = (ROOT / "schattenseite/data/places.js").read_text(encoding="utf-8")
 places = json.loads(gzip.decompress(base64.b64decode(re.search(r'PLACES_B64="([^"]+)"', s).group(1))))["places"]
 byname = {g["name"]: b for b, g in G.items()}
 byname.update({"Obersaxen-Mundaun": 3988, "Roveredo GR": byname["Roveredo (GR)"]})  # name variants in shade data
+# shade data has no population there and no place named like the municipality -> list order would decide
+HAUPTORT = {3506: ("Lenzerheide", "Lenzerheide/Lai"), 3986: ("Sedrun", "Sedrun")}  # (shade name, accessibility name)
 best = {}
 unmatched = set()
 for p in places:
@@ -76,7 +78,7 @@ for p in places:
     if b is None:
         unmatched.add(p["g"]); continue
     # prefer villages/towns; hamlets only if a municipality has nothing else
-    key = (p["t"] != "hamlet", re.sub(r" (GR|\(GR\))$", "", p["n"]) == G[b]["name"], p.get("pop") or 0)
+    key = (HAUPTORT.get(b, ("",))[0] == p["n"], p["t"] != "hamlet", re.sub(r" (GR|\(GR\))$", "", p["n"]) == G[b]["name"], p.get("pop") or 0)
     if b not in best or key > best[b][0]:
         best[b] = (key, p)
 for b, (_, p) in best.items():
@@ -97,7 +99,7 @@ RANK = {"10'000 bis 49'999": 6, "2'000 bis 9'999": 5, "1'000 bis 1'999": 4,
 main = {}
 for d in e["dorf"]:
     b = d["b"]
-    same = clean(d["n"]) == clean(G[b].get("sonne_ort", ""))  # same place as sun tile
+    same = clean(d["n"]) == clean(G[b].get("sonne_ort", "")) or HAUPTORT.get(b, ("", ""))[1] == d["n"]  # same place as sun tile
     key = (same, d["n"] == G[b]["name"], RANK.get(d["ew"], 0))
     if b not in main or key > main[b][0]:
         main[b] = (key, d)

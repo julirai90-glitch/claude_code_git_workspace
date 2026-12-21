@@ -30,6 +30,8 @@
   .info b{ color:var(--so); }
   .info button{ font:inherit; font-size:.8rem; font-weight:700; color:#fff; background:var(--so); border:0; border-radius:16px;
     padding:6px 11px; cursor:pointer; white-space:nowrap; }
+  .info a{ flex:none; font-size:.8rem; font-weight:700; color:var(--so); text-decoration:none; white-space:nowrap; }
+  .info a:hover{ text-decoration:underline; }
   .foot{ font-size:.7rem; color:var(--muted); margin-top:6px; }
 </style>
 </head>
@@ -59,8 +61,8 @@ const THEMES = [
     v:g=>g.zwg_anteil, fmt:pct, br:[25,45,55,70], col:SEQ,
     say:g=>`<b>${pct(g.zwg_anteil)}</b> der Wohnungen sind Zweitwohnungen`, lo:"wenige", hi:"viele", src:"zwg" },
   { key:"pop", unit:"", labs:["über 15 % weniger","5–15 % weniger","etwa gleich","5–15 % mehr","über 15 % mehr"], chip:"Einwohner 2055", q:"So verändert sich die Einwohnerzahl bis 2055 (Prognose)",
-    v:g=>g.pop_delta, fmt:x=>(x>0?"+":"")+pct(x), br:[-15,-5,5,15], col:DIV,
-    say:g=>`<b>${g.pop_delta>0?"+":""}${pct(g.pop_delta)}</b> Einwohner bis 2055`, lo:"schrumpft", hi:"wächst", src:"pop" },
+    v:g=>g.pop_delta, fmt:x=>(x>0?"+":x===0?"±":"")+pct(x), br:[-15,-5,5,15], col:DIV,
+    say:g=>`<b>${g.pop_delta>0?"+":g.pop_delta===0?"±":""}${pct(g.pop_delta)}</b> Einwohner bis 2055`, lo:"schrumpft", hi:"wächst", src:"pop" },
   { key:"alter", unit:"in Jahren", chip:"Alter", q:"So alt sind die Einwohnerinnen und Einwohner im Schnitt, 2024",
     v:g=>g.alter, fmt:x=>NF(x)+" J.", br:[44,45,47,49], col:SEQ,
     say:g=>`im Schnitt <b>${NF(g.alter,1).replace(",0","")} Jahre</b> alt`, lo:"jünger", hi:"älter", src:"alter" },
@@ -73,6 +75,7 @@ const THEMES = [
     lo:"kurz", hi:"lang", src:"spital" },
 ];
 const NODATA = "#d7d9dc";
+const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "sonne": "https://www.suedostschweiz.ch/graubuenden/wohnen-wo-die-sonne-nicht-hinkommt-die-schattendoerfer-graubuendens-auf-einer-2240599"};
 let G = {}, GEO, theme = THEMES[0], sel = null, D;
 
 function cls(t, v){ if (v == null) return -1; let i = 0; while (i < t.br.length && v >= t.br[i]) i++; return i; }
@@ -98,7 +101,9 @@ function info(){
   const box = document.getElementById("info");
   if (!sel) { box.innerHTML = "<span>Tippen Sie auf eine Gemeinde.</span>"; return; }
   const g = G[sel];
-  box.innerHTML = `<span><b>${g.name}:</b> ${theme.say(g)}</span>`;
+  const a = ART[theme.key];  // same article links as the profile tiles
+  box.innerHTML = `<span><b>${g.name}:</b> ${theme.say(g)}</span>` +
+    (a ? `<a href="${a}" target="_blank" rel="noopener">Zum Artikel ›</a>` : "");
 }
 
 function select(b, fromOutside){

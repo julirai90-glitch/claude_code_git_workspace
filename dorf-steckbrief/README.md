@@ -48,6 +48,8 @@ getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Sonne und Spit
 
 ## Offen
 - **Vor Publikation:** Zahlen stichprobenweise gegen Originalartikel prüfen; Freigabe Julian.
+- **Hauptort fest gesetzt (21.12.2026):** Vaz/Obervaz = Lenzerheide (vorher zufällig der Weiler Sporz, ohne Spitalwert),
+  Tujetsch = Sedrun; `HAUPTORT` in `build.py`. Grund: Schattendaten ohne Einwohnerzahl, kein Ort heisst wie die Gemeinde.
 - **Erreichbarkeit:** Entscheide offen (Ziele ausserhalb GR, Frist 08:00). **Arosa: Modell liefert keinen Spitalwert**,
   obwohl Litzirüti um 07:09 in Chur ist → vermutlich Modelllücke im Erreichbarkeits-Atlas, prüfen (Kachel zeigt «kein Wert»).
 - **3D-Viewer** ist bisher nicht verlinkt (Julian wollte warten); Knopf verlinkt ihn.
