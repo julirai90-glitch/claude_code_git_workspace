@@ -405,3 +405,15 @@ html.embed:not(.embed-karte):not(.embed-alles) body:not(.ready)::after { content
 .embed-jahr .bil { --nm: 0px; --lab: 0px; margin-top: 26px; }
 .embed-jahr .bil .row { grid-template-columns: 1fr auto; grid-template-areas: "nm lab" "bar bar"; row-gap: 4px; padding: 5px 0; }
 .embed-jahr .bil .nm { grid-area: nm; } .embed-jahr .bil .lab { grid-area: lab; padding-right: 6px; } .embed-jahr .bil .bar { grid-area: bar; }
+/* vertical day strip (phones, embed tag21) */
+.strip .ticks.v line.grid { stroke: rgba(255,255,255,.08); } .strip .ticks.v text { text-anchor: end; fill: var(--muted); font-size: 11px; font-family: var(--sans); }
+.strip .ann2 { fill: #fff; font-size: 11px; font-family: var(--sans); font-weight: 600; paint-order: stroke; stroke: rgba(8,12,26,.9); stroke-width: 3px; }
+@media (max-width: 760px) { .strip { height: 560px; } .strip svg { height: 100%; } }
+.embed-tag21 .mapwrap, .embed-tag21 .detail { display: none; }
+.embed-tag21 .lists { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 12px 6px; max-width: none; }
+.embed-tag21 .lists > :not(#strip):not(.search) { display: none; }
+.embed-tag21 #strip { flex: 1; min-height: 0; height: auto; }
+.embed-tag21 .lists, .embed-horizont #ort, .embed-sonnenjahr #ort { width: 100%; margin: 0; box-sizing: border-box; }
+.strip text.sel { fill: #fff; font: 600 12px var(--sans); paint-order: stroke; stroke: rgba(8,12,26,.95); stroke-width: 4px; pointer-events: none; }
+.embed-tag21 .search { position: relative; top: auto; left: auto; width: 100% !important; flex: none; margin: 0 0 6px; }
+.embed-tag21 .search ul { position: absolute; left: 0; right: 0; top: 100%; z-index: 10; }

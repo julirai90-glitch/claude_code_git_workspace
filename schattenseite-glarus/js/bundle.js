@@ -832,7 +832,7 @@ init().catch(err => { console.error(err); $('#loading').textContent = 'Die Daten
 const EMBED = new URLSearchParams(location.search).get('embed');
 if (EMBED) document.documentElement.classList.add('embed', 'embed-' + EMBED);
 // these embeds fill a frame of fixed height (the CMS keeps only an inline iframe height)
-if (['karte', 'horizont', 'sonnenjahr'].includes(EMBED)) document.documentElement.classList.add('fit');
+if (['karte', 'horizont', 'sonnenjahr', 'tag21'].includes(EMBED)) document.documentElement.classList.add('fit');
 // in embeds the accuracy box is open from the start: the frame cannot grow when it is opened
 if (EMBED && document.getElementById('genau')) document.getElementById('genau').open = true;   // script runs at the end of body
 async function init() {
@@ -857,6 +857,7 @@ async function init() {
   if (EMBED === 'horizont') $('#ort .fig figcaption p').textContent = 'Durchgezogen: direkte Sonne · gestrichelt: hinter dem Berg';
   if (EMBED === 'sonnenjahr') $$('#ort .fig')[1].querySelector('figcaption p').innerHTML = '<i class="sw sun"></i>direkte Sonne <i class="sw shade"></i>Schatten <i class="sw night"></i>Nacht · Klick wählt das Datum';
   if (EMBED) $('#hlegend .ht').textContent = 'Tage ohne direkte Sonne';   // the accuracy notes are in the article
+  if (EMBED === 'tag21') $('#liste').insertBefore($('.search'), $('#strip'));   // the map (and its search) is hidden here
   bindControls(); bindHect();
   buildLists(); buildBilanz();
   // initial selection: hash, else Glarus (main town; the Glärnisch takes the sun for hours on the shortest day)
@@ -1175,12 +1176,12 @@ function bindControls() {
   const q = $('#q'), list = $('#q-list'); let hits = [], hi = 0;
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const render = () => {
-    q.setAttribute('aria-expanded', String(hits.length > 0 || q.value.trim().length >= 2));
-    if (!hits.length && q.value.trim().length >= 2) { list.innerHTML = '<li class="empty">Kein Ort gefunden – oder direkt in die Karte klicken</li>'; list.hidden = false; return; }
+    q.setAttribute('aria-expanded', String(hits.length > 0 || q.value.trim().length >= (EMBED === 'tag21' ? 1 : 2)));
+    if (!hits.length && q.value.trim().length >= (EMBED === 'tag21' ? 1 : 2)) { list.innerHTML = '<li class="empty">' + (EMBED === 'tag21' ? 'Kein Dorf gefunden (Weiler sind hier nicht dabei)' : 'Kein Ort gefunden – oder direkt in die Karte klicken') + '</li>'; list.hidden = false; return; }
     list.innerHTML = hits.map((p, k) => `<li role="option" class="${k === hi ? 'on' : ''}" data-k="${k}"><b>${p.n}</b><span>${p.kind} · ${p.g}</span></li>`).join(''); list.hidden = !hits.length; };
   q.addEventListener('input', () => {
     const t = norm(q.value.trim()); hi = 0;
-    hits = t.length < 2 ? [] : places.filter(p => norm(p.n).includes(t) || norm(p.g || '').startsWith(t))
+    hits = t.length < (EMBED === 'tag21' ? 1 : 2) ? [] : places.filter(p => (EMBED !== 'tag21' || p.t !== 'hamlet') && (norm(p.n).includes(t) || norm(p.g || '').startsWith(t)))
       .sort((a, b) => (norm(b.n).startsWith(t) - norm(a.n).startsWith(t)) || ((a.t === 'hamlet') - (b.t === 'hamlet')) || a.n.localeCompare(b.n)).slice(0, 8);
     render();
   });
@@ -1199,6 +1200,7 @@ function bindControls() {
   // 'Wie genau?' links open the accuracy box before scrolling to it
   $$('a.genau').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const d = $('#genau'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   if (innerWidth <= 760) $('#q').placeholder = 'Ort suchen';
+  if (EMBED === 'tag21') $('#q').placeholder = 'Dorf suchen';
   $('#share').addEventListener('click', async () => {
     const url = location.href; try { await navigator.clipboard.writeText(url); $('#share').textContent = 'Link kopiert'; } catch { prompt('Link zu diesem Ort:', url); }
     setTimeout(() => $('#share').textContent = 'Link zu diesem Ort', 1800);
@@ -1257,10 +1259,61 @@ function buildBilanz() {
   box.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) { const p = places.find(x => String(x.id) === r.dataset.id); stop(); select(p); $('#karte').scrollIntoView({ behavior: 'smooth' }); } });
 }
 function markStrip() {
-  const c = state.place && state.place.id && document.querySelector(`#strip circle[data-id="${state.place.id}"]`), m = $('#strip-sel');
-  if (!m) return; if (c) { m.setAttribute('cx', c.getAttribute('cx')); m.setAttribute('cy', c.getAttribute('cy')); } else m.setAttribute('cx', -20);
+  const p = state.place, c = p && p.id && document.querySelector(`#strip circle[data-id="${p.id}"]`), m = $('#strip-sel'), t = $('#strip-lab');
+  if (!m) return;
+  document.querySelectorAll('#strip .ann2').forEach(a => { a.style.display = p && a.dataset.for === String(p.id) ? 'none' : ''; });   // no double label
+  if (!c) { m.setAttribute('cx', -20); if (t) t.textContent = ''; return; }
+  const cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy');
+  m.setAttribute('cx', cx); m.setAttribute('cy', cy);
+  if (!t) return;
+  t.textContent = `${p.n} · ${p.s.d21 ? hm(p.s.d21) : 'keine direkte Sonne'}`;
+  // label beside the dot, flipped to the left near the right edge, kept inside the drawing
+  const svg = t.ownerSVGElement, W = svg.viewBox.baseVal.width, H = svg.viewBox.baseVal.height, vertical = svg.classList.contains('v');
+  t.setAttribute('text-anchor', 'start'); t.setAttribute('x', cx + 10); t.setAttribute('y', vertical ? cy + 4 : Math.max(12, cy - 12));
+  const w = t.getComputedTextLength();
+  if (cx + 10 + w > W - 4) { t.setAttribute('text-anchor', 'end'); t.setAttribute('x', cx - 10); }
+  if (!vertical && cy - 12 < 12) t.setAttribute('y', Math.min(H - 4, cy + 20));
 }
 function strip() {
+  const box = $('#strip'); let lastW = 0, lastH = 0;
+  const draw = () => {
+    const vertical = EMBED === 'tag21' || innerWidth <= 760, W = box.clientWidth, H = box.clientHeight;
+    if (vertical && (W === lastW && H === lastH)) return; lastW = W; lastH = H;
+    if (vertical) stripVertical(box, W, H); else stripHorizontal();
+    markStrip();
+  };
+  new ResizeObserver(draw).observe(box); draw();
+  box.addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (c) { const p = places.find(x => String(x.id) === c.dataset.id); stop(); select(p); $('#karte').scrollIntoView({ behavior: 'smooth' }); } });
+  const v = places.filter(p => p.t !== 'hamlet'), gl = v.find(p => p.n === 'Glarus');
+  $('#strip-note').innerHTML = `Zum Vergleich: Glarus ${hm(gl.s.d21)}. Am meisten Sonne: ${v.slice().sort((a, b) => b.s.d21 - a.s.d21).slice(0, 3).map(p => `${p.n} (${hm(p.s.d21)})`).join(', ')}.`;
+}
+// vertical beeswarm: most sun at the top, no sun at the bottom; dots shrink until the widest band fits
+function stripVertical(box, W, H) {
+  if (!W || !H) return;
+  const v = places.filter(p => p.t !== 'hamlet').sort((a, b) => a.s.d21 - b.s.d21), max = 480, top = 14, bot = 30, L = 40, R = 10;
+  const y = m => top + (1 - m / max) * (H - top - bot), cx0 = L + (W - L - R) / 2, half = (W - L - R) / 2 - 4;
+  let sp = 9, placed;
+  for (let tries = 0; tries < 12; tries++, sp *= 0.88) {
+    placed = []; let ok = true;
+    for (const p of v) {
+      const cy = y(p.s.d21); let k = 0, cx = cx0;
+      while (placed.some(q => (q[0] - cx) ** 2 + (q[1] - cy) ** 2 < sp * sp)) { k++; cx = cx0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * sp; }
+      if (Math.abs(cx - cx0) > half) { ok = false; break; }
+      placed.push([cx, cy, p]);
+    }
+    if (ok) break;
+  }
+  const r = Math.max(1.6, sp * 0.45);
+  const dots = placed.map(([cx, cy, p]) => `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${rampColor(p.s.d21)}" data-id="${p.id}"><title>${p.n} (${p.g}): ${p.s.d21 ? hm(p.s.d21) : 'keine Sonne'}</title></circle>`).join('');
+  const ticks = [0, 120, 240, 360, 480].map(m => `<g transform="translate(0,${y(m).toFixed(1)})"><line x1="${L - 6}" x2="${W - R}" class="grid"/><text x="${L - 10}" dy="4">${m / 60} h</text></g>`).join('');
+  const n0 = v.filter(p => !p.s.d21).length, best = v[v.length - 1], chur = placed.find(q => q[2].n === 'Glarus'), bp = placed.find(q => q[2] === best);
+  const lab = (q, t) => q ? `<text class="ann2" data-for="${q[2].id}" x="${Math.min(q[0] + r + 5, W - R - 2)}" y="${q[1] + 4}" text-anchor="${q[0] + r + 5 > W - R - 90 ? 'end' : 'start'}">${t}</text>` : '';
+  box.innerHTML = `<svg class="v" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${v.length} Dörfer nach Minuten direkter Sonne am 21. Dezember">
+    <g class="ticks v">${ticks}</g>${dots}${lab(chur, 'Glarus')}${lab(bp, best.n)}
+    <text class="ann" x="${cx0}" y="${H - 8}" text-anchor="middle">${n0} Dörfer ohne Sonne</text>
+    <circle id="strip-sel" r="${(r + 3.5).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2" cx="-20" cy="-20"/><text id="strip-lab" class="sel"></text></svg>`;
+}
+function stripHorizontal() {
   const v = places.filter(p => p.t !== 'hamlet'), W = 1000, H = 150, max = 480;
   const x = m => 20 + m / max * (W - 40);
   const placed = [], dots = [];
@@ -1271,10 +1324,7 @@ function strip() {
   }
   const n0 = v.filter(p => !p.s.d21).length;
   const ticks = [0, 60, 120, 180, 240, 300, 360, 420, 480].map(m => `<g transform="translate(${x(m)},${H - 14})"><line y1="-6" y2="0"/><text y="12">${m / 60} h</text></g>`).join('');
-  $('#strip').innerHTML = `<svg viewBox="0 0 ${W} ${H + 4}" role="img" aria-label="${v.length} Dörfer nach Minuten direkter Sonne am 21. Dezember">${dots.join('')}<g class="ticks">${ticks}</g><text class="ann" x="${x(0) + 10}" y="${H / 2 - 52}">${n0} Dörfer ohne Sonne</text><circle id="strip-sel" r="6.5" fill="none" stroke="#fff" stroke-width="2" cx="-20" cy="-20"/></svg>`;
-  $('#strip').addEventListener('click', e => { const c = e.target.closest('[data-id]'); if (c) { const p = places.find(x => String(x.id) === c.dataset.id); stop(); select(p); $('#karte').scrollIntoView({ behavior: 'smooth' }); } });
-  const gl = v.find(p => p.n === 'Glarus');
-  $('#strip-note').innerHTML = `Zum Vergleich: Glarus ${hm(gl.s.d21)}. Am meisten Sonne: ${v.slice().sort((a, b) => b.s.d21 - a.s.d21).slice(0, 3).map(p => `${p.n} (${hm(p.s.d21)})`).join(', ')}.`;
+  $('#strip').innerHTML = `<svg viewBox="0 0 ${W} ${H + 4}" role="img" aria-label="${v.length} Dörfer nach Minuten direkter Sonne am 21. Dezember">${dots.join('')}<g class="ticks">${ticks}</g><text class="ann" x="${x(0) + 10}" y="${H / 2 - 52}">${n0} Dörfer ohne Sonne</text><circle id="strip-sel" r="6.5" fill="none" stroke="#fff" stroke-width="2" cx="-20" cy="-20"/><text id="strip-lab" class="sel"></text></svg>`;
 }
 
 // ---------- inhabited-hectare layer ----------
