@@ -28,6 +28,15 @@ Kacheln Häuser, Zweitwohnungen, Alter, Sonne verlinken den jeweiligen Südostsc
 Gemessen (sechs Testgemeinden, längste Namen): Inhalt 797 px bei 320 px Breite, 747 bei 360, 577 bei 760.
 860 px deckt alles; auf dem Desktop bleiben unten rund 200–280 px leer (Kacheln strecken sich höchstens 48 px pro Zeile).
 
+## Kombiniertes Embed (Karte oben, Steckbrief darunter)
+`zusammen.html?embed`: ohne eigenen Titel, weiss; Karte 640 px, Steckbrief füllt den Rest. 1530 px gemessen bei 320–760 px Breite.
+```html
+<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/zusammen.html?embed"
+  title="Graubünden in Zahlen: Karte und Steckbrief der 100 Gemeinden" loading="lazy" scrolling="no" allowfullscreen
+  style="width:100%; height:1530px; border:none; display:block;"></iframe>
+```
+Ohne `?embed` ist `zusammen.html` eine eigenständige Vorschauseite mit Titel.
+
 ## Vorschaubild am 3D-Knopf
 `vorschau/<BFS>.jpg` (78 Gemeinden im gemeinsamen Viewer, 480×300, ohne Bedienelemente; 21.12.2026 mit
 `gemeinden-3d/_shot.js` gerendert, Variante in /tmp: deviceScaleFactor 0.6, UI per CSS ausgeblendet, Ortsnamen sichtbar).

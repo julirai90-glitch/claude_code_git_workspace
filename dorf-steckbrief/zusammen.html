@@ -16,7 +16,15 @@
   iframe{ width:100%; border:none; display:block; }
   #steck{ height:860px; } #karte{ height:640px; }
   @media (min-width:700px){ #steck{ height:690px; } }
+  /* ?embed: for the CMS iframe (fixed height) - no own title, white, profile fills what the map leaves */
+  html.embed, html.embed body{ height:100%; background:#fff; }
+  html.embed header{ display:none; }
+  html.embed main{ height:100%; box-sizing:border-box; padding:0; gap:12px; grid-template-rows:640px minmax(0,1fr); }
+  html.embed .box{ padding:0; box-shadow:none; border-radius:0; }
+  html.embed #karte{ height:640px; } html.embed #steck{ height:100%; }
+  html.embed main > .box:last-child{ border-top:1px solid #dde3ea; padding-top:12px; }
 </style>
+<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add("embed");</script>
 </head>
 <body>
 <header>
