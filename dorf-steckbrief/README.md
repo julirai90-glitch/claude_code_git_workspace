@@ -2,7 +2,7 @@
 
 Gepusht am 20.12.2026 (nur Ordner `dorf-steckbrief/`), im CMS noch nicht eingebaut. Ein Embed für den Sammelartikel «Graubünden in Zahlen»:
 Gemeinde suchen → sechs Kacheln, je mit Punktestreifen aller 100 Gemeinden, Knopf «Ihr Dorf in 3D» (Overlay im Kasten).
-Kacheln Häuser, Zweitwohnungen, Alter, Sonne verlinken den jeweiligen Südostschweiz-Artikel (neuer Tab); URLs aus der Sitemap, geprüft 20.12.2026.
+Kacheln Häuser, Zweitwohnungen, Alter verlinken den jeweiligen Südostschweiz-Artikel (neuer Tab); URLs aus der Sitemap, geprüft 20.12.2026.
 
 ## Dateien
 - `build.py` – führt die Projektdaten per BFS-Nummer zusammen → `daten.json`. Aus `graubuenden-stats/` starten:
@@ -16,7 +16,7 @@ Kacheln Häuser, Zweitwohnungen, Alter, Sonne verlinken den jeweiligen Südostsc
 | Zweitwohnungen | AWT GR, data.gr.ch dvs_awt_soci_20260112 | März 2026 |
 | Einwohner bis 2055 | Wüest Partner / ARE GR, Szenario mittel (`ausgaben/10-bevoelkerung-2055`) | Juni 2025 |
 | Durchschnittsalter | AWT GR 2024; Tschiertschen-Praden gewichtet zu Chur gezählt | 2024 |
-| Sonne im Dezember | Schattenseite-Modell, grösstes Dorf (gleichnamiges bevorzugt) | 27.11.2026 |
+| ÖV zur Mittelschule (ersetzt Sonne seit 21.12.2026) | Erreichbarkeits-Modell, Fahrplan 2027, Ankunft bis 08:00, Schulen auch ausserhalb GR (Auswahl nicht geprüft); kein Wert: Arosa, Rongellen | 11.12.2026 |
 | ÖV ins Spital | Erreichbarkeits-Modell, Fahrplan 2027, Ankunft bis 08:00, Spitäler auch ausserhalb GR | 11.12.2026 |
 
 ## Embed-Code (Purple Hub, Kasten «Individuelles HTML»)
@@ -47,7 +47,7 @@ zeigt die Startansicht des Viewers wenig Häuser. Nach Änderungen am Viewer neu
 Themenwahl mit denselben sechs Kennzahlen, Gemeindegrenzen aus `geo.json` (von `build.py` aus `graubuenden-3d/atlas.json`).
 Klassengrenzen fest und gerundet (je rund ein Fünftel der Gemeinden), Bevölkerung symmetrisch um 0.
 Antippen einer Gemeinde schaltet den Steckbrief um und umgekehrt (`BroadcastChannel("gr-dorf")` + sessionStorage;
-getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Sonne und Spital färben die ganze Gemeinde nach dem grössten Dorf.
+getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Mittelschule und Spital färben die ganze Gemeinde nach dem Hauptort.
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/karte.html"
   title="Graubünden in Zahlen: Karte der 100 Gemeinden" loading="lazy" scrolling="no"
@@ -62,6 +62,7 @@ getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Sonne und Spit
 - **Erreichbarkeit:** Entscheide offen (Ziele ausserhalb GR, Frist 08:00). **Arosa: Modell liefert keinen Spitalwert**,
   obwohl Litzirüti um 07:09 in Chur ist → vermutlich Modelllücke im Erreichbarkeits-Atlas, prüfen (Kachel zeigt «kein Wert»).
 - **3D-Viewer** ist bisher nicht verlinkt (Julian wollte warten); Knopf verlinkt ihn.
-- Ortsnamen zwischen Sonne- und Spital-Kachel teils verschieden geschrieben (Davos/Davos Dorf, Samnaun/Ravaisch, Rongellen/Im ussera Gada).
+- Sonne fliegt raus, weil sie innerhalb einer Gemeinde stark schwankt (z. B. Bregaglia); der Hauptort wird aber weiter über die Schattendaten bestimmt (`sonne_ort`).
+- Ortsnamen zwischen Schattendaten und Erreichbarkeit teils verschieden geschrieben (Davos/Davos Dorf, Samnaun/Ravaisch, Rongellen/Im ussera Gada).
 - Arosa-3D ist ein Ausschnitt (ohne Langwies usw.), Overlay-Titel sagt nur «Arosa in 3D».
 - Vor weiteren Pushes: `git fetch origin gh-pages` + Diff-Check, nur `dorf-steckbrief/` explizit stagen.

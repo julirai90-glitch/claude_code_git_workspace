@@ -108,12 +108,15 @@ for b, (_, d) in main.items():
     G[b]["spital_ort"] = clean(d["n"])
     G[b]["spital_min"] = sp["m"] if sp else None
     G[b]["spital_ziel"] = sp["z"] if sp else None
+    ms = d["r"].get("mittel", {}).get("a")  # all targets incl. schools outside GR
+    G[b]["mittel_min"] = ms["m"] if ms else None
+    G[b]["mittel_ziel"] = ms["z"] if ms else None
 
 # --- checks -----------------------------------------------------------------
 laax = next(g for g in G.values() if g["name"] == "Laax")
 assert (laax["haus_vor1919"], laax["haus_total"]) == (62, 942), laax  # STAND-2026-12-17.md
 missing = {k: [g["name"] for g in G.values() if g.get(k) is None]
-           for k in ["zwg_anteil", "pop_delta", "alter", "sonne_dez", "spital_min", "d3"]}
+           for k in ["zwg_anteil", "pop_delta", "alter", "sonne_dez", "spital_min", "mittel_min", "d3"]}
 for k, v in missing.items():
     print(f"{k}: {len(v)} ohne Wert {v[:8]}", file=sys.stderr)
 print("Schatten-Gemeindenamen ohne Treffer:", sorted(unmatched), file=sys.stderr)
@@ -136,6 +139,7 @@ meta = {
         "pop": "Bevölkerungsperspektive Gemeinden 2025–2055, Wüest Partner AG / ARE GR, Juni 2025, Szenario mittel",
         "alter": "Amt für Wirtschaft und Tourismus GR, ständige Wohnbevölkerung 2024 (Tschiertschen-Praden zu Chur gezählt)",
         "sonne": "Eigene Modellrechnung: Gelände Copernicus GLO-30 und swisstopo, Sonnenstand NOAA; Ortsmitte des grössten Dorfs",
+        "mittel": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Mittelschulen laut Amt für Höhere Bildung GR (inkl. private), dazu Schulen ausserhalb GR (TI, SG, GL, UR, FL; Auswahl nicht amtlich geprüft)",
         "spital": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Spitäler auch ausserhalb GR",
         "ew": "BFS STATPOP, ständige Wohnbevölkerung 2025",
     },

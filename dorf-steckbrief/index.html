@@ -99,15 +99,16 @@ const TILES = [
     sub:g=>`2055 rund ${NF(round100(g.pop2055))} Einwohner, Szenario mittel`, fmt:x=>(x>0?"+":x===0?"±":"")+pct(x) },
   { key:"alter", v:g=>g.alter, big:g=>NF(g.alter,1).replace(",0","")+" Jahre", txt:()=>"alt sind die Einwohnerinnen und Einwohner im Schnitt",
     sub:()=>"Stand 2024", fmt:x=>NF(x,1).replace(",0","")+" J." },
-  { key:"sonne", v:g=>g.sonne_dez, big:g=>NF(g.sonne_dez)+" Stunden", txt:g=>`Sonne im ganzen Dezember in ${g.sonne_ort}`,
-    sub:g=> g.sonne_dunkel>0 ? `${g.sonne_dunkel} Tage im Winter ganz ohne Sonne` : `ohne Berge wären es ${NF(g.sonne_dez_flach)}`, fmt:x=>NF(x)+" h" },
+  { key:"mittel", v:g=>g.mittel_min, big:g=>g.mittel_min==null?"kein Wert":NF(g.mittel_min)+" Minuten",
+    txt:g=>`mit Bus und Bahn ab ${g.spital_ort} an die nächste Mittelschule`,
+    sub:g=>g.mittel_min==null?"Für diese Gemeinde fehlt ein Wert":g.mittel_ziel, fmt:x=>NF(x)+" Min." },
   { key:"spital", v:g=>g.spital_min, big:g=>g.spital_min==null?"kein Wert":NF(g.spital_min)+" Minuten",
     txt:g=>`mit Bus und Bahn ab ${g.spital_ort} ins nächste Spital`,
-    sub:g=>g.spital_min==null?"Das Modell findet keine Verbindung bis 8 Uhr; wird geprüft":`${g.spital_ziel}, Ankunft bis 8 Uhr`, fmt:x=>NF(x)+" Min." },
+    sub:g=>g.spital_min==null?"Für diese Gemeinde fehlt ein Wert":g.spital_ziel, fmt:x=>NF(x)+" Min." },
 ];
 
 // published Südostschweiz articles per tile (verified 20.12.2026 via sitemap, HTTP 200)
-const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "sonne": "https://www.suedostschweiz.ch/graubuenden/wohnen-wo-die-sonne-nicht-hinkommt-die-schattendoerfer-graubuendens-auf-einer-2240599"};
+const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723"};
 
 let DATA, G = [], cur;
 
@@ -192,9 +193,9 @@ if (bc) bc.onmessage = e => { const g = e.data && e.data.from !== "steckbrief" &
 fetch("daten.json").then(r => r.json()).then(d => {
   DATA = d; G = d.gemeinden;
   const Q = d.meta.quellen, L = {haus:"Alte Häuser", zwg:"Zweitwohnungen", pop:"Einwohner 2055", alter:"Durchschnittsalter",
-    sonne:"Sonne im Dezember", spital:"Weg ins Spital", ew:"Einwohnerzahl"};
+    mittel:"Weg zur Mittelschule", spital:"Weg ins Spital", ew:"Einwohnerzahl"};
   document.getElementById("qbody").innerHTML = "<dl>" + Object.keys(L).map(k => `<dt>${L[k]}</dt><dd>${Q[k]}</dd>`).join("") +
-    `</dl><p>Zusammengestellt am ${d.meta.stand.split("-").reverse().join(".")}. Sonne und Spital sind Modellrechnungen für einen Ort der Gemeinde, keine Messungen.</p>`;
+    `</dl><p>Zusammengestellt am ${d.meta.stand.split("-").reverse().join(".")}. Mittelschule und Spital sind Modellrechnungen für einen Ort der Gemeinde (Hauptort), keine Messungen.</p>`;
   let start = null; try { start = sessionStorage.getItem("dorf-steckbrief"); } catch(e) {}
   show(G.find(g => g.bfs == start) || G.find(g => g.name === "Chur"));
 });
