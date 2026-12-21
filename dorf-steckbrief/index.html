@@ -21,7 +21,16 @@
   .head{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin:14px 0 8px; flex-wrap:wrap; }
   .head h2{ margin:0; font-size:1.5rem; color:var(--so); }
   .head .ew{ color:var(--muted); font-size:.9rem; }
-  .btn3d{ font:inherit; font-size:.9rem; font-weight:700; color:#fff; background:var(--so); border:0; border-radius:20px; padding:8px 14px; cursor:pointer; }
+  .head{ flex-wrap:nowrap; } .head > div{ min-width:0; }
+  /* 3D button as a small preview picture, so readers see what opens */
+  .btn3d{ flex:none; position:relative; width:128px; height:80px; padding:0; border:0; border-radius:8px; overflow:hidden; cursor:pointer;
+    background:#e9ecef; box-shadow:0 1px 3px rgba(0,0,0,.18); font:inherit; }
+  .btn3d img{ width:100%; height:100%; object-fit:cover; display:block; transform:scale(1.45); transform-origin:50% 45%; transition:transform .2s; }
+  .btn3d:hover img{ transform:scale(1.55); }
+  @media (min-width:640px){ .btn3d{ width:176px; height:110px; } }
+  .btn3d span{ position:absolute; left:0; right:0; bottom:0; padding:4px 6px; background:rgba(0,64,112,.9); color:#fff;
+    font-size:.78rem; font-weight:700; text-align:center; }
+  .btn3d:hover span{ background:var(--so); }
   .grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
   @media (min-width:640px){ .grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
   .tile{ min-width:0; border:1px solid var(--line); border-radius:10px; padding:10px 11px 8px; display:flex; flex-direction:column; min-height:182px; }
@@ -41,7 +50,7 @@
     .wrap{ padding:10px 10px 8px; } .grid{ gap:8px; }
     .tile{ min-height:0; padding:8px 9px 6px; } .big{ font-size:1.32rem; }
     .txt{ font-size:.82rem; } .sub{ font-size:.7rem; } .ends{ font-size:.64rem; }
-    .head{ margin:10px 0 6px; } .head h2{ font-size:1.3rem; }
+    .head{ margin:10px 0 6px; } .head h2{ font-size:1.3rem; } .btn3d{ width:112px; height:70px; }
   }
   .overlay{ display:none; position:fixed; inset:0; z-index:100; background:#fff; flex-direction:column; }
   .overlay.open{ display:flex; }
@@ -56,14 +65,14 @@
 <body>
 <div class="wrap">
   <div class="kicker">Graubünden in Zahlen</div>
-  <h1>Wie ist es in Ihrem Dorf?</h1>
+  <h1>Ihre Gemeinde in sechs Zahlen</h1>
   <div class="search">
     <input id="q" type="search" autocomplete="off" placeholder="Gemeinde eingeben, z. B. Davos" aria-label="Gemeinde suchen">
     <div class="sugg" id="sugg" role="listbox"></div>
   </div>
   <div class="head">
     <div><h2 id="gname">…</h2><div class="ew" id="gew"></div></div>
-    <button class="btn3d" id="b3d" type="button">Ihr Dorf in 3D</button>
+    <button class="btn3d" id="b3d" type="button" aria-label="Ihr Dorf in 3D öffnen"><img id="i3d" alt=""><span>Ihr Dorf in 3D ›</span></button>
   </div>
   <div class="grid" id="grid"></div>
   <div class="foot">
@@ -120,6 +129,8 @@ function show(g, fromOutside){
   document.getElementById("grid").innerHTML = TILES.map(t => `<div class="tile">
       <div class="big">${t.big(g)}</div><div class="txt">${t.txt(g)}</div><div class="sub">${t.sub(g)}</div>${strip(t, g)}${ART[t.key] ? `<a class="art" href="${ART[t.key]}" target="_blank" rel="noopener">Zum Artikel ›</a>` : ""}</div>`).join("");
   document.getElementById("b3d").style.display = g.d3 ? "" : "none";
+  if (g.d3) document.getElementById("i3d").src = g.d3.startsWith("gemeinden-3d")
+    ? `vorschau/${g.bfs}.jpg` : `../graubuenden-3d/bilder/${g.d3.replace(/\/$/, "")}.jpg`;
   try { sessionStorage.setItem("dorf-steckbrief", g.bfs); } catch(e) {}
   if (bc && !fromOutside) bc.postMessage({ bfs: g.bfs, from: "steckbrief" });
   fitHeight();

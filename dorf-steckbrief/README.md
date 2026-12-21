@@ -1,4 +1,4 @@
-# Dorf-Steckbrief «Wie ist es in Ihrem Dorf?» (Stand 20.12.2026)
+# Dorf-Steckbrief «Ihre Gemeinde in sechs Zahlen» (Stand 21.12.2026)
 
 Gepusht am 20.12.2026 (nur Ordner `dorf-steckbrief/`), im CMS noch nicht eingebaut. Ein Embed für den Sammelartikel «Graubünden in Zahlen»:
 Gemeinde suchen → sechs Kacheln, je mit Punktestreifen aller 100 Gemeinden, Knopf «Ihr Dorf in 3D» (Overlay im Kasten).
@@ -22,11 +22,17 @@ Kacheln Häuser, Zweitwohnungen, Alter, Sonne verlinken den jeweiligen Südostsc
 ## Embed-Code (Purple Hub, Kasten «Individuelles HTML»)
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/"
-  title="Wie ist es in Ihrem Dorf? Graubünden in Zahlen" loading="lazy" scrolling="no" allowfullscreen
+  title="Ihre Gemeinde in sechs Zahlen Graubünden in Zahlen" loading="lazy" scrolling="no" allowfullscreen
   style="width:100%; height:860px; border:none; display:block;"></iframe>
 ```
 Gemessen (sechs Testgemeinden, längste Namen): Inhalt 797 px bei 320 px Breite, 747 bei 360, 577 bei 760.
 860 px deckt alles; auf dem Desktop bleiben unten rund 200–280 px leer (Kacheln strecken sich höchstens 48 px pro Zeile).
+
+## Vorschaubild am 3D-Knopf
+`vorschau/<BFS>.jpg` (78 Gemeinden im gemeinsamen Viewer, 480×300, ohne Bedienelemente; 21.12.2026 mit
+`gemeinden-3d/_shot.js` gerendert, Variante in /tmp: deviceScaleFactor 0.6, UI per CSS ausgeblendet, Ortsnamen sichtbar).
+Die 22 Orte mit eigenem Modell nutzen `graubuenden-3d/bilder/<ordner>.jpg`. Bei Streusiedlungen (Avers, Sufers, Urmein)
+zeigt die Startansicht des Viewers wenig Häuser. Nach Änderungen am Viewer neu rendern.
 
 ## Karte (`karte.html`, lokal, noch nicht gepusht)
 Themenwahl mit denselben sechs Kennzahlen, Gemeindegrenzen aus `geo.json` (von `build.py` aus `graubuenden-3d/atlas.json`).
