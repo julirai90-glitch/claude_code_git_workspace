@@ -23,6 +23,8 @@
   .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #dde4e9;border-radius:3px;padding:6px 9px;font-size:13px;line-height:1.4;box-shadow:0 2px 6px rgba(20,32,42,.14);white-space:nowrap;display:none;z-index:3}
   .tip b{display:block;margin-bottom:1px}
   .halo{paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+  .src a{color:inherit;text-decoration:underline}
+  .tl a{color:inherit;text-decoration:underline}
   .src{font-size:12px;line-height:1.35;color:#71838f;margin:6px 0 0;padding-top:5px;border-top:1px solid #eef2f5}
   body.page{overflow:auto;height:auto}
   body.page .frame{margin-bottom:28px}
@@ -49,6 +51,8 @@ const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||13}" fill="${o.
 const L=(x1,y1,x2,y2,c,w=1,d)=>`<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/>`;
 const PL=(p,c,w,d)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${d?` stroke-dasharray="${d}"`:''} points="${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}"/>`;
 const SV=(W,H,label,b)=>`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${b}</svg>`;
+const URLS={"mem": "https://www.landsgemeinde.gl.ch/traktandum/2009-05-03/16", "lg97": "https://www.landsgemeinde.gl.ch/landsgemeinde/1997-05-04", "lg01": "https://www.landsgemeinde.gl.ch/landsgemeinde/2001-05-06", "gl26": "https://www.gl.ch/public-newsroom.html/31/newsroomnews/15986/title/verkehr-kanton-fordert-die-umfahrung-netstal-glarus-bis", "gl2611": "https://www.gl.ch/public-newsroom.html/31/newsroomnews/16549/title/neuer-anschluss-in-netstal-soll-kreisel-wiggispark-entlasten", "gl23": "https://www.gl.ch/public-newsroom.html/31/newsroomnews/8599/title/querspange-netstal-er%C3%B6ffnet-und-f%C3%BCr-den-verkehr-freigegeben", "g24": "https://www.glarus24.ch/artikel/stichstrasse-eroeffnet-und-fuer-den-verkehr-freigegeben-2434459", "astra": "https://www.astra.admin.ch/de/geologische-sondierbohrungen-fuer-die-umfahrung-naefels", "pres": "https://www.gl.ch/public/upload/assets/53780/20240315_Ergebnisse%20Verkehrserhebungen%20Querspange.pdf?fp=1", "ber": "https://www.astra.admin.ch/dam/it/sd-web/ncqtY6XQFxD1/Verkehrsentwicklung%20und%20Verf%C3%BCgbarkeit%20der%20Nationalstrassen%20Jahresbericht%202025.pdf", "bfsfz": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/36852325/master", "bfsew": "https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-0102020000_101/"};
+const A_=(k,t)=>`<a href="${URLS[k]}" target="_blank" rel="noopener">${t}</a>`;
 const nf=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
 const HIT=(x,y,w,h,tip,o={})=>`<rect class="hit${o.bar?' b':''}" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" fill="transparent" data-tip="${esc(tip).replace(/"/g,'&quot;')}"${o.gx!=null?` data-gx="${o.gx.toFixed(1)}" data-g1="${o.g1}" data-g2="${o.g2}" data-dots="${o.dots}"`:''}/>`;
 const strips=(xs,y0,h,tipf,dotf,g1,g2)=>xs.map((x,i)=>{const a=i?(xs[i-1]+x)/2:x-(xs[1]-x)/2, b=i<xs.length-1?(x+xs[i+1])/2:x+(x-xs[i-1])/2; return HIT(a,y0,b-a,h,tipf(i),{gx:x,g1,g2,dots:dotf(i)});}).join('');
@@ -153,31 +157,31 @@ function autos(W,H){
 }
 // ---------- 6 Zeitleiste (HTML) ----------
 function zeitleiste(){
-  const R=[[1971,'h','Erste Befassung mit einer Hochleistungsstrasse Näfels–Linthal und mit Umfahrungen','Memorial 2009, S. 205'],
-  [1993,'h','Landsgemeinde verschiebt die Festlegung der Linienführung Näfels–Mollis–Netstal–Glarus','Memorial 2009, S. 205'],
-  [1997,'z','Landsgemeinde weist die Umfahrung Näfels–Mollis zurück (Kredit 56 Mio. Franken)','Protokoll Landsgemeinde 1997, § 15'],
-  [2001,'z','Landsgemeinde weist die Erschliessungs- und Entlastungsstrasse (E+E) zurück','Protokoll Landsgemeinde 2001, § 12'],
-  [2009,'b','Landsgemeinde bewilligt 4,47 Mio. Franken für die Planung Näfels, Netstal, Glarus (3. Mai)','landsgemeinde.gl.ch, Traktandum 16'],
-  [2019,'b','Umfahrung Näfels laut Kanton «verbindlich beschlossen»; ASTRA übernimmt (Netzbeschluss)','gl.ch, Medienmitteilung 23.9.2026; ASTRA 30.5.2024'],
-  [2021,'b','Stichstrasse Näfels/Mollis eröffnet (September 2021)','glarus24, Mitteilung vom 8.9.2021'],
-  [2023,'b','Querspange Netstal eröffnet: 650 Meter, 18 Mio. Franken (28. November)','gl.ch, Medienmitteilung 28.11.2023'],
-  [2024,'h','Kanton stellt nach der Querspange «akzentuierte Stausituationen» fest','Kanton-Präsentation 15.3.2024'],
-  [2026,'g','Kanton fordert Netstal–Glarus bis 2045 statt 2055 (Stellungnahme zu «Verkehr \'45»)','gl.ch, Medienmitteilung 23.9.2026'],
-  [2027,'g','Zaunweg-Anschluss Netstal und Busspur Näfels–Netstal (Bau Frühjahr 2027 vorgesehen)','gl.ch, Medienmitteilung 25.11.2026'],
-  [2030,'g','Baustart der Umfahrung Näfels (Planung des Bundes)','ASTRA, Mitteilung 30.5.2024; gl.ch 23.9.2026'],
-  [2055,'g','Netstal–Glarus im Entwurf «Verkehr \'45» erst im Horizont 2055','gl.ch, Medienmitteilung 23.9.2026']];
+  const R=[[1971,'h','Erste Befassung mit einer Hochleistungsstrasse Näfels–Linthal und mit Umfahrungen','<a href="https://www.landsgemeinde.gl.ch/traktandum/2009-05-03/16" target="_blank" rel="noopener">Memorial 2009, S. 205</a>'],
+  [1993,'h','Landsgemeinde verschiebt die Festlegung der Linienführung Näfels–Mollis–Netstal–Glarus','<a href="https://www.landsgemeinde.gl.ch/traktandum/2009-05-03/16" target="_blank" rel="noopener">Memorial 2009, S. 205</a>'],
+  [1997,'z','Landsgemeinde weist die Umfahrung Näfels–Mollis zurück (Kredit 56 Mio. Franken)','<a href="https://www.landsgemeinde.gl.ch/landsgemeinde/1997-05-04" target="_blank" rel="noopener">Protokoll Landsgemeinde 1997, § 15</a>'],
+  [2001,'z','Landsgemeinde weist die Erschliessungs- und Entlastungsstrasse (E+E) zurück','<a href="https://www.landsgemeinde.gl.ch/landsgemeinde/2001-05-06" target="_blank" rel="noopener">Protokoll Landsgemeinde 2001, § 12</a>'],
+  [2009,'b','Landsgemeinde bewilligt 4,47 Mio. Franken für die Planung Näfels, Netstal, Glarus (3. Mai)','<a href="https://www.landsgemeinde.gl.ch/traktandum/2009-05-03/16" target="_blank" rel="noopener">landsgemeinde.gl.ch, Traktandum 16</a>'],
+  [2019,'b','Umfahrung Näfels laut Kanton «verbindlich beschlossen»; ASTRA übernimmt (Netzbeschluss)','<a href="https://www.gl.ch/public-newsroom.html/31/newsroomnews/15986/title/verkehr-kanton-fordert-die-umfahrung-netstal-glarus-bis" target="_blank" rel="noopener">gl.ch, Medienmitteilung 23.9.2026</a>; <a href="https://www.astra.admin.ch/de/geologische-sondierbohrungen-fuer-die-umfahrung-naefels" target="_blank" rel="noopener">ASTRA 30.5.2024</a>'],
+  [2021,'b','Stichstrasse Näfels/Mollis eröffnet (September 2021)','<a href="https://www.glarus24.ch/artikel/stichstrasse-eroeffnet-und-fuer-den-verkehr-freigegeben-2434459" target="_blank" rel="noopener">glarus24, Mitteilung vom 8.9.2021</a>'],
+  [2023,'b','Querspange Netstal eröffnet: 650 Meter, 18 Mio. Franken (28. November)','<a href="https://www.gl.ch/public-newsroom.html/31/newsroomnews/8599/title/querspange-netstal-er%C3%B6ffnet-und-f%C3%BCr-den-verkehr-freigegeben" target="_blank" rel="noopener">gl.ch, Medienmitteilung 28.11.2023</a>'],
+  [2024,'h','Kanton stellt nach der Querspange «akzentuierte Stausituationen» fest','<a href="https://www.gl.ch/public/upload/assets/53780/20240315_Ergebnisse%20Verkehrserhebungen%20Querspange.pdf?fp=1" target="_blank" rel="noopener">Kanton-Präsentation 15.3.2024</a>'],
+  [2026,'g','Kanton fordert Netstal–Glarus bis 2045 statt 2055 (Stellungnahme zu «Verkehr \'45»)','<a href="https://www.gl.ch/public-newsroom.html/31/newsroomnews/15986/title/verkehr-kanton-fordert-die-umfahrung-netstal-glarus-bis" target="_blank" rel="noopener">gl.ch, Medienmitteilung 23.9.2026</a>'],
+  [2027,'g','Zaunweg-Anschluss Netstal und Busspur Näfels–Netstal (Bau Frühjahr 2027 vorgesehen)','<a href="https://www.gl.ch/public-newsroom.html/31/newsroomnews/16549/title/neuer-anschluss-in-netstal-soll-kreisel-wiggispark-entlasten" target="_blank" rel="noopener">gl.ch, Medienmitteilung 25.11.2026</a>'],
+  [2030,'g','Baustart der Umfahrung Näfels (Planung des Bundes)','<a href="https://www.astra.admin.ch/de/geologische-sondierbohrungen-fuer-die-umfahrung-naefels" target="_blank" rel="noopener">ASTRA, Mitteilung 30.5.2024</a>; <a href="https://www.gl.ch/public-newsroom.html/31/newsroomnews/15986/title/verkehr-kanton-fordert-die-umfahrung-netstal-glarus-bis" target="_blank" rel="noopener">gl.ch 23.9.2026</a>'],
+  [2055,'g','Netstal–Glarus im Entwurf «Verkehr \'45» erst im Horizont 2055','<a href="https://www.gl.ch/public-newsroom.html/31/newsroomnews/15986/title/verkehr-kanton-fordert-die-umfahrung-netstal-glarus-bis" target="_blank" rel="noopener">gl.ch, Medienmitteilung 23.9.2026</a>']];
   const TY={h:['Hintergrund',GREY],z:['zurückgewiesen',RED],b:['beschlossen / gebaut',BLUE],g:['geplant / gefordert',INK]};
   return `<div class="tl"><div class="lg">${Object.values(TY).map(([n,c])=>`<span><i style="border-color:${c};background:${n.startsWith('geplant')?'#fff':c}"></i>${n}</span>`).join('')}</div><ol>`+
-   R.map(r=>{const c=TY[r[1]][1];return `<li class="${r[1]}"><div class="y">${r[0]}</div><div class="d"><b style="border-color:${c};${r[1]==='g'?'':'background:'+c}"></b></div><div class="t">${esc(r[2])}<small>${esc(r[3])}</small></div></li>`;}).join('')+`</ol></div>`;
+   R.map(r=>{const c=TY[r[1]][1];return `<li class="${r[1]}"><div class="y">${r[0]}</div><div class="d"><b style="border-color:${c};${r[1]==='g'?'':'background:'+c}"></b></div><div class="t">${esc(r[2])}<small>${r[3]}</small></div></li>`;}).join('')+`</ol></div>`;
 }
 const CH={
- staustunden:{f:staustunden,h:340,src:'Quelle: Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025». Gezählt wird jede Stunde mit Stau oder stockendem Verkehr zwischen Zubringer Näfels und Glarus. Die gefahrenen Kilometer blieben gleich: jedes Jahr 68 bis 69 Millionen.'},
+ staustunden:{f:staustunden,h:340,src:'Quelle: '+A_('ber','Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025»')+'. Gezählt wird jede Stunde mit Stau oder stockendem Verkehr zwischen Zubringer Näfels und Glarus. Die gefahrenen Kilometer blieben gleich: jedes Jahr 68 bis 69 Millionen.'},
  zubringer:{f:zubringer,h:340,src:'Quelle: Kanton Glarus, Antwort vom 21.12.2026 (Zählstellen des Astra am Autobahnzubringer Oberurnen und vor dem Landsgemeindekreisel in Glarus); Fahrzeuge pro Werktag, Montag bis Freitag.'},
- fahrzeiten:{f:fahrzeiten,h:400,src:'Quelle: Kanton Glarus, Präsentation vom 15.3.2024; Fahrzeit auf der Nationalstrasse zur Spitzenstunde, je eine Erhebungswoche (andere Jahreszeit: mit Vorbehalt).'},
+ fahrzeiten:{f:fahrzeiten,h:400,src:'Quelle: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'; Fahrzeit auf der Nationalstrasse zur Spitzenstunde, je eine Erhebungswoche (andere Jahreszeit: mit Vorbehalt).'},
  tempo:{f:tempo,h:380,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt.'},
- tagesgang:{f:tagesgang,h:410,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: Kanton Glarus.'},
- autos:{f:autos,h:340,src:'Quelle: Bundesamt für Statistik (Personenwagen, Bevölkerung). Der Knick 2006 (−755 Autos) steht so in den Daten; die Ursache ist ungeklärt.'},
- zeitleiste:{f:null,h:1080,html:zeitleiste,src:'Quellen: Protokolle der Landsgemeinde 1997 und 2001, Memorial 2009, Kanton Glarus, Bundesamt für Strassen, glarus24.'}
+ tagesgang:{f:tagesgang,h:410,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'.'},
+ autos:{f:autos,h:340,src:'Quelle: Bundesamt für Statistik: '+A_('bfsfz','Strassenfahrzeuge')+', '+A_('bfsew','Bevölkerung')+'. Der Knick 2006 (−755 Autos) steht so in den Daten; die Ursache ist ungeklärt.'},
+ zeitleiste:{f:null,h:1080,html:zeitleiste,src:'Quellen: Belege je Eintrag verlinkt.'}
 };
 function draw(root,name){
   const c=CH[name], ch=root.querySelector('.chart'), pl=ch.firstElementChild;
@@ -188,7 +192,7 @@ function draw(root,name){
 function mount(name,page){
   const c=CH[name], d=document.createElement('div'); d.className='frame';
   if(page)d.style.height=c.h+'px';
-  d.innerHTML=`<div class="chart"><div class="plot"></div></div><p class="src">${esc(c.src)}</p>`; document.body.appendChild(d); return d;
+  d.innerHTML=`<div class="chart"><div class="plot"></div></div><p class="src">${c.src}</p>`; document.body.appendChild(d); return d;
 }
 const q=new URLSearchParams(location.search).get('embed'), page=!(q&&CH[q]);
 const names=page?Object.keys(CH):[q];
