@@ -77,6 +77,7 @@ const THEMES = [
 ];
 const NODATA = "#d7d9dc";
 const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723"};
+let chosen = null;
 let G = {}, GEO, theme = THEMES[0], sel = null, D;
 
 function cls(t, v){ if (v == null) return -1; let i = 0; while (i < t.br.length && v >= t.br[i]) i++; return i; }
@@ -87,7 +88,7 @@ function draw(){
   document.querySelectorAll("#chips button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === t.key));
   document.querySelectorAll("#map path").forEach(p => {
     const g = G[p.dataset.b], c = cls(t, t.v(g));
-    p.setAttribute("fill", c < 0 ? NODATA : t.col[c]);
+    p.setAttribute("fill", c < 0 ? "url(#nd)" : t.col[c]);
   });
   // legend: five swatches with their ranges
   const n = x => t.fmt(x).replace(/\s?(%|J\.|h|Min\.)$/, "");  // numbers only, unit goes into the end line
@@ -107,8 +108,9 @@ function info(){
     (a ? `<a href="${a}" target="_blank" rel="noopener">Zum Artikel ›</a>` : "");
 }
 
-function select(b, fromOutside){
+function select(b, fromOutside, preview){
   sel = b;
+  if (!preview) chosen = b;
   document.querySelectorAll("#map path.sel").forEach(p => p.classList.remove("sel"));
   const p = document.querySelector(`#map path[data-b="${b}"]`);
   if (p) { p.classList.add("sel"); p.parentNode.appendChild(p); }  // bring outline to front
@@ -139,9 +141,10 @@ Promise.all([fetch("daten.json").then(r=>r.json()), fetch("geo.json").then(r=>r.
   d.gemeinden.forEach(g => G[g.bfs] = g);
   const svg = document.getElementById("map");
   svg.setAttribute("viewBox", `0 0 ${geo.w} ${geo.h}`);
-  svg.innerHTML = Object.entries(geo.pfade).map(([b, p]) => `<path d="${p}" data-b="${b}"><title>${G[b].name}</title></path>`).join("");
+  svg.innerHTML = `<defs><pattern id="nd" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.2" height="1.2" fill="#f1f2f4"/><rect width="0.45" height="1.2" fill="${NODATA}"/></pattern></defs>` + Object.entries(geo.pfade).map(([b, p]) => `<path d="${p}" data-b="${b}"><title>${G[b].name}</title></path>`).join("");
   svg.addEventListener("click", e => { const p = e.target.closest("path"); if (p) select(+p.dataset.b); });
-  svg.addEventListener("mousemove", e => { const p = e.target.closest("path"); if (p && +p.dataset.b !== sel) select(+p.dataset.b, true); });  // hover: local only
+  svg.addEventListener("mousemove", e => { const p = e.target.closest("path"); if (p && +p.dataset.b !== sel) select(+p.dataset.b, true, true); });  // hover: preview only, not sent
+  svg.addEventListener("mouseleave", () => { if (chosen != null && chosen !== sel) select(chosen, true, true); });  // back to the chosen one
   document.getElementById("chips").innerHTML = THEMES.map(t => `<button type="button" data-k="${t.key}">${t.chip}</button>`).join("");
   document.getElementById("chips").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;

@@ -113,6 +113,10 @@ for b, (_, d) in main.items():
     G[b]["mittel_ziel"] = ms["z"] if ms else None
 
 # --- checks -----------------------------------------------------------------
+# every source must cover all 100 municipalities (a gap would otherwise only show as "ohne Wert")
+for k in ["zwg_anteil", "pop_delta", "alter", "sonne_ort", "spital_ort"]:
+    gaps = [g["name"] for g in G.values() if k not in g]
+    assert not gaps, f"{k}: keine Zeile in der Quelle fuer {gaps}"
 laax = next(g for g in G.values() if g["name"] == "Laax")
 assert (laax["haus_vor1919"], laax["haus_total"]) == (62, 942), laax  # STAND-2026-12-17.md
 missing = {k: [g["name"] for g in G.values() if g.get(k) is None]
