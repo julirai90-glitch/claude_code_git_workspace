@@ -4,118 +4,125 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glarner Verkehr: sechs Grafiken</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
-  :root{--tp:#1a1a1a;--ts:#586069;--grid:#e3e6e9;--axis:#8a929a;--muted:#aab2ba;--c1:#004070;--ref:#d9541e;--crit:#b3261e;--bg:#fff}
-  html,body{margin:0;height:100%;background:var(--bg);font-family:"Open Sans","Helvetica Neue",Arial,sans-serif;color:var(--tp)}
-  svg{display:block;width:100%;height:100%}
-  body.page{height:auto;max-width:560px;margin:0 auto;padding:16px}
-  body.page .box{height:auto;margin:0 0 32px}
-  body.page svg{height:auto}
-  .box{height:100%}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;height:100%}
+  body{font-family:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;color:#14202a;font-size:13px;overflow:hidden}
+  .frame{display:flex;flex-direction:column;height:100%;padding:8px 4px 4px;max-width:696px;margin:0 auto}
+  .chart{flex:1;min-height:0;position:relative}
+  .chart svg{display:block;overflow:visible}
   text{font-family:inherit}
+  .halo{paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+  .src{font-size:12px;line-height:1.35;color:#71838f;margin:6px 0 0;padding-top:5px;border-top:1px solid #eef2f5}
+  body.page{overflow:auto;height:auto}
+  body.page .frame{margin-bottom:28px}
+  .tl{font-size:14px;line-height:1.3}
+  .tl .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:#4a5b68;margin:0 0 10px 2px}
+  .tl .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid;margin-right:6px;vertical-align:-1px}
+  .tl ol{list-style:none;margin:0;padding:0}
+  .tl li{position:relative;display:flex;gap:12px;padding:0 0 11px}
+  .tl li:before{content:"";position:absolute;left:51px;top:9px;bottom:-9px;width:2px;background:#c3ced6}
+  .tl li:last-child:before{display:none}
+  .tl li.g:before{background:none;border-left:2px dotted #8c9aa5;width:0}
+  .tl .y{flex:0 0 40px;text-align:right;font-weight:700;font-size:15px;line-height:1.2}
+  .tl .d{position:relative;flex:0 0 12px}
+  .tl .d b{position:absolute;left:0;top:2px;width:12px;height:12px;border-radius:50%;border:2px solid;background:#fff;z-index:1}
+  .tl .t{flex:1;min-width:0}
+  .tl .t small{display:block;font-size:11.5px;color:#71838f;margin-top:1px}
 </style>
 </head>
 <body>
 <script>
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const T = (x,y,txt,o={}) => `<text x="${x}" y="${y}" font-size="${o.s||12}" fill="${o.f||'var(--tp)'}"${o.a?` text-anchor="${o.a}"`:''}>${esc(txt)}</text>`;
-const L = (x1,y1,x2,y2,stroke,o={}) => `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${stroke}" stroke-width="${o.w||1}"${o.d?` stroke-dasharray="${o.d}"`:''}/>`;
-const PL = (pts,stroke,w) => `<polyline fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
-const svg = (w,h,label,body) => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMin meet" role="img" aria-label="${esc(label)}">${body}</svg>`;
-const head = (a,b,u1,u2) => T(16,24,a,{s:16})+T(16,44,b,{s:16})+T(16,66,u1,{s:11,f:'var(--ts)'})+(u2?T(16,80,u2,{s:11,f:'var(--ts)'}):'');
-const fmt = v => Math.floor(v/1000)+"'"+String(v%1000).padStart(3,'0');
+const BLUE='#0068a4', ORANGE='#ee7733', GREY='#9aa8b2', LGREY='#b9c6cf', INK='#14202a', INK2='#4a5b68', INK3='#71838f', RULE='#dde4e9', RED='#c4502a';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||13}" fill="${o.f||INK}"${o.b?' font-weight="700"':''}${o.a?` text-anchor="${o.a}"`:''}${o.h?' class="halo"':''}>${esc(t)}</text>`;
+const L=(x1,y1,x2,y2,c,w=1,d)=>`<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${c}" stroke-width="${w}"${d?` stroke-dasharray="${d}"`:''}/>`;
+const PL=(p,c,w,d)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${d?` stroke-dasharray="${d}"`:''} points="${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}"/>`;
+const SV=(W,H,label,b)=>`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${b}</svg>`;
+const fmt=v=>Math.floor(v/1000)+"'"+String(v%1000).padStart(3,'0');
+const pct=v=>(v>=0?'+':'−')+Math.abs(Math.round(v))+' %';
 
 // ---------- 1 Staustunden ----------
-function staustunden(){
-  const rows=[{jahr:2021,std:25,km:69},{jahr:2022,std:15,km:68},{jahr:2023,std:49,km:68},{jahr:2024,std:392,km:68},{jahr:2025,std:405,km:68}];
-  const band=348/rows.length, x=i=>36+i*band+(band-44)/2, y=v=>300-v/450*190, k=rows.findIndex(r=>r.jahr>=2024);
-  const kmLo=Math.min(...rows.map(r=>r.km)), kmHi=Math.max(...rows.map(r=>r.km));
-  let s=head('Glarner Hauptstrasse: 405','Staustunden im Jahr 2025','Stunden pro Jahr mit Stau oder stockendem Verkehr','zwischen Autobahnzubringer Näfels und Glarus');
-  s+=L(36,300,384,300,'var(--axis)')+L(36+k*band,96,36+k*band,300,'var(--ref)',{d:'5 4'});
-  s+=T(30+k*band,112,'Querspange eröffnet',{s:11,f:'var(--ts)',a:'end'})+T(30+k*band,126,'(Ende November 2023)',{s:11,f:'var(--ts)',a:'end'});
-  rows.forEach((r,i)=>{ s+=`<rect x="${x(i)}" y="${y(r.std)}" width="44" height="${300-y(r.std)}" fill="${r.jahr>=2024?'var(--c1)':'var(--muted)'}"><title>${r.jahr}: ${r.std} Staustunden, ${r.km} Mio. Fahrzeugkilometer</title></rect>`+T(x(i)+22,y(r.std)-7,r.std,{s:14,a:'middle'})+T(x(i)+22,320,r.jahr,{s:11,f:'var(--ts)',a:'middle'}); });
-  s+=T(16,346,`Gefahrene Kilometer auf der Strecke: jedes Jahr ${kmLo} bis ${kmHi} Millionen`,{s:11,f:'var(--ts)'});
-  return svg(400,365,'Glarner Hauptstrasse: 405 Staustunden im Jahr 2025, 2023 waren es 49',s);
+function staustunden(W,H){
+  const R=[[2021,25],[2022,15],[2023,49],[2024,392],[2025,405]];
+  const top=44,bot=H-24,band=(W-16)/5,bw=Math.min(60,band*.64),x=i=>8+i*band+(band-bw)/2,y=v=>bot-v/450*(bot-top);
+  let s=T(4,14,'Staustunden pro Jahr',{f:INK2});
+  const xl=8+3*band;
+  s+=L(xl,top-8,xl,bot,'#8c9aa5',1,'4 3')+T(xl-6,top+6,'Querspange eröffnet',{s:12,f:INK2,a:'end'})+T(xl-6,top+20,'(Ende Nov. 2023)',{s:12,f:INK2,a:'end'});
+  R.forEach(([j,v],i)=>{const hi=j>=2024;
+    s+=`<rect x="${x(i)}" y="${y(v)}" width="${bw}" height="${bot-y(v)}" fill="${hi?BLUE:LGREY}"><title>${j}: ${v} Staustunden</title></rect>`+T(x(i)+bw/2,y(v)-6,v,{s:hi?18:15,b:1,f:hi?BLUE:INK2,a:'middle'})+T(x(i)+bw/2,bot+16,j,{s:12,f:INK3,a:'middle'});});
+  s+=L(8,bot,W-8,bot,'#8c9aa5');
+  return SV(W,H,'Glarner Hauptstrasse: 405 Staustunden im Jahr 2025, 2023 waren es 49',s);
 }
-
 // ---------- 2 Zubringer vs Glarus ----------
-function zubringer(){
+function zubringer(W,H){
   const yrs=[2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
-  const S=[{k:'zubringer',n:'Zubringer Oberurnen',c:'var(--muted)',v:[17100,17300,18300,17200,17000,17300,17800,18700,18600,19300]},
-           {k:'glarus',n:'Glarus vor Kreisel',c:'var(--c1)',v:[23000,22600,22200,22200,21700,22800,21900,21800,20900,20900]}];
-  const x=yr=>40+(yr-2016)/9*330, y=v=>300-(v-88)*7.2;
-  let s=head('Seit 2016: Zubringer +13 %,','Glarus −9 % (Werktagsverkehr)','Fahrzeuge pro Werktag (Mo–Fr), Index 2016 = 100');
-  [90,100,110].forEach(v=>{s+=L(40,y(v),370,y(v),v===100?'var(--axis)':'var(--grid)')+T(34,y(v)+4,v,{s:11,f:'var(--ts)',a:'end'});});
-  yrs.filter(v=>v%3===0).forEach(v=>{s+=T(x(v),338,v,{s:11,f:'var(--ts)',a:'middle'});});
-  S.forEach(q=>{const idx=i=>q.v[i]/q.v[0]*100;
-    s+=PL(yrs.map((j,i)=>[x(j),y(idx(i))]),q.c,3);
-    yrs.forEach((j,i)=>{s+=`<circle cx="${x(j)}" cy="${y(idx(i))}" r="3.5" fill="${q.c}"><title>${q.n} ${j}: ${fmt(q.v[i])} pro Werktag, Index ${idx(i).toFixed(1)}</title></circle>`;});
-    const up=q.k==='zubringer', last=q.v.length-1, p=Math.round(idx(last)-100);
-    s+=T(370,up?y(idx(last))-28:y(idx(last))+20,`${q.n} ${p>=0?'+':'−'}${Math.abs(p)} %`,{a:'end'})+T(370,up?y(idx(last))-13:y(idx(last))+35,`${fmt(q.v[0])} → ${fmt(q.v[last])} pro Werktag`,{s:11,f:'var(--ts)',a:'end'});
-  });
-  return svg(400,350,'Seit 2016: Zubringer Oberurnen plus 13 Prozent, Glarus minus 9 Prozent',s);
+  const Z=[17100,17300,18300,17200,17000,17300,17800,18700,18600,19300], G=[23000,22600,22200,22200,21700,22800,21900,21800,20900,20900];
+  const ml=40,mr=104,mt=34,mb=24,pw=W-ml-mr,ph=H-mt-mb,x=j=>ml+(j-2016)/9*pw,y=v=>mt+(16-v)/(16+13)*ph;
+  const zi=Z.map(v=>(v/Z[0]-1)*100), gi=G.map(v=>(v/G[0]-1)*100);
+  let s=T(4,14,'Fahrzeuge pro Werktag: Veränderung seit 2016',{f:INK2});
+  [-10,0,10].forEach(v=>{s+=L(ml,y(v),ml+pw,y(v),v===0?'#8c9aa5':RULE)+T(ml-6,y(v)+4,v===0?'±0':pct(v),{s:12,f:INK3,a:'end'});});
+  s+=`<polygon fill="#eef2f5" points="${yrs.map((j,i)=>x(j)+','+y(zi[i])).join(' ')} ${yrs.slice().reverse().map((j,i)=>x(j)+','+y(gi[9-i])).join(' ')}"/>`;
+  s+=PL(yrs.map((j,i)=>[x(j),y(zi[i])]),ORANGE,3)+PL(yrs.map((j,i)=>[x(j),y(gi[i])]),BLUE,3);
+  yrs.forEach((j,i)=>{s+=`<circle cx="${x(j)}" cy="${y(zi[i])}" r="8" fill="transparent"><title>Zubringer Oberurnen ${j}: ${fmt(Z[i])} pro Werktag</title></circle><circle cx="${x(j)}" cy="${y(gi[i])}" r="8" fill="transparent"><title>Glarus ${j}: ${fmt(G[i])} pro Werktag</title></circle>`;});
+  s+=`<circle cx="${x(2025)}" cy="${y(zi[9])}" r="4.5" fill="${ORANGE}"/><circle cx="${x(2025)}" cy="${y(gi[9])}" r="4.5" fill="${BLUE}"/>`;
+  [[zi[9],ORANGE,'Zubringer','',Z],[gi[9],BLUE,'Glarus','',G]].forEach(([v,c,n,n2,A])=>{const yy=y(v);
+    s+=T(x(2025)+10,yy-2,pct(v),{s:18,b:1,f:c})+T(x(2025)+10,yy+13,n,{s:12,f:INK2})+T(x(2025)+10,yy+27,fmt(A[0])+' → '+fmt(A[9]),{s:12,f:INK3});});
+  [2016,2019,2022,2025].forEach(j=>{s+=T(x(j),H-6,j,{s:12,f:INK3,a:'middle'});});
+  return SV(W,H,'Seit 2016: Zubringer Oberurnen plus 13 Prozent, Glarus minus 9 Prozent',s);
 }
-
 // ---------- 3 Fahrzeiten ----------
-function fahrzeiten(){
+function fahrzeiten(W,H){
   const R=[['Zubringer A3 → Glarus',13,20],['Glarus → Zubringer A3',15,20],['Glarus → Näfels',9,14],['Näfels → Glarus',8,11]];
-  const sx=m=>36+m*13,y0=112,gh=76;
-  let s=head('Spitzenstunde: 3 bis 7 Minuten','länger als 2022','Fahrzeit auf der Nationalstrasse in Minuten');
-  s+=`<rect x="16" y="80" width="11" height="11" fill="var(--muted)"/>`+T(32,90,'2022 (November)',{s:11,f:'var(--ts)'})+`<rect x="150" y="80" width="11" height="11" fill="var(--c1)"/>`+T(166,90,'2024 (Januar)',{s:11,f:'var(--ts)'});
-  R.forEach(([n,a,b],i)=>{const y=y0+i*gh;
-    s+=T(16,y,n)+T(384,y,`+${b-a} Min.`,{s:14,a:'end'})
-     +`<rect x="${sx(0)}" y="${y+8}" width="${a*13}" height="17" fill="var(--muted)"><title>${n} 2022: ${a} Minuten</title></rect>`+T(sx(a)+6,y+21,`${a} Min.`,{s:11,f:'var(--ts)'})
-     +`<rect x="${sx(0)}" y="${y+29}" width="${b*13}" height="17" fill="var(--c1)"><title>${n} 2024: ${b} Minuten</title></rect>`+T(sx(b)+6,y+42,`${b} Min.`,{s:11});});
-  s+=T(16,424,'Je eine Erhebungswoche, andere Jahreszeit: mit Vorbehalt.',{s:10.5,f:'var(--ts)'});
-  return svg(400,440,'Spitzenstunde: 3 bis 7 Minuten länger als 2022',s);
+  const top=34,rh=(H-top-4)/4,bh=Math.max(12,Math.min(20,(rh-30)/2)),maxw=W-16-64,sx=m=>8+m/20*maxw;
+  const lx=Math.min(150,W/2-20);
+  let s=`<rect x="4" y="3" width="11" height="11" fill="${LGREY}"/>`+T(20,13,'November 2022',{s:12,f:INK2})+`<rect x="${lx}" y="3" width="11" height="11" fill="${BLUE}"/>`+T(lx+16,13,'Januar 2024',{s:12,f:INK2});
+  R.forEach(([n,a,b],i)=>{const y=top+i*rh;
+    s+=T(8,y+14,n,{b:1})+T(W-8,y+16,'+'+(b-a)+' Min.',{s:17,b:1,f:RED,a:'end'})
+     +`<rect x="8" y="${y+22}" width="${sx(a)-8}" height="${bh}" fill="${LGREY}"><title>${n}, November 2022: ${a} Minuten</title></rect>`+T(sx(a)+5,y+22+bh-3,a+' Min.',{s:12,f:INK2})
+     +`<rect x="8" y="${y+24+bh}" width="${sx(b)-8}" height="${bh}" fill="${BLUE}"><title>${n}, Januar 2024: ${b} Minuten</title></rect>`+T(sx(b)+5,y+24+2*bh-3,b+' Min.',{s:12,b:1,f:BLUE});});
+  return SV(W,H,'Spitzenstunde: 3 bis 7 Minuten länger als 2022',s);
 }
-
 // ---------- 4 Tagesgang ----------
-function tagesgang(){
+function tagesgang(W,H){
   const D={
    positive:{t:[47.6,47.8,47.0,45.8,46.8,45.6,43.2,43.5,43.8,43.4,40.5,40.6,44.0,44.4,45.6,44.3,45.2,45.5,45.3,44.9,45.1,44.5,45.0,44.1,44.6,44.3,44.6,40.5,40.1,44.9,46.1,45.5,43.6,42.9,42.8,44.1,44.6,43.6,44.5,44.5,44.1,43.6,43.3,43.6,42.6,40.9,41.3,40.5,39.4,40.4,41.5,42.8,44.2,45.0,45.3,45.4,45.6,46,46.4,46.1,46.7,47.1,46.7,47.2,46.8,47.3,47.4,48.3],
      f:[152,251,357,497,568,678,824,879,780,771,713,672,599,557,574,611,529,558,558,586,540,591,604,606,626,671,673,797,932,580,496,611,676,706,705,679,638,740,701,697,692,745,767,773,841,917,1043,997,995,1036,965,819,714,624,528,538,486,433,379,347,320,289,263,246,247,239,224,221],med:46},
    negative:{t:[47.1,47.1,46.5,46.0,45.2,43.8,42.2,41.4,39.4,37.3,35.2,33.4,40.0,40.6,42.1,41.2,42.2,42.6,42.2,41.3,41.5,40.4,42.0,41.6,41.7,41.5,42.2,40.5,39.8,43.4,43.5,41.8,39.2,39.1,38.1,40.6,40.4,40.8,40.7,41.2,41.0,40.4,40.2,40.2,38.6,37.3,37.1,37.9,38.1,37.1,37.3,37.3,38.7,39.9,38.9,40.1,41.4,42.3,42.9,43.0,43.5,44.3,44.5,44.6,45.0,45.1,45.2,45.2],
      f:[75,151,312,302,327,471,650,724,721,843,830,949,774,624,575,610,472,482,521,580,559,610,554,635,543,590,565,661,610,544,519,643,713,772,756,743,669,601,647,667,682,642,680,729,711,832,827,850,773,841,844,844,832,807,839,760,676,543,527,468,390,354,298,307,259,263,236,267],med:43}};
-  const dirs=['positive','negative'], col=d=>d==='negative'?'var(--c1)':'var(--ts)';
-  const mm=i=>300+i*15, x=m=>36+(m-300)/1020*350, y1=v=>262-(v-25)*3.4, y2=f=>395-f/1100*80, hm=m=>`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
-  dirs.forEach(d=>{if(D[d].t.length!==68||D[d].f.length!==68) throw new Error('length '+d);});
-  const lowI=D.negative.t.reduce((a,v,i)=>v<D.negative.t[a]?i:a,0), lowM=mm(lowI), lowT=D.negative.t[lowI];
-  let s=head("Glarus N: Spitzen von rund 1'000",'Fahrzeugen pro Stunde und Richtung','Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde;','Richtungen laut Dashboard, unverifiziert');
-  dirs.forEach((d,i)=>{s+=L(16+i*110,100,36+i*110,100,col(d),{w:3})+T(42+i*110,104,d,{s:11,f:'var(--ts)'});});
-  s+=L(16,118,36,118,'var(--ref)',{w:2,d:'6 4'})+T(42,122,"Kapazitätsgrenze laut Kanton: ca. 1'000 Fz./h",{s:11,f:'var(--ts)'})+T(36,142,'Tempo, km/h',{f:'var(--ts)'});
-  [[148,114],[308,87]].forEach(([yy,hh])=>{[[420,540],[960,1080]].forEach(([a,b])=>{s+=`<rect x="${x(a)}" y="${yy}" width="${x(b)-x(a)}" height="${hh}" fill="var(--grid)" fill-opacity="0.6"/>`;});});
-  s+=T((x(420)+x(540))/2,160,'7–9 h',{s:11,f:'var(--ts)',a:'middle'})+T((x(960)+x(1080))/2,160,'16–18 h',{s:11,f:'var(--ts)',a:'middle'});
-  [30,40,50].forEach(v=>{s+=L(36,y1(v),386,y1(v),'var(--grid)')+T(30,y1(v)+4,v,{s:11,f:'var(--ts)',a:'end'});});
-  dirs.forEach(d=>{s+=L(36,y1(0.7*D[d].med),386,y1(0.7*D[d].med),col(d),{d:'5 4'});});
-  dirs.forEach(d=>{s+=PL(D[d].t.map((t,i)=>[x(mm(i)),y1(t)]),col(d),2.5);});
-  s+=`<circle cx="${x(lowM)}" cy="${y1(lowT)}" r="4" fill="var(--c1)"><title>negative, ${hm(lowM)}: ${lowT} km/h</title></circle>`+L(x(lowM),y1(lowT)+5,x(lowM)+6,252,'var(--axis)')+T(x(lowM)+8,257,`Tiefpunkt ${Math.round(lowT)} km/h, ${hm(lowM)} Uhr`,{s:11});
-  s+=T(36,298,'Fahrzeuge pro Stunde und Richtung',{f:'var(--ts)'});
-  [0,500,1000].forEach(v=>{s+=L(36,y2(v),386,y2(v),'var(--grid)')+T(30,y2(v)+4,v,{s:11,f:'var(--ts)',a:'end'});});
-  s+=L(36,y2(1000),386,y2(1000),'var(--ref)',{w:1.5,d:'6 4'});
-  dirs.forEach(d=>{s+=PL(D[d].f.map((f,i)=>[x(mm(i)),y2(f)]),col(d),2);});
-  [6,10,14,18,22].forEach(h=>{s+=T(x(h*60),412,`${h}:00`,{s:11,f:'var(--ts)',a:'middle'});});
-  s+=T(16,435,'Im Tempo-Teil gestrichelt: 70 % des üblichen Tempos',{s:10.5,f:'var(--ts)'});
-  return svg(400,445,"Glarus N: Spitzen von rund 1000 Fahrzeugen pro Stunde und Richtung",s);
+  const ml=40,mr=10,mt=44,mb=24,pw=W-ml-mr,ph=H-mt-mb,x=m=>ml+(m-300)/1020*pw,y=f=>mt+ph-f/1200*ph,mm=i=>300+i*15;
+  ['positive','negative'].forEach(d=>{if(D[d].f.length!==68)throw new Error('len')});
+  let s=L(4,9,24,9,ORANGE,2,'5 3')+T(30,13,"Grenze laut Kanton: rund 1'000 Fahrzeuge pro Stunde",{s:12,f:INK2});
+  s+=T(4,mt-8,'Fahrzeuge pro Stunde, Werktage',{f:INK2});
+  [[420,540,'7–9 Uhr'],[960,1080,'16–18 Uhr']].forEach(([a,b,t])=>{s+=`<rect x="${x(a)}" y="${mt}" width="${x(b)-x(a)}" height="${ph}" fill="#f1f4f6"/>`+T((x(a)+x(b))/2,mt+ph-6,t,{s:12,f:INK3,a:'middle'});});
+  [0,500,1000].forEach(v=>{s+=L(ml,y(v),W-mr,y(v),v===0?'#8c9aa5':RULE)+T(ml-6,y(v)+4,v>=1000?fmt(v):v,{s:12,f:INK3,a:'end'});});
+  s+=L(ml,y(1000),W-mr,y(1000),ORANGE,1.5,'5 3');
+  s+=PL(D.negative.f.map((f,i)=>[x(mm(i)),y(f)]),BLUE,2.5)+PL(D.positive.f.map((f,i)=>[x(mm(i)),y(f)]),ORANGE,2.5);
+  s+=T(x(465)+7,y(949)-4,'Richtung Näfels',{b:1,f:BLUE,h:1})+T(x(990)-5,y(1043)-8,'Richtung Glarus',{b:1,f:ORANGE,a:'end',h:1});
+  [6,10,14,18,22].forEach(h=>{s+=T(x(h*60),H-6,h+':00',{s:12,f:INK3,a:'middle'});});
+  return SV(W,H,'Glarus N: Spitzen von rund 1000 Fahrzeugen pro Stunde und Richtung',s);
 }
-
 // ---------- 5 Autos ----------
-function autos(){
+function autos(W,H){
   const yrs=Array.from({length:21},(_,i)=>2005+i);
-  const S=[{n:'Autos Glarus',c:'var(--c1)',w:3,v:[19308,18553,18904,18965,20044,20653,21244,21823,22221,22570,23012,23230,23505,23892,24044,24280,24602,24705,25008,25141,25247]},
-           {n:'Einwohner Glarus',c:'var(--ts)',w:2,v:[38173,38084,38237,38370,38479,38568,39217,39369,39593,39794,40028,40147,40349,40403,40590,40851,41190,41471,42056,42371,42451]},
-           {n:'Autos Schweiz',c:'var(--muted)',w:2,v:[3862525,3899932,3956026,3989456,4008772,4075656,4163023,4254826,4320072,4384763,4458246,4524180,4571057,4614700,4642980,4664571,4713879,4732824,4769618,4805654,4839465]}];
-  const x=yr=>36+(yr-2005)/20*216, y=v=>300-(v-96)*5;
-  let s=head('Seit 2005: Autos +31 %,','Einwohner nur +11 %','Index, 2005 = 100; Personenwagen und Einwohner','im Kanton Glarus, Personenwagen in der Schweiz');
-  [100,110,120,130].forEach(v=>{s+=L(36,y(v),252,y(v),v===100?'var(--axis)':'var(--grid)')+T(30,y(v)+4,v,{s:11,f:'var(--ts)',a:'end'});});
-  yrs.filter(v=>v%5===0).forEach(v=>{s+=T(x(v),340,v,{s:11,f:'var(--ts)',a:'middle'});});
-  S.forEach(q=>{const idx=i=>q.v[i]/q.v[0]*100; s+=PL(yrs.map((j,i)=>[x(j),y(idx(i))]),q.c,q.w);
-    const l=q.v.length-1; s+=`<circle cx="${x(2025)}" cy="${y(idx(l))}" r="4" fill="${q.c}"><title>${q.n} 2025: ${q.v[l].toLocaleString('de-CH')}, Index ${idx(l).toFixed(1)}</title></circle>`+T(260,y(idx(l))+4,`${q.n} +${Math.round(idx(l)-100)} %`,{s:11});});
-  const d=S[0]; s+=`<circle cx="${x(2006)}" cy="${y(d.v[1]/d.v[0]*100)}" r="3.5" fill="var(--c1)"><title>Autos Glarus 2006: ${d.v[1]}</title></circle>`+T(36,320,'2006: −755 Autos gegenüber 2005, Ursache ungeklärt',{s:10.5,f:'var(--ts)'});
-  return svg(400,350,'Seit 2005 fast dreimal so stark gewachsen: Autos plus 31 Prozent, Einwohner plus 11 Prozent',s);
+  const A=[19308,18553,18904,18965,20044,20653,21244,21823,22221,22570,23012,23230,23505,23892,24044,24280,24602,24705,25008,25141,25247],E=[38173,38084,38237,38370,38479,38568,39217,39369,39593,39794,40028,40147,40349,40403,40590,40851,41190,41471,42056,42371,42451],C=[3862525,3899932,3956026,3989456,4008772,4075656,4163023,4254826,4320072,4384763,4458246,4524180,4571057,4614700,4642980,4664571,4713879,4732824,4769618,4805654,4839465];
+  const ml=40,mr=100,mt=34,mb=24,pw=W-ml-mr,ph=H-mt-mb,x=j=>ml+(j-2005)/20*pw,y=v=>mt+(35-v)/(35+3)*ph;
+  const ix=a=>a.map(v=>(v/a[0]-1)*100), a=ix(A), e=ix(E), c=ix(C);
+  let s=T(4,14,'Veränderung seit 2005',{f:INK2});
+  [0,10,20,30].forEach(v=>{s+=L(ml,y(v),ml+pw,y(v),v===0?'#8c9aa5':RULE)+T(ml-6,y(v)+4,v===0?'±0':pct(v),{s:12,f:INK3,a:'end'});});
+  s+=`<polygon fill="#e7f1f8" points="${yrs.map((j,i)=>x(j)+','+y(a[i])).join(' ')} ${yrs.slice().reverse().map((j,i)=>x(j)+','+y(e[20-i])).join(' ')}"/>`;
+  s+=PL(yrs.map((j,i)=>[x(j),y(c[i])]),GREY,2,'5 3')+PL(yrs.map((j,i)=>[x(j),y(e[i])]),ORANGE,3)+PL(yrs.map((j,i)=>[x(j),y(a[i])]),BLUE,3);
+  yrs.forEach((j,i)=>{s+=`<circle cx="${x(j)}" cy="${y(a[i])}" r="6" fill="transparent"><title>Autos Glarus ${j}: ${A[i].toLocaleString('de-CH')}</title></circle>`;});
+  [[a[20],BLUE,'Autos Glarus',-6],[c[20],GREY,'Autos Schweiz',8],[e[20],ORANGE,'Einwohner Glarus',0]].forEach(([v,col,n,dy])=>{
+    s+=`<circle cx="${x(2025)}" cy="${y(v)}" r="4.5" fill="${col}"/>`+T(x(2025)+10,y(v)+dy+2,pct(v),{s:18,b:1,f:col==GREY?INK2:col})+T(x(2025)+10,y(v)+dy+16,n,{s:12,f:INK2});});
+  [2005,2010,2015,2020,2025].forEach(j=>{s+=T(x(j),H-6,j,{s:12,f:INK3,a:'middle'});});
+  return SV(W,H,'Seit 2005: Autos plus 31 Prozent, Einwohner plus 11 Prozent',s);
 }
-
-// ---------- 6 Zeitleiste ----------
+// ---------- 6 Zeitleiste (HTML) ----------
 function zeitleiste(){
   const R=[[1971,'h','Erste Befassung mit einer Hochleistungsstrasse Näfels–Linthal und mit Umfahrungen','Memorial 2009, S. 205'],
   [1993,'h','Landsgemeinde verschiebt die Festlegung der Linienführung Näfels–Mollis–Netstal–Glarus','Memorial 2009, S. 205'],
@@ -130,22 +137,36 @@ function zeitleiste(){
   [2027,'g','Zaunweg-Anschluss Netstal und Busspur Näfels–Netstal (Bau Frühjahr 2027 vorgesehen)','gl.ch, Medienmitteilung 25.11.2026'],
   [2030,'g','Baustart der Umfahrung Näfels (Planung des Bundes)','ASTRA, Mitteilung 30.5.2024; gl.ch 23.9.2026'],
   [2055,'g','Netstal–Glarus im Entwurf «Verkehr \'45» erst im Horizont 2055','gl.ch, Medienmitteilung 23.9.2026']];
-  const TY={h:['Hintergrund','var(--muted)'],z:['zurückgewiesen','var(--crit)'],b:['beschlossen / gebaut','var(--c1)'],g:['geplant / gefordert','var(--tp)']};
-  const wrap=(s,n)=>s.split(' ').reduce((a,w)=>(a.at(-1)+' '+w).length>n?[...a,w]:[...a.slice(0,-1),(a.at(-1)+' '+w).trim()],['']);
-  let acc=132; const ys=R.map(r=>{const t=acc; acc+=wrap(r[2],40).length*16+36; return t;});
-  let s=head('Umfahrung: 55 Jahre Anlauf,','Näfels ab 2030 geplant','Entscheide und Pläne, Jahre nicht massstäblich');
-  Object.values(TY).forEach(([n,c],i)=>{const hol=n==='geplant / gefordert'; s+=`<circle cx="${22+(i%2)*180}" cy="${86+Math.floor(i/2)*20}" r="5" fill="${hol?'none':c}" stroke="${c}" stroke-width="2"/>`+T(32+(i%2)*180,90+Math.floor(i/2)*20,n,{s:11,f:'var(--ts)'});});
-  R.slice(1).forEach((r,i)=>{s+=L(62,ys[i],62,ys[i+1],'var(--axis)',{w:2,d:r[1]==='g'?'4 4':null});});
-  R.forEach((r,i)=>{const [n,c]=TY[r[1]], hol=r[1]==='g', ln=wrap(r[2],40);
-    s+=T(50,ys[i]+5,r[0],{s:14,a:'end'})+`<circle cx="62" cy="${ys[i]}" r="6" fill="${hol?'var(--bg)':c}" stroke="${c}" stroke-width="2"><title>${r[0]}: ${esc(r[2])} (${esc(r[3])})</title></circle>`;
-    ln.forEach((t,k)=>{s+=T(78,ys[i]+4+k*16,t,{s:13});}); s+=T(78,ys[i]+4+ln.length*16,r[3],{s:10.5,f:'var(--ts)'});});
-  return svg(400,acc,'Umfahrung: 55 Jahre Anlauf, zweimal zurückgewiesen, Näfels ab 2030 geplant',s);
+  const TY={h:['Hintergrund',GREY],z:['zurückgewiesen',RED],b:['beschlossen / gebaut',BLUE],g:['geplant / gefordert',INK]};
+  return `<div class="tl"><div class="lg">${Object.values(TY).map(([n,c])=>`<span><i style="border-color:${c};background:${n.startsWith('geplant')?'#fff':c}"></i>${n}</span>`).join('')}</div><ol>`+
+   R.map(r=>{const c=TY[r[1]][1];return `<li class="${r[1]}"><div class="y">${r[0]}</div><div class="d"><b style="border-color:${c};${r[1]==='g'?'':'background:'+c}"></b></div><div class="t">${esc(r[2])}<small>${esc(r[3])}</small></div></li>`;}).join('')+`</ol></div>`;
 }
-
-const CH={staustunden,zubringer,fahrzeiten,tagesgang,autos,zeitleiste};
-const q=new URLSearchParams(location.search).get('embed');
-if(q&&CH[q]){document.body.innerHTML=`<div class="box">${CH[q]()}</div>`;}
-else{document.body.className='page';document.body.innerHTML=Object.keys(CH).map(k=>`<div class="box">${CH[k]()}</div>`).join('');}
+const CH={
+ staustunden:{f:staustunden,h:340,src:'Quelle: Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025». Gezählt wird jede Stunde mit Stau oder stockendem Verkehr zwischen Zubringer Näfels und Glarus. Die gefahrenen Kilometer blieben gleich: jedes Jahr 68 bis 69 Millionen.'},
+ zubringer:{f:zubringer,h:340,src:'Quelle: Kanton Glarus, Antwort vom 21.12.2026 (Zählstellen des Astra am Autobahnzubringer Oberurnen und vor dem Landsgemeindekreisel in Glarus); Fahrzeuge pro Werktag, Montag bis Freitag.'},
+ fahrzeiten:{f:fahrzeiten,h:400,src:'Quelle: Kanton Glarus, Präsentation vom 15.3.2024; Fahrzeit auf der Nationalstrasse zur Spitzenstunde, je eine Erhebungswoche (andere Jahreszeit: mit Vorbehalt).'},
+ tagesgang:{f:tagesgang,h:410,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: Kanton Glarus.'},
+ autos:{f:autos,h:340,src:'Quelle: Bundesamt für Statistik (Personenwagen, Bevölkerung). Der Knick 2006 (−755 Autos) steht so in den Daten; die Ursache ist ungeklärt.'},
+ zeitleiste:{f:null,h:1080,html:zeitleiste,src:'Quellen: Protokolle der Landsgemeinde 1997 und 2001, Memorial 2009, Kanton Glarus, Bundesamt für Strassen, glarus24.'}
+};
+function draw(root,name){
+  const c=CH[name], ch=root.querySelector('.chart');
+  if(c.html){ch.innerHTML=c.html();return;}
+  const W=Math.floor(ch.clientWidth), H=Math.floor(ch.clientHeight);
+  if(W<50||H<50)return; ch.innerHTML=c.f(W,H);
+}
+function mount(name,page){
+  const c=CH[name], d=document.createElement('div'); d.className='frame';
+  if(page)d.style.height=c.h+'px';
+  d.innerHTML=`<div class="chart"></div><p class="src">${esc(c.src)}</p>`; document.body.appendChild(d); return d;
+}
+const q=new URLSearchParams(location.search).get('embed'), page=!(q&&CH[q]);
+const names=page?Object.keys(CH):[q];
+if(page)document.body.className='page';
+const roots=names.map(n=>mount(n,page));
+const go=()=>roots.forEach((r,i)=>draw(r,names[i]));
+go(); let rt; addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(go,100);});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);
 </script>
 </body>
 </html>

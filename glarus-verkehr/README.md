@@ -14,3 +14,7 @@ Projekt, Rohdaten und Skripte: `~/projects/glarus-verkehr/` (README dort). Artik
 | Zeitleiste | Protokolle Landsgemeinde, gl.ch, ASTRA, glarus24 | Belege in der Grafik; gl.ch-Meldungen und sda-Artikel noch im Original lesen |
 
 Offene Punkte: Datenquelle Tagesgang nennen, Busspur-Stand, Astra-Einordnung 2025.
+
+## Gestaltung (Neufassung 22.12.2026)
+Wie die Sterbezahlen-Embeds: Source Sans 3, Blau `#0068a4`, Orange `#ee7733`, Grau; Beschriftung direkt an den Linien; Quellenzeile im Embed. Die Grafiken zeichnen sich in der echten Pixelbreite und -höhe des Rahmens (feste Schrift, kein Skalieren). Die Zeitleiste ist eine HTML-Liste.
+Änderungen gegenüber den Doc-Grafiken: Autos und Zubringer zeigen die «Veränderung in %» statt «Index»; Tagesgang zeigt nur den Verkehrsfluss (Tempo-Teil entfallen); Richtungen als «Richtung Glarus» (positive) und «Richtung Näfels» (negative), Zuordnung unbestätigt (steht in der Quellenzeile).

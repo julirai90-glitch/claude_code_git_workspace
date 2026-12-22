@@ -4,7 +4,7 @@ Südostschweiz-CMS: Kasten → «Individuelles HTML». Skripte und `<style>` wer
 Deshalb füllt jede Grafik ihren Rahmen (feste Höhe). Getestet bei 360 und 620 px Breite in einem Test-Browser, **nicht im echten CMS**.
 Basis: `https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html`. Diese URLs nicht mehr verschieben.
 Alle sechs untereinander zum Ansehen: Basis-URL ohne `?embed=`.
-Quellenzeile steht nicht in der Grafik, sondern im CMS unter dem Kasten (Texte siehe Artikel-Doc, Variante A).
+Titel und Abschnittsüberschriften stehen im CMS. Die Quellenzeile steht im Embed (kleine graue Zeile unten, wie bei den Sterbezahlen).
 
 ## 1. Staustunden (340 px)
 ```html
@@ -26,7 +26,7 @@ Quellenzeile steht nicht in der Grafik, sondern im CMS unter dem Kasten (Texte s
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=autos" title="Autos und Einwohner im Kanton Glarus seit 2005" scrolling="no" loading="lazy" style="width:100%;height:340px;border:0;display:block"></iframe>
 ```
-## 6. Zeitleiste Umfahrung (1020 px, optional: auf dem Handy sehr lang)
+## 6. Zeitleiste Umfahrung (1080 px, optional: auf dem Handy sehr lang; bei Breiten unter 350 px kann das Ende abgeschnitten werden)
 ```html
-<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=zeitleiste" title="Umfahrung Näfels und Netstal: Entscheide und Pläne seit 1971" scrolling="no" loading="lazy" style="width:100%;height:1020px;border:0;display:block"></iframe>
+<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=zeitleiste" title="Umfahrung Näfels und Netstal: Entscheide und Pläne seit 1971" scrolling="no" loading="lazy" style="width:100%;height:1080px;border:0;display:block"></iframe>
 ```
