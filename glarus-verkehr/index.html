@@ -122,6 +122,19 @@ function tempo(W,H){
   s+=strips(D.positive.t.map((t,i)=>x(mm(i))),mt,ph,i=>`${hm(mm(i))}–${hm(mm(i)+15)} Uhr|Richtung Glarus: ${D.positive.t[i].toFixed(1).replace('.',',')} km/h|Richtung Näfels: ${D.negative.t[i].toFixed(1).replace('.',',')} km/h|(Mittel von 30 Werktagen)`,i=>`${x(mm(i))},${y(D.positive.t[i])},${ORANGE};${x(mm(i))},${y(D.negative.t[i])},${BLUE}`,mt,mt+ph);
   return SV(W,H,'Tempo bei Glarus: zur Stosszeit rund 40 statt 45 km/h, am Morgen Richtung Näfels bis 33 km/h',s);
 }
+// ---------- 4b Spitzenstunde ----------
+function spitzenstunde(W,H){
+  const yrs=Array.from({length:12},(_,i)=>2014+i), A=[1074, 1084, 1105, 1070, 1045, 1040, 1011, 1048, 1011, 1005, 928, 930], B=[979, 970, 982, 975, 967, 952, 939, 980, 923, 904, 831, 825];
+  const ml=44,mr=64,mt=34,mb=24,pw=W-ml-mr,ph=H-mt-mb,x=j=>ml+(j-2014)/11*pw,y=v=>mt+(1200-v)/(1200-750)*ph;
+  let s=T(4,14,'Stärkste Stunde des Tages, Fahrzeuge pro Stunde',{f:INK2});
+  [800,1000,1200].forEach(v=>{s+=L(ml,y(v),ml+pw,y(v),v===1000?ORANGE:RULE,v===1000?1.5:1,v===1000?'5 3':null)+T(ml-6,y(v)+4,nf(v),{s:12,f:INK3,a:'end'});});
+  s+=T(ml+4,y(1000)-5,'Grenze laut Kanton',{s:12,f:INK2});
+  s+=PL(yrs.map((j,i)=>[x(j),y(B[i])]),BLUE,3)+PL(yrs.map((j,i)=>[x(j),y(A[i])]),ORANGE,3);
+  [[A,ORANGE,'Richtung Glarus'],[B,BLUE,'Richtung Näfels']].forEach(([a,c,n])=>{s+=`<circle cx="${x(2025)}" cy="${y(a[11])}" r="4.5" fill="${c}"/>`+T(x(2025)+9,y(a[11])+1,nf(a[11]),{s:16,b:1,f:c})+T(x(2025)+9,y(a[11])+15,n.replace('Richtung ','→ '),{s:12,f:INK2});});
+  [2014,2017,2020,2023,2025].forEach(j=>{s+=T(x(j),H-6,j,{s:12,f:INK3,a:'middle'});});
+  s+=strips(yrs.map(x),mt,ph,i=>`${yrs[i]}|Richtung Glarus: ${nf(A[i])} pro Stunde|Richtung Näfels: ${nf(B[i])} pro Stunde|(stärkste Stunde, Mittel der Werktage)`,i=>`${x(yrs[i])},${y(A[i])},${ORANGE};${x(yrs[i])},${y(B[i])},${BLUE}`,mt,mt+ph);
+  return SV(W,H,'Glarus N: stärkste Stunde 2016 rund 1100 Fahrzeuge, 2025 rund 930',s);
+}
 // ---------- 4 Tagesgang ----------
 function tagesgang(W,H){
   const D=TAGES;
@@ -179,6 +192,7 @@ const CH={
  zubringer:{f:zubringer,h:340,src:'Quelle: Kanton Glarus, Antwort vom 21.12.2026 (Zählstellen des Astra am Autobahnzubringer Oberurnen und vor dem Landsgemeindekreisel in Glarus); Fahrzeuge pro Werktag, Montag bis Freitag.'},
  fahrzeiten:{f:fahrzeiten,h:400,src:'Quelle: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'; Fahrzeit auf der Nationalstrasse zur Spitzenstunde, je eine Erhebungswoche (andere Jahreszeit: mit Vorbehalt).'},
  tempo:{f:tempo,h:380,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt.'},
+ spitzenstunde:{f:spitzenstunde,h:360,src:'Quelle: Astra, Verkehrszählung Glarus N (Zählstelle 394), stärkste Stunde im Mittel aller Werktage (Mo–Fr) des Jahres; Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'.'},
  tagesgang:{f:tagesgang,h:410,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'.'},
  autos:{f:autos,h:340,src:'Quelle: Bundesamt für Statistik: '+A_('bfsfz','Strassenfahrzeuge')+', '+A_('bfsew','Bevölkerung')+'. Der Knick 2006 (−755 Autos) steht so in den Daten; die Ursache ist ungeklärt.'},
  zeitleiste:{f:null,h:1080,html:zeitleiste,src:'Quellen: Belege je Eintrag verlinkt.'}
