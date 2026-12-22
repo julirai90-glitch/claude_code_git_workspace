@@ -112,6 +112,14 @@ for b, (_, d) in main.items():
     G[b]["mittel_min"] = ms["m"] if ms else None
     G[b]["mittel_ziel"] = ms["z"] if ms else None
 
+# --- cross-border commuters per 100 employed, 2023 (AWT GR; article 15.06.2026) ---
+for name, x in load("ausgaben/08-grenzgaenger/grenzgaenger_compact.json")["pro_gemeinde"].items():
+    b = x["bfs_nr"]
+    G[b]["gg_quote"] = x["quote_prozent"]
+    G[b]["gg_besch"] = x["beschaeftigte"]
+    G[b]["gg_anzahl"] = round(x["jahresreihe"]["2023"])
+# 6 small municipalities are not in the commuter dataset -> shown as "kein Wert"
+
 # --- checks -----------------------------------------------------------------
 # every source must cover all 100 municipalities (a gap would otherwise only show as "ohne Wert")
 for k in ["zwg_anteil", "pop_delta", "alter", "sonne_ort", "spital_ort"]:
@@ -120,7 +128,7 @@ for k in ["zwg_anteil", "pop_delta", "alter", "sonne_ort", "spital_ort"]:
 laax = next(g for g in G.values() if g["name"] == "Laax")
 assert (laax["haus_vor1919"], laax["haus_total"]) == (62, 942), laax  # STAND-2026-12-17.md
 missing = {k: [g["name"] for g in G.values() if g.get(k) is None]
-           for k in ["zwg_anteil", "pop_delta", "alter", "sonne_dez", "spital_min", "mittel_min", "d3"]}
+           for k in ["zwg_anteil", "pop_delta", "alter", "sonne_dez", "spital_min", "mittel_min", "gg_quote", "d3"]}
 for k, v in missing.items():
     print(f"{k}: {len(v)} ohne Wert {v[:8]}", file=sys.stderr)
 print("Schatten-Gemeindenamen ohne Treffer:", sorted(unmatched), file=sys.stderr)
@@ -144,6 +152,7 @@ meta = {
         "alter": "Amt für Wirtschaft und Tourismus GR, ständige Wohnbevölkerung 2024 (Tschiertschen-Praden zu Chur gezählt)",
         "sonne": "Eigene Modellrechnung: Gelände Copernicus GLO-30 und swisstopo, Sonnenstand NOAA; Ortsmitte des grössten Dorfs",
         "mittel": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Mittelschulen laut Amt für Höhere Bildung GR (inkl. private), dazu Schulen ausserhalb GR (TI, SG, GL, UR, FL; Auswahl nicht amtlich geprüft)",
+        "gg": "Amt für Wirtschaft und Tourismus GR, data.gr.ch: Grenzgänger (dvs_awt_econ_20250513, Jahresmittel 2023) und Beschäftigte (dvs_awt_econ_20250812, 2023); Quote = Grenzgänger pro 100 Beschäftigte",
         "spital": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Spitäler auch ausserhalb GR",
         "ew": "BFS STATPOP, ständige Wohnbevölkerung 2025",
     },

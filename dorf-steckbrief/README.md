@@ -17,7 +17,9 @@ Kacheln Häuser, Zweitwohnungen, Alter verlinken den jeweiligen Südostschweiz-A
 | Einwohner bis 2055 | Wüest Partner / ARE GR, Szenario mittel (`ausgaben/10-bevoelkerung-2055`) | Juni 2025 |
 | Durchschnittsalter | AWT GR 2024; Tschiertschen-Praden gewichtet zu Chur gezählt | 2024 |
 | ÖV zur Mittelschule (ersetzt Sonne seit 21.12.2026) | Erreichbarkeits-Modell, Fahrplan 2027, Ankunft bis 08:00, Schulen auch ausserhalb GR (Auswahl nicht geprüft); kein Wert: Arosa, Rongellen | 11.12.2026 |
-| ÖV ins Spital | Erreichbarkeits-Modell, Fahrplan 2027, Ankunft bis 08:00, Spitäler auch ausserhalb GR | 11.12.2026 |
+| Grenzgänger (ersetzt Spital seit 22.12.2026) | AWT GR, data.gr.ch dvs_awt_econ_20250513 (Jahresmittel 2023) + dvs_awt_econ_20250812 (Beschäftigte 2023); Quote = pro 100 Beschäftigte, wie Artikel 15.06.2026; kein Wert: Sagogn, Flerden, Tschappina, Urmein, Rongellen, Ferrera | 2023 |
+
+Spital-Werte (`spital_*`) bleiben in `daten.json`, werden aber nicht mehr angezeigt.
 
 ## Embed-Code (Purple Hub, Kasten «Individuelles HTML»)
 ```html
@@ -47,7 +49,7 @@ zeigt die Startansicht des Viewers wenig Häuser. Nach Änderungen am Viewer neu
 Themenwahl mit denselben sechs Kennzahlen, Gemeindegrenzen aus `geo.json` (von `build.py` aus `graubuenden-3d/atlas.json`).
 Klassengrenzen fest und gerundet (je rund ein Fünftel der Gemeinden), Bevölkerung symmetrisch um 0.
 Antippen einer Gemeinde schaltet den Steckbrief um und umgekehrt (`BroadcastChannel("gr-dorf")` + sessionStorage;
-getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Mittelschule und Spital färben die ganze Gemeinde nach dem Hauptort.
+getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Mittelschule färbt die ganze Gemeinde nach dem Hauptort. Grenzgänger-Klassen: unter 0,5 / 0,5–2 / 2–10 / 10–30 / ab 30 %.
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/karte.html"
   title="Graubünden in Zahlen: Karte der 100 Gemeinden" loading="lazy" scrolling="no"

@@ -70,13 +70,13 @@ const THEMES = [
     v:g=>g.mittel_min, fmt:x=>NF(x)+" Min.", br:[20,30,45,65], col:SEQ,
     say:g=>g.mittel_min==null ? `kein Wert für ${g.spital_ort}` : `<b>${NF(g.mittel_min)} Minuten</b> ab ${g.spital_ort} zur Mittelschule`,
     lo:"kurz", hi:"lang", src:"mittel" },
-  { key:"spital", unit:"in Minuten", chip:"Weg ins Spital", q:"So lange dauert es mit Bus und Bahn ins nächste Spital (ab dem grössten Dorf)",
-    v:g=>g.spital_min, fmt:x=>NF(x)+" Min.", br:[15,25,30,45], col:SEQ,
-    say:g=>g.spital_min==null ? `kein Wert für ${g.spital_ort}` : `<b>${NF(g.spital_min)} Minuten</b> ab ${g.spital_ort} ins Spital`,
-    lo:"kurz", hi:"lang", src:"spital" },
+  { key:"gg", unit:"Grenzgänger pro 100 Beschäftigte", chip:"Grenzgänger", q:"Anteil der Grenzgängerinnen und Grenzgänger an den Beschäftigten, 2023",
+    v:g=>g.gg_quote, fmt:pct, br:[0.5,2,10,30], col:SEQ,
+    say:g=>g.gg_quote==null ? "nicht im Datensatz" : `<b>${pct(g.gg_quote)}</b> der Beschäftigten sind Grenzgänger`,
+    lo:"wenige", hi:"viele", src:"gg" },
 ];
 const NODATA = "#d7d9dc";
-const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723"};
+const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "gg": "https://www.suedostschweiz.ch/graubuenden/wo-die-grenzgaenger-die-wirtschaft-am-laufen-halten-1914070"};
 let chosen = null;
 let G = {}, GEO, theme = THEMES[0], sel = null, D;
 
