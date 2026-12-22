@@ -24,28 +24,28 @@ Spital-Werte (`spital_*`) bleiben in `daten.json`, werden aber nicht mehr angeze
 ## Embed-Code (Purple Hub, Kasten «Individuelles HTML»)
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/"
-  title="Ihre Gemeinde in sechs Zahlen Graubünden in Zahlen" loading="lazy" scrolling="no" allowfullscreen
-  style="width:100%; height:860px; border:none; display:block;"></iframe>
+  title="Graubünden in Zahlen: Ihre Gemeinde in sechs Zahlen" loading="lazy" scrolling="no" allowfullscreen
+  style="width:100%; height:960px; border:none; display:block;"></iframe>
 ```
 Gemessen (sechs Testgemeinden, längste Namen): Inhalt 797 px bei 320 px Breite, 747 bei 360, 577 bei 760.
-860 px deckt alles; auf dem Desktop bleiben unten rund 200–280 px leer (Kacheln strecken sich höchstens 48 px pro Zeile).
+960 px deckt alles (gemessen 22.12.2026: 955 px bei 320 px Breite, 804 px bei 760 px); 3D-Vorschau seit 22.12.2026 als breites Band unter den Kacheln.
 
 ## Kombiniertes Embed (Karte oben, Steckbrief darunter)
-`zusammen.html?embed`: ohne eigenen Titel, weiss; Karte 640 px, Steckbrief füllt den Rest. 1530 px gemessen bei 320–760 px Breite.
+`zusammen.html?embed`: ohne eigenen Titel, weiss; Karte 560 px, Steckbrief füllt den Rest. 1550 px (bei 320 px Breite braucht der Steckbrief 955 px, Rahmen 965 px).
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/zusammen.html?embed"
   title="Graubünden in Zahlen: Karte und Steckbrief der 100 Gemeinden" loading="lazy" scrolling="no" allowfullscreen
-  style="width:100%; height:1530px; border:none; display:block;"></iframe>
+  style="width:100%; height:1550px; border:none; display:block;"></iframe>
 ```
 Ohne `?embed` ist `zusammen.html` eine eigenständige Vorschauseite mit Titel.
 
 ## Vorschaubild am 3D-Knopf
-`vorschau/<BFS>.jpg` (78 Gemeinden im gemeinsamen Viewer, 480×300, ohne Bedienelemente; 21.12.2026 mit
-`gemeinden-3d/_shot.js` gerendert, Variante in /tmp: deviceScaleFactor 0.6, UI per CSS ausgeblendet, Ortsnamen sichtbar).
-Die 22 Orte mit eigenem Modell nutzen `graubuenden-3d/bilder/<ordner>.jpg`. Bei Streusiedlungen (Avers, Sufers, Urmein)
-zeigt die Startansicht des Viewers wenig Häuser. Nach Änderungen am Viewer neu rendern.
+`vorschau/<BFS>.jpg`: 99 Gemeinden (alle mit 3D-Modell, auch die 22 Orte mit eigenem Modell), 1100×460, JPEG q72, zusammen 5,2 MB;
+22.12.2026 gerendert mit einer Variante von `gemeinden-3d/_shot.js` (Viewport 1100×460, Bedienelemente per CSS ausgeblendet,
+bei den 22 eigenen Modellen auch die Beschriftungen). Ganzspaltiges Band unter den Kacheln. Bei Streusiedlungen zeigt die
+Startansicht wenig Häuser. Nach Änderungen am Viewer neu rendern.
 
-## Karte (`karte.html`, lokal, noch nicht gepusht)
+## Karte (`karte.html`)
 Themenwahl mit denselben sechs Kennzahlen, Gemeindegrenzen aus `geo.json` (von `build.py` aus `graubuenden-3d/atlas.json`).
 Klassengrenzen fest und gerundet (je rund ein Fünftel der Gemeinden), Bevölkerung symmetrisch um 0.
 Antippen einer Gemeinde schaltet den Steckbrief um und umgekehrt (`BroadcastChannel("gr-dorf")` + sessionStorage;
@@ -53,9 +53,9 @@ getestet mit zwei Seiten im selben Browser, nicht im echten CMS). Mittelschule f
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/karte.html"
   title="Graubünden in Zahlen: Karte der 100 Gemeinden" loading="lazy" scrolling="no"
-  style="width:100%; height:640px; border:none; display:block;"></iframe>
+  style="width:100%; height:560px; border:none; display:block;"></iframe>
 ```
-640 px gemessen bei 360 und 760 px Breite; die Karte schrumpft, wenn der Rahmen knapp ist.
+560 px (seit 22.12.2026 ohne Titelzeilen); die Karte schrumpft, wenn der Rahmen knapp ist.
 
 ## Offen
 - **Vor Publikation:** Zahlen stichprobenweise gegen Originalartikel prüfen; Freigabe Julian.
