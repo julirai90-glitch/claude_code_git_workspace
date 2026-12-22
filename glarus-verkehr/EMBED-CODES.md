@@ -3,7 +3,7 @@
 Südostschweiz-CMS: Kasten → «Individuelles HTML». Skripte und `<style>` werden entfernt, nur die Höhe im `style` des Iframes bleibt.
 Deshalb füllt jede Grafik ihren Rahmen (feste Höhe). Getestet bei 360 und 620 px Breite in einem Test-Browser, **nicht im echten CMS**.
 Basis: `https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html`. Diese URLs nicht mehr verschieben.
-Alle sechs untereinander zum Ansehen: Basis-URL ohne `?embed=`.
+Alle sieben untereinander zum Ansehen: Basis-URL ohne `?embed=`.
 Titel und Abschnittsüberschriften stehen im CMS. Die Quellenzeile steht im Embed (kleine graue Zeile unten, wie bei den Sterbezahlen).
 
 ## 1. Staustunden (340 px)
@@ -18,15 +18,19 @@ Titel und Abschnittsüberschriften stehen im CMS. Die Quellenzeile steht im Embe
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=fahrzeiten" title="Fahrzeit zur Stosszeit 2022 und 2024" scrolling="no" loading="lazy" style="width:100%;height:400px;border:0;display:block"></iframe>
 ```
-## 4. Tagesverlauf Glarus (410 px)
+## 4. Tempo zur Stosszeit (380 px)
+```html
+<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=tempo" title="Tempo im Tagesverlauf bei Glarus" scrolling="no" loading="lazy" style="width:100%;height:380px;border:0;display:block"></iframe>
+```
+## 5. Tagesverlauf Glarus (410 px)
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=tagesgang" title="Verkehr und Tempo im Tagesverlauf bei Glarus" scrolling="no" loading="lazy" style="width:100%;height:410px;border:0;display:block"></iframe>
 ```
-## 5. Autos und Einwohner seit 2005 (340 px)
+## 6. Autos und Einwohner seit 2005 (340 px)
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=autos" title="Autos und Einwohner im Kanton Glarus seit 2005" scrolling="no" loading="lazy" style="width:100%;height:340px;border:0;display:block"></iframe>
 ```
-## 6. Zeitleiste Umfahrung (1080 px, optional: auf dem Handy sehr lang; bei Breiten unter 350 px kann das Ende abgeschnitten werden)
+## 7. Zeitleiste Umfahrung (1080 px, optional: auf dem Handy sehr lang; bei Breiten unter 350 px kann das Ende abgeschnitten werden)
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=zeitleiste" title="Umfahrung Näfels und Netstal: Entscheide und Pläne seit 1971" scrolling="no" loading="lazy" style="width:100%;height:1080px;border:0;display:block"></iframe>
 ```

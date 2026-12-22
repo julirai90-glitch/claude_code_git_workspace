@@ -55,6 +55,11 @@ const strips=(xs,y0,h,tipf,dotf,g1,g2)=>xs.map((x,i)=>{const a=i?(xs[i-1]+x)/2:x
 const fmt=v=>Math.floor(v/1000)+"'"+String(v%1000).padStart(3,'0');
 const pct=v=>(v>=0?'+':'−')+Math.abs(Math.round(v))+' %';
 
+const TAGES={
+   positive:{t:[47.6,47.8,47.0,45.8,46.8,45.6,43.2,43.5,43.8,43.4,40.5,40.6,44.0,44.4,45.6,44.3,45.2,45.5,45.3,44.9,45.1,44.5,45.0,44.1,44.6,44.3,44.6,40.5,40.1,44.9,46.1,45.5,43.6,42.9,42.8,44.1,44.6,43.6,44.5,44.5,44.1,43.6,43.3,43.6,42.6,40.9,41.3,40.5,39.4,40.4,41.5,42.8,44.2,45.0,45.3,45.4,45.6,46,46.4,46.1,46.7,47.1,46.7,47.2,46.8,47.3,47.4,48.3],
+     f:[152,251,357,497,568,678,824,879,780,771,713,672,599,557,574,611,529,558,558,586,540,591,604,606,626,671,673,797,932,580,496,611,676,706,705,679,638,740,701,697,692,745,767,773,841,917,1043,997,995,1036,965,819,714,624,528,538,486,433,379,347,320,289,263,246,247,239,224,221],med:46},
+   negative:{t:[47.1,47.1,46.5,46.0,45.2,43.8,42.2,41.4,39.4,37.3,35.2,33.4,40.0,40.6,42.1,41.2,42.2,42.6,42.2,41.3,41.5,40.4,42.0,41.6,41.7,41.5,42.2,40.5,39.8,43.4,43.5,41.8,39.2,39.1,38.1,40.6,40.4,40.8,40.7,41.2,41.0,40.4,40.2,40.2,38.6,37.3,37.1,37.9,38.1,37.1,37.3,37.3,38.7,39.9,38.9,40.1,41.4,42.3,42.9,43.0,43.5,44.3,44.5,44.6,45.0,45.1,45.2,45.2],
+     f:[75,151,312,302,327,471,650,724,721,843,830,949,774,624,575,610,472,482,521,580,559,610,554,635,543,590,565,661,610,544,519,643,713,772,756,743,669,601,647,667,682,642,680,729,711,832,827,850,773,841,844,844,832,807,839,760,676,543,527,468,390,354,298,307,259,263,236,267],med:43}};
 // ---------- 1 Staustunden ----------
 function staustunden(W,H){
   const R=[[2021,25],[2022,15],[2023,49],[2024,392],[2025,405]];
@@ -97,13 +102,25 @@ function fahrzeiten(W,H){
      +`<rect x="8" y="${y+24+bh}" width="${sx(b)-8}" height="${bh}" fill="${BLUE}"></rect>`+T(sx(b)+5,y+24+2*bh-3,b+' Min.',{s:12,b:1,f:BLUE})+HIT(0,y-2,W,rh,`${n}|November 2022: ${a} Min.|Januar 2024: ${b} Min. (+${b-a} Min.)`,{bar:1});});
   return SV(W,H,'Spitzenstunde: 3 bis 7 Minuten länger als 2022',s);
 }
+// ---------- 3b Tempo ----------
+function tempo(W,H){
+  const D=TAGES, ml=40,mr=10,mt=44,mb=24,pw=W-ml-mr,ph=H-mt-mb,x=m=>ml+(m-300)/1020*pw,y=t=>mt+(52-t)/(52-30)*ph,mm=i=>300+i*15;
+  const hm=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0'), f1=v=>String(v.toFixed(0));
+  let s=T(4,14,'Tempo in km/h, Werktage',{f:INK2});
+  [[420,540,'7–9 Uhr'],[960,1080,'16–18 Uhr']].forEach(([a,b,t])=>{s+=`<rect x="${x(a)}" y="${mt}" width="${x(b)-x(a)}" height="${ph}" fill="#f1f4f6"/>`+T((x(a)+x(b))/2,mt-6,t,{s:12,f:INK3,a:'middle'});});
+  [30,40,50].forEach(v=>{s+=L(ml,y(v),W-mr,y(v),RULE)+T(ml-6,y(v)+4,v,{s:12,f:INK3,a:'end'});});
+  s+=PL(D.negative.t.map((t,i)=>[x(mm(i)),y(t)]),BLUE,2.5)+PL(D.positive.t.map((t,i)=>[x(mm(i)),y(t)]),ORANGE,2.5);
+  const lo=a=>a.reduce((k,v,i)=>v<a[k]?i:k,0), ln=lo(D.negative.t), pe=D.positive.t.slice(48).reduce((k,v,i,a)=>v<a[k]?i:k,0)+48;
+  s+=`<circle cx="${x(mm(ln))}" cy="${y(D.negative.t[ln])}" r="4.5" fill="${BLUE}"/><circle cx="${x(mm(pe))}" cy="${y(D.positive.t[pe])}" r="4.5" fill="${ORANGE}"/>`;
+  s+=T(x(mm(ln))+9,y(D.negative.t[ln])+4,`Richtung Näfels: ${f1(D.negative.t[ln])} km/h`,{b:1,f:BLUE,h:1});
+  s+=T(x(mm(pe))-8,y(D.positive.t[pe])+22,`Richtung Glarus: ${f1(D.positive.t[pe])} km/h`,{b:1,f:ORANGE,a:'end',h:1});
+  [6,10,14,18,22].forEach(h=>{s+=T(x(h*60),H-6,h+':00',{s:12,f:INK3,a:'middle'});});
+  s+=strips(D.positive.t.map((t,i)=>x(mm(i))),mt,ph,i=>`${hm(mm(i))}–${hm(mm(i)+15)} Uhr|Richtung Glarus: ${D.positive.t[i].toFixed(1).replace('.',',')} km/h|Richtung Näfels: ${D.negative.t[i].toFixed(1).replace('.',',')} km/h|(Mittel von 30 Werktagen)`,i=>`${x(mm(i))},${y(D.positive.t[i])},${ORANGE};${x(mm(i))},${y(D.negative.t[i])},${BLUE}`,mt,mt+ph);
+  return SV(W,H,'Tempo bei Glarus: zur Stosszeit rund 40 statt 45 km/h, am Morgen Richtung Näfels bis 33 km/h',s);
+}
 // ---------- 4 Tagesgang ----------
 function tagesgang(W,H){
-  const D={
-   positive:{t:[47.6,47.8,47.0,45.8,46.8,45.6,43.2,43.5,43.8,43.4,40.5,40.6,44.0,44.4,45.6,44.3,45.2,45.5,45.3,44.9,45.1,44.5,45.0,44.1,44.6,44.3,44.6,40.5,40.1,44.9,46.1,45.5,43.6,42.9,42.8,44.1,44.6,43.6,44.5,44.5,44.1,43.6,43.3,43.6,42.6,40.9,41.3,40.5,39.4,40.4,41.5,42.8,44.2,45.0,45.3,45.4,45.6,46,46.4,46.1,46.7,47.1,46.7,47.2,46.8,47.3,47.4,48.3],
-     f:[152,251,357,497,568,678,824,879,780,771,713,672,599,557,574,611,529,558,558,586,540,591,604,606,626,671,673,797,932,580,496,611,676,706,705,679,638,740,701,697,692,745,767,773,841,917,1043,997,995,1036,965,819,714,624,528,538,486,433,379,347,320,289,263,246,247,239,224,221],med:46},
-   negative:{t:[47.1,47.1,46.5,46.0,45.2,43.8,42.2,41.4,39.4,37.3,35.2,33.4,40.0,40.6,42.1,41.2,42.2,42.6,42.2,41.3,41.5,40.4,42.0,41.6,41.7,41.5,42.2,40.5,39.8,43.4,43.5,41.8,39.2,39.1,38.1,40.6,40.4,40.8,40.7,41.2,41.0,40.4,40.2,40.2,38.6,37.3,37.1,37.9,38.1,37.1,37.3,37.3,38.7,39.9,38.9,40.1,41.4,42.3,42.9,43.0,43.5,44.3,44.5,44.6,45.0,45.1,45.2,45.2],
-     f:[75,151,312,302,327,471,650,724,721,843,830,949,774,624,575,610,472,482,521,580,559,610,554,635,543,590,565,661,610,544,519,643,713,772,756,743,669,601,647,667,682,642,680,729,711,832,827,850,773,841,844,844,832,807,839,760,676,543,527,468,390,354,298,307,259,263,236,267],med:43}};
+  const D=TAGES;
   const ml=40,mr=10,mt=44,mb=24,pw=W-ml-mr,ph=H-mt-mb,x=m=>ml+(m-300)/1020*pw,y=f=>mt+ph-f/1200*ph,mm=i=>300+i*15;
   ['positive','negative'].forEach(d=>{if(D[d].f.length!==68)throw new Error('len')});
   let s=L(4,9,24,9,ORANGE,2,'5 3')+T(30,13,"Grenze laut Kanton: rund 1'000 Fahrzeuge pro Stunde",{s:12,f:INK2});
@@ -157,6 +174,7 @@ const CH={
  staustunden:{f:staustunden,h:340,src:'Quelle: Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025». Gezählt wird jede Stunde mit Stau oder stockendem Verkehr zwischen Zubringer Näfels und Glarus. Die gefahrenen Kilometer blieben gleich: jedes Jahr 68 bis 69 Millionen.'},
  zubringer:{f:zubringer,h:340,src:'Quelle: Kanton Glarus, Antwort vom 21.12.2026 (Zählstellen des Astra am Autobahnzubringer Oberurnen und vor dem Landsgemeindekreisel in Glarus); Fahrzeuge pro Werktag, Montag bis Freitag.'},
  fahrzeiten:{f:fahrzeiten,h:400,src:'Quelle: Kanton Glarus, Präsentation vom 15.3.2024; Fahrzeit auf der Nationalstrasse zur Spitzenstunde, je eine Erhebungswoche (andere Jahreszeit: mit Vorbehalt).'},
+ tempo:{f:tempo,h:380,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt.'},
  tagesgang:{f:tagesgang,h:410,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: Kanton Glarus.'},
  autos:{f:autos,h:340,src:'Quelle: Bundesamt für Statistik (Personenwagen, Bevölkerung). Der Knick 2006 (−755 Autos) steht so in den Daten; die Ursache ist ungeklärt.'},
  zeitleiste:{f:null,h:1080,html:zeitleiste,src:'Quellen: Protokolle der Landsgemeinde 1997 und 2001, Memorial 2009, Kanton Glarus, Bundesamt für Strassen, glarus24.'}

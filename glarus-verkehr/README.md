@@ -1,6 +1,6 @@
 # glarus-verkehr (Embeds)
 
-Eine Seite `index.html`, reines JS/SVG, Daten fest eingebaut. Auswahl per `?embed=staustunden|zubringer|fahrzeiten|tagesgang|autos|zeitleiste`. Codes: `EMBED-CODES.md`.
+Eine Seite `index.html`, reines JS/SVG, Daten fest eingebaut. Auswahl per `?embed=staustunden|zubringer|fahrzeiten|tempo|tagesgang|autos|zeitleiste`. Codes: `EMBED-CODES.md`.
 Projekt, Rohdaten und Skripte: `~/projects/glarus-verkehr/` (README dort). Artikel-Doc: https://claude.ai/artifact/77RRTFaHFkWY9sqbcpLgcB
 
 ## Herkunft der Zahlen (am 22.12.2026 nachgeprüft)
@@ -21,3 +21,6 @@ Wie die Sterbezahlen-Embeds: Source Sans 3, Blau `#0068a4`, Orange `#ee7733`, Gr
 
 ## Interaktion (22.12.2026)
 Tooltips per Maus-Hover und Antippen (Handy): bei Balken pro Balken/Zeile, bei Liniengrafiken senkrechte Hilfslinie mit Punkten und allen Werten des Jahres bzw. der Viertelstunde. Antippen ausserhalb schliesst den Tooltip. Getestet in Chromium (Maus und Touch-Emulation), nicht auf echten Geräten.
+
+## Tempo-Grafik (22.12.2026)
+Siebtes Embed `tempo`: mittleres Tempo je Viertelstunde bei Glarus N, Mittel von 30 Werktagen (Dashboard-Archiv, gleiche Daten wie Tagesgang). Tiefpunkte: Richtung Näfels 33 km/h (7:45 Uhr), Richtung Glarus 39 km/h (17:00 Uhr). Kein Vorher-Nachher-Vergleich, nur 2026. Annahme: Zählstelle am Ende der Strecke, Stau entsteht weiter vorn.
