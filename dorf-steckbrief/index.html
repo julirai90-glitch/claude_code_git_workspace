@@ -97,16 +97,15 @@ const TILES = [
     sub:g=>`2055 rund ${NF(round100(g.pop2055))} Einwohner, Szenario mittel`, fmt:x=>(x>0?"+":x===0?"±":"")+pct(x) },
   { key:"alter", v:g=>g.alter, big:g=>NF(g.alter,1).replace(",0","")+" Jahre", txt:()=>"alt sind die Einwohnerinnen und Einwohner im Schnitt",
     sub:()=>"Stand 2024", fmt:x=>NF(x,1).replace(",0","")+" J." },
-  { key:"mittel", v:g=>g.mittel_min, big:g=>g.mittel_min==null?"kein Wert":NF(g.mittel_min)+" Minuten",
-    txt:g=>`mit Bus und Bahn ab ${g.spital_ort} an die nächste Mittelschule`,
-    sub:g=>g.mittel_min==null?"Für diese Gemeinde fehlt ein Wert":g.mittel_ziel, fmt:x=>NF(x)+" Min." },
+  { key:"fr", v:g=>g.fr_anteil, big:g=>pct(g.fr_anteil), txt:()=>"der Bevölkerung sind Frauen",
+    sub:g=>`${NF(g.fr_anzahl)} von ${NF(g.fr_total)}, Stand 2024`, fmt:pct },
   { key:"gg", v:g=>g.gg_quote, big:g=>g.gg_quote==null?"kein Wert":pct(g.gg_quote),
     txt:g=>g.gg_quote==null?"Grenzgängerinnen und Grenzgänger":"der Beschäftigten sind Grenzgängerinnen und Grenzgänger",
     sub:g=>g.gg_quote==null?"Gemeinde nicht im Datensatz":`${NF(g.gg_anzahl)} von ${NF(g.gg_besch)} Beschäftigten, 2023`, fmt:pct },
 ];
 
 // published Südostschweiz articles per tile (verified 20.12.2026 via sitemap, HTTP 200)
-const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "gg": "https://www.suedostschweiz.ch/graubuenden/wo-die-grenzgaenger-die-wirtschaft-am-laufen-halten-1914070"};
+const ART = {"fr": "https://www.suedostschweiz.ch/graubuenden/wo-die-buendner-frauen-wohnen-und-welche-doerfer-gut-matchen-wuerden-1632109", "haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "gg": "https://www.suedostschweiz.ch/graubuenden/wo-die-grenzgaenger-die-wirtschaft-am-laufen-halten-1914070"};
 
 let DATA, G = [], cur;
 
@@ -123,6 +122,8 @@ function strip(t, g){
 
 // source texts come from daten.json: insert as text, not markup
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// escape a source text, then turn the listed parts into links to the original data
+const linkify = (s, ls) => (ls || []).reduce((h, [t, u]) => h.replace(esc(t), `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`), esc(s));
 
 function show(g, fromOutside){
   cur = g;
@@ -193,9 +194,9 @@ if (bc) bc.onmessage = e => { const g = e.data && e.data.from !== "steckbrief" &
 fetch("daten.json").then(r => r.json()).then(d => {
   DATA = d; G = d.gemeinden;
   const Q = d.meta.quellen, L = {haus:"Alte Häuser", zwg:"Zweitwohnungen", pop:"Einwohner 2055", alter:"Durchschnittsalter",
-    mittel:"Weg zur Mittelschule", gg:"Grenzgänger", ew:"Einwohnerzahl"};
-  document.getElementById("qbody").innerHTML = "<dl>" + Object.keys(L).map(k => `<dt>${L[k]}</dt><dd>${esc(Q[k])}</dd>`).join("") +
-    `</dl><p>Zusammengestellt am ${d.meta.stand.split("-").reverse().join(".")}. Der Weg zur Mittelschule ist eine Modellrechnung für einen Ort der Gemeinde (Hauptort), keine Messungen.</p>`;
+    fr:"Frauenanteil", gg:"Grenzgänger", ew:"Einwohnerzahl"};
+  document.getElementById("qbody").innerHTML = "<dl>" + Object.keys(L).map(k => `<dt>${L[k]}</dt><dd>${linkify(Q[k], d.meta.links && d.meta.links[k])}</dd>`).join("") +
+    `</dl><p>Zusammengestellt am ${d.meta.stand.split("-").reverse().join(".")}.</p>`;
   let start = null; try { start = sessionStorage.getItem("dorf-steckbrief"); } catch(e) {}
   show(G.find(g => g.bfs == start) || G.find(g => g.name === "Chur"));
 });

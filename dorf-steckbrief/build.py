@@ -61,8 +61,12 @@ if 3932 in dem:
     n = c["total"] + t["total"]
     c["avg_age"] = (c["avg_age"] * c["total"] + t["avg_age"] * t["total"]) / n
     c["total"] = n
+    c["frauen"] += t["frauen"]
 for b, d in dem.items():
     G[b]["alter"] = round(d["avg_age"], 1)
+    # share of women, same dataset as the average age (AWT GR 2024)
+    G[b]["fr_anteil"] = round(100 * d["frauen"] / d["total"], 1)
+    G[b]["fr_anzahl"], G[b]["fr_total"] = d["frauen"], d["total"]
 
 # --- winter sun, main place (shade model, Copernicus GLO-30) ----------------
 s = (ROOT / "schattenseite/data/places.js").read_text(encoding="utf-8")
@@ -128,7 +132,7 @@ for k in ["zwg_anteil", "pop_delta", "alter", "sonne_ort", "spital_ort"]:
 laax = next(g for g in G.values() if g["name"] == "Laax")
 assert (laax["haus_vor1919"], laax["haus_total"]) == (62, 942), laax  # STAND-2026-12-17.md
 missing = {k: [g["name"] for g in G.values() if g.get(k) is None]
-           for k in ["zwg_anteil", "pop_delta", "alter", "sonne_dez", "spital_min", "mittel_min", "gg_quote", "d3"]}
+           for k in ["zwg_anteil", "pop_delta", "alter", "sonne_dez", "spital_min", "mittel_min", "gg_quote", "fr_anteil", "d3"]}
 for k, v in missing.items():
     print(f"{k}: {len(v)} ohne Wert {v[:8]}", file=sys.stderr)
 print("Schatten-Gemeindenamen ohne Treffer:", sorted(unmatched), file=sys.stderr)
@@ -152,9 +156,20 @@ meta = {
         "alter": "Amt für Wirtschaft und Tourismus GR, ständige Wohnbevölkerung 2024 (Tschiertschen-Praden zu Chur gezählt)",
         "sonne": "Eigene Modellrechnung: Gelände Copernicus GLO-30 und swisstopo, Sonnenstand NOAA; Ortsmitte des grössten Dorfs",
         "mittel": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Mittelschulen laut Amt für Höhere Bildung GR (inkl. private), dazu Schulen ausserhalb GR (TI, SG, GL, UR, FL; Auswahl nicht amtlich geprüft)",
+        "fr": "Amt für Wirtschaft und Tourismus GR, ständige Wohnbevölkerung 2024 nach Geschlecht (Tschiertschen-Praden zu Chur gezählt)",
         "gg": "Amt für Wirtschaft und Tourismus GR, data.gr.ch: Grenzgänger (dvs_awt_econ_20250513, Jahresmittel 2023) und Beschäftigte (dvs_awt_econ_20250812, 2023); Quote = Grenzgänger pro 100 Beschäftigte",
         "spital": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Spitäler auch ausserhalb GR",
         "ew": "BFS STATPOP, ständige Wohnbevölkerung 2025",
+    },
+    # clickable originals: [text in the source line, url]; checked 22.12.2026 (HTTP 200)
+    "links": {
+        "haus": [["Gebäude- und Wohnungsregister (GWR)", "https://www.housing-stat.ch/de/index.html"]],
+        "zwg": [["dvs_awt_soci_20260112", "https://data.gr.ch/explore/assets/dvs_awt_soci_20260112/"]],
+        "pop": [["Bevölkerungsperspektive Gemeinden 2025–2055", "https://www.gr.ch/DE/institutionen/verwaltung/dvs/are/dienstleistungen/grundlagen/Seiten/Bevoelkerungsperspektive2030.aspx"]],
+        "alter": [["ständige Wohnbevölkerung 2024", "https://data.gr.ch/explore/assets/dvs_awt_soci_202502111/"]],
+        "mittel": [["opentransportdata.swiss", "https://opentransportdata.swiss/de/"]],
+        "fr": [["ständige Wohnbevölkerung 2024", "https://data.gr.ch/explore/assets/dvs_awt_soci_202502111/"]],
+        "gg": [["dvs_awt_econ_20250513", "https://data.gr.ch/explore/assets/dvs_awt_econ_20250513/"], ["dvs_awt_econ_20250812", "https://data.gr.ch/explore/assets/dvs_awt_econ_20250812/"]],
     },
 }
 json.dump({"meta": meta, "gemeinden": sorted(G.values(), key=lambda g: g["name"])},

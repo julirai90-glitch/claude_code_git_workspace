@@ -32,7 +32,7 @@
     padding:6px 11px; cursor:pointer; white-space:nowrap; }
   .info a{ flex:none; font-size:.8rem; font-weight:700; color:var(--so); text-decoration:none; white-space:nowrap; }
   .info a:hover{ text-decoration:underline; }
-  .foot{ font-size:.7rem; color:var(--muted); margin-top:6px; }
+  .foot{ font-size:.7rem; color:var(--muted); margin-top:6px; } .foot a{ color:var(--so); }
 </style>
 </head>
 <body>
@@ -45,6 +45,9 @@
   <div class="foot" id="foot"></div>
 </div>
 <script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// escape a source text, then turn the listed parts into links to the original data
+const linkify = (s, ls) => (ls || []).reduce((h, [t, u]) => h.replace(esc(t), `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`), esc(s));
 const NF = (x, d=0) => x.toLocaleString("de-CH", {minimumFractionDigits:d, maximumFractionDigits:d}).replace(/\./g, d ? "," : "'").replace(/’/g,"'");
 const pct = x => NF(x, 1).replace(",0", "") + " %";
 const SEQ = ["#e4edf5", "#b3cce3", "#77a3cc", "#3a73a8", "#004070"];
@@ -64,17 +67,16 @@ const THEMES = [
   { key:"alter", unit:"in Jahren", chip:"Alter", q:"So alt sind die Einwohnerinnen und Einwohner im Schnitt, 2024",
     v:g=>g.alter, fmt:x=>NF(x)+" J.", br:[44,45,47,49], col:SEQ,
     say:g=>`im Schnitt <b>${NF(g.alter,1).replace(",0","")} Jahre</b> alt`, lo:"jünger", hi:"älter", src:"alter" },
-  { key:"mittel", unit:"in Minuten", chip:"Mittelschule", q:"So lange dauert es mit Bus und Bahn zur nächsten Mittelschule (ab dem Hauptort)",
-    v:g=>g.mittel_min, fmt:x=>NF(x)+" Min.", br:[20,30,45,65], col:SEQ,
-    say:g=>g.mittel_min==null ? `kein Wert für ${g.spital_ort}` : `<b>${NF(g.mittel_min)} Minuten</b> ab ${g.spital_ort} zur Mittelschule`,
-    lo:"kurz", hi:"lang", src:"mittel" },
+  { key:"fr", unit:"Frauen in Prozent der Einwohner", chip:"Frauen", q:"Anteil der Frauen an der Bevölkerung, 2024",
+    v:g=>g.fr_anteil, fmt:pct, br:[47,49,50,51], col:SEQ,
+    say:g=>`<b>${pct(g.fr_anteil)}</b> der Bevölkerung sind Frauen`, lo:"weniger Frauen", hi:"mehr Frauen", src:"fr" },
   { key:"gg", unit:"Grenzgänger pro 100 Beschäftigte", chip:"Grenzgänger", q:"Anteil der Grenzgängerinnen und Grenzgänger an den Beschäftigten, 2023",
     v:g=>g.gg_quote, fmt:pct, br:[0.5,2,10,30], col:SEQ,
     say:g=>g.gg_quote==null ? "nicht im Datensatz" : `<b>${pct(g.gg_quote)}</b> der Beschäftigten sind Grenzgänger`,
     lo:"wenige", hi:"viele", src:"gg" },
 ];
 const NODATA = "#d7d9dc";
-const ART = {"haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "gg": "https://www.suedostschweiz.ch/graubuenden/wo-die-grenzgaenger-die-wirtschaft-am-laufen-halten-1914070"};
+const ART = {"fr": "https://www.suedostschweiz.ch/graubuenden/wo-die-buendner-frauen-wohnen-und-welche-doerfer-gut-matchen-wuerden-1632109", "haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "gg": "https://www.suedostschweiz.ch/graubuenden/wo-die-grenzgaenger-die-wirtschaft-am-laufen-halten-1914070"};
 let chosen = null;
 let G = {}, GEO, theme = THEMES[0], sel = null, D;
 
@@ -93,8 +95,9 @@ function draw(){
   const lab = t.labs || [`unter ${n(t.br[0])}`, ...t.br.slice(0,-1).map((b,i)=>`${n(b)}–${n(t.br[i+1])}`), `ab ${n(t.br[t.br.length-1])}`];
   document.getElementById("legend").innerHTML = t.col.map((c,i)=>`<div class="sw"><i style="background:${c}"></i><span>${lab[i]}</span></div>`).join("")
     + `<div class="ends"><span>‹ ${t.lo}</span><span>${t.unit}</span><span>${t.hi} ›</span></div>`;
-  document.getElementById("foot").textContent = "Quelle: " + D.meta.quellen[t.src] + ". Gemeindegrenzen: swisstopo.";
+  document.getElementById("foot").innerHTML = "Quelle: " + linkify(D.meta.quellen[t.src], D.meta.links && D.meta.links[t.src]) + ". Gemeindegrenzen: swisstopo.";
   info();
+  if (typeof fit === "function") fit();  // source lines differ in length per theme
 }
 
 function info(){
