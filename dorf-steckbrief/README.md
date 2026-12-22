@@ -25,17 +25,17 @@ Spital-Werte (`spital_*`) bleiben in `daten.json`, werden aber nicht mehr angeze
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/"
   title="Graubünden in Zahlen: Ihre Gemeinde in sechs Zahlen" loading="lazy" scrolling="no" allowfullscreen
-  style="width:100%; height:960px; border:none; display:block;"></iframe>
+  style="width:100%; height:890px; border:none; display:block;"></iframe>
 ```
 Gemessen (sechs Testgemeinden, längste Namen): Inhalt 797 px bei 320 px Breite, 747 bei 360, 577 bei 760.
-960 px deckt alles (gemessen 22.12.2026: 955 px bei 320 px Breite, 804 px bei 760 px); 3D-Vorschau seit 22.12.2026 als breites Band unter den Kacheln.
+890 px deckt alles (gemessen 22.12.2026, ohne Titelzeilen: 879 px bei 320 px Breite, 754 px bei 760 px); 3D-Vorschau seit 22.12.2026 als breites Band unter den Kacheln.
 
 ## Kombiniertes Embed (Karte oben, Steckbrief darunter)
-`zusammen.html?embed`: ohne eigenen Titel, weiss; Karte 560 px, Steckbrief füllt den Rest. 1550 px (bei 320 px Breite braucht der Steckbrief 955 px, Rahmen 965 px).
+`zusammen.html?embed`: ohne eigenen Titel, weiss; Karte 560 px, Steckbrief füllt den Rest. 1510 px (Steckbrief-Rahmen dann 938 px; gemessener Höchstwert 879 px bei 320 px Breite).
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/dorf-steckbrief/zusammen.html?embed"
   title="Graubünden in Zahlen: Karte und Steckbrief der 100 Gemeinden" loading="lazy" scrolling="no" allowfullscreen
-  style="width:100%; height:1550px; border:none; display:block;"></iframe>
+  style="width:100%; height:1510px; border:none; display:block;"></iframe>
 ```
 Ohne `?embed` ist `zusammen.html` eine eigenständige Vorschauseite mit Titel.
 
