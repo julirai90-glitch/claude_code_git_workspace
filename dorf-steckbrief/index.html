@@ -102,7 +102,7 @@ function shareBars(g){
 }
 const TILES = [
   { key:"ew", big:g=>NF(g.ew2025), txt:g=>`Einwohner leben hier auf ${NF(g.km2,1)}&nbsp;km²`,
-    sub:g=>`Stand 2025. Prognose bis 2055: ${g.pop_delta>0?"+":g.pop_delta===0?"±":""}${pct(g.pop_delta).replace(" ","&nbsp;")}`, vis:shareBars },
+    sub:()=>"Stand 2025", vis:shareBars },
   { key:"haus", v:g=>g.haus_anteil, big:g=>pct(g.haus_anteil), txt:()=>"der Wohnhäuser wurden vor 1919 gebaut",
     sub:g=>`${NF(g.haus_vor1919)} von ${NF(g.haus_total)} Wohngebäuden`, fmt:pct },
   { key:"zwg", v:g=>g.zwg_anteil, big:g=>pct(g.zwg_anteil), txt:()=>"der Wohnungen sind Zweitwohnungen",
@@ -206,7 +206,7 @@ fetch("daten.json").then(r => r.json()).then(d => {
   DATA = d; G = d.gemeinden;
   SUM = { ew: G.reduce((n, g) => n + g.ew2025, 0), km2: G.reduce((n, g) => n + g.km2, 0) };
   SUM.max = Math.max(...G.flatMap(shares));  // both bars share one scale
-  const Q = d.meta.quellen, L = {ew:"Einwohnerzahl", km2:"Fläche", haus:"Alte Häuser", zwg:"Zweitwohnungen", pop:"Prognose 2055", alter:"Durchschnittsalter",
+  const Q = d.meta.quellen, L = {ew:"Einwohnerzahl", km2:"Fläche", haus:"Alte Häuser", zwg:"Zweitwohnungen", alter:"Durchschnittsalter",
     fr:"Frauenanteil", gg:"Grenzgänger"};
   document.getElementById("qbody").innerHTML = "<dl>" + Object.keys(L).map(k => `<dt>${L[k]}</dt><dd>${linkify(Q[k], d.meta.links && d.meta.links[k])}</dd>`).join("") +
     `</dl><p>Zusammengestellt am ${d.meta.stand.split("-").reverse().join(".")}.</p>`;
