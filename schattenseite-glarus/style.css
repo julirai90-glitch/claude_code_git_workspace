@@ -417,3 +417,8 @@ html.embed:not(.embed-karte):not(.embed-alles) body:not(.ready)::after { content
 .strip text.sel { fill: #fff; font: 600 12px var(--sans); paint-order: stroke; stroke: rgba(8,12,26,.95); stroke-width: 4px; pointer-events: none; }
 .embed-tag21 .search { position: relative; top: auto; left: auto; width: 100% !important; flex: none; margin: 0 0 6px; }
 .embed-tag21 .search ul { position: absolute; left: 0; right: 0; top: 100%; z-index: 10; }
+/* embed=liste: ten villages with the least sun on 21 December */
+.embed-liste .bil { --nm: 0px; --lab: 0px; margin-top: 12px; }
+.embed-liste .bil .row { grid-template-columns: 1fr auto; grid-template-areas: "nm lab" "bar bar"; row-gap: 4px; padding: 5px 0; }
+.embed-liste .bil .nm { grid-area: nm; } .embed-liste .bil .lab { grid-area: lab; padding-right: 6px; } .embed-liste .bil .bar { grid-area: bar; }
+.embed-liste .bil .axis i:last-child { border-left: 1px solid var(--line); } .embed-liste .bil .axis i:last-child span { left: 5px; right: auto; }

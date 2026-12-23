@@ -1210,6 +1210,7 @@ function bindControls() {
 
 // ---------- lists ----------
 function buildLists() {
+  if (EMBED === 'liste') return buildTopTen();       // Glarus has only 2 dark villages: the embed ranks the ten with the least sun
   const render = () => {
     const withHam = $('#with-ham').checked;
     const pool = places.filter(p => withHam || p.t !== 'hamlet');
@@ -1222,6 +1223,18 @@ function buildLists() {
   $('#gantt').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const r = e.target.closest('[data-id]'); if (r) { e.preventDefault(); r.click(); } } });
   $('#gantt').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) { const p = places.find(x => String(x.id) === r.dataset.id); stop(); select(p); $('#karte').scrollIntoView({ behavior: 'smooth' }); } });
   strip();
+}
+// embed=liste: the ten villages with the least direct sun on 21 December, bar = sun of the day without mountains.
+function buildTopTen() {
+  const box = $('#gantt'), v = places.filter(p => p.t !== 'hamlet').sort((a, b) => a.s.d21 - b.s.d21 || b.s.dark - a.s.dark || a.n.localeCompare(b.n)).slice(0, 10);
+  const max = Math.max(...v.map(p => p.s.d21flat)), pc = m => (m / max * 100).toFixed(2) + '%';
+  const ticks = [0, 2, 4, 6, 8].map(h => `<i style="left:${pc(h * 60)}"><span>${h} h</span></i>`).join('');
+  const row = p => { const s = p.s; return `<div class="row" data-id="${p.id}" tabindex="0"><div class="nm">${p.n}</div><div class="bar"><b class="sun" style="width:${pc(s.d21)}"></b><b class="shade" style="left:${pc(s.d21)};right:auto;width:${pc(s.d21flat - s.d21)}"></b></div><div class="lab">${s.d21 ? hm(s.d21) : 'keine Sonne'}${s.dark ? ` <span>${s.dark} Tage lang</span>` : ''}</div></div>`; };
+  box.className = 'bil';
+  box.innerHTML = `<h4 class="bil-h">Die zehn Dörfer mit der wenigsten direkten Sonne am 21. Dezember</h4><div class="bil-main"><div class="axis">${ticks}</div>${v.map(row).join('')}</div><div class="bil-leg"><span><i class="k sun"></i>direkte Sonne</span><span><i class="k shade"></i>von Bergen verdeckt</span><span class="muted">bei wolkenlosem Himmel</span></div>`;
+  const pick = e => { const r = e.target.closest('[data-id]'); if (r) { stop(); select(places.find(x => String(x.id) === r.dataset.id)); } };
+  box.addEventListener('click', pick);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e); } });
 }
 const G0 = dayIndexOf(10, 15), G1 = dayIndexOf(3, 1);
 function gantt(list, edge) {
