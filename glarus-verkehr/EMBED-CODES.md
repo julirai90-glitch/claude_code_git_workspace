@@ -30,7 +30,7 @@ Titel und Abschnittsüberschriften stehen im CMS. Die Quellenzeile steht im Embe
 ```html
 <iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=autos" title="Autos und Einwohner im Kanton Glarus seit 2005" scrolling="no" loading="lazy" style="width:100%;height:340px;border:0;display:block"></iframe>
 ```
-## 7. Zeitleiste Umfahrung (1080 px, optional: auf dem Handy sehr lang; bei Breiten unter 350 px kann das Ende abgeschnitten werden)
+## 7. Zeitleiste Umfahrung (1000 px, optional; reicht ab etwa 270 px Breite, auf breiten Bildschirmen bleibt unten grauer Leerraum)
 ```html
-<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=zeitleiste" title="Umfahrung Näfels und Netstal: Entscheide und Pläne seit 1971" scrolling="no" loading="lazy" style="width:100%;height:1080px;border:0;display:block"></iframe>
+<iframe src="https://julirai90-glitch.github.io/claude_code_git_workspace/glarus-verkehr/index.html?embed=zeitleiste" title="Umfahrung Näfels und Netstal: Entscheide und Pläne seit 1971" scrolling="no" loading="lazy" style="width:100%;height:1000px;border:0;display:block"></iframe>
 ```

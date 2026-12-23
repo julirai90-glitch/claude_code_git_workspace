@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:#fff;height:100%}
+  html,body{margin:0;padding:0;background:transparent;height:100%}
   body{font-family:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;color:#14202a;font-size:13px;overflow:hidden}
-  .frame{display:flex;flex-direction:column;height:100%;padding:8px 4px 4px;max-width:696px;margin:0 auto}
+  .frame{background:#fff;display:flex;flex-direction:column;height:100%;padding:8px 4px 4px;max-width:696px;margin:0 auto}
   .chart{flex:1;min-height:0;position:relative}
   .chart svg{display:block;overflow:visible}
   text{font-family:inherit}
@@ -40,6 +40,7 @@
   .tl .d{position:relative;flex:0 0 12px}
   .tl .d b{position:absolute;left:0;top:2px;width:12px;height:12px;border-radius:50%;border:2px solid;background:#fff;z-index:1}
   .tl .t{flex:1;min-width:0}
+  @media (max-width:420px){.tl{font-size:13px;line-height:1.25}.tl li{gap:8px;padding-bottom:8px}.tl li:before{left:41px}.tl .y{flex:0 0 32px;font-size:13px}.tl .t small{font-size:11px}}
   .tl .t small{display:block;font-size:11.5px;color:#71838f;margin-top:1px}
 </style>
 </head>
@@ -53,6 +54,7 @@ const PL=(p,c,w,d)=>`<polyline fill="none" stroke="${c}" stroke-width="${w}" str
 const SV=(W,H,label,b)=>`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${b}</svg>`;
 const URLS={"mem": "https://www.landsgemeinde.gl.ch/traktandum/2009-05-03/16", "lg97": "https://www.landsgemeinde.gl.ch/landsgemeinde/1997-05-04", "lg01": "https://www.landsgemeinde.gl.ch/landsgemeinde/2001-05-06", "gl26": "https://www.gl.ch/public-newsroom.html/31/newsroomnews/15986/title/verkehr-kanton-fordert-die-umfahrung-netstal-glarus-bis", "gl2611": "https://www.gl.ch/public-newsroom.html/31/newsroomnews/16549/title/neuer-anschluss-in-netstal-soll-kreisel-wiggispark-entlasten", "gl23": "https://www.gl.ch/public-newsroom.html/31/newsroomnews/8599/title/querspange-netstal-er%C3%B6ffnet-und-f%C3%BCr-den-verkehr-freigegeben", "g24": "https://www.glarus24.ch/artikel/stichstrasse-eroeffnet-und-fuer-den-verkehr-freigegeben-2434459", "astra": "https://www.astra.admin.ch/de/geologische-sondierbohrungen-fuer-die-umfahrung-naefels", "pres": "https://www.gl.ch/public/upload/assets/53780/20240315_Ergebnisse%20Verkehrserhebungen%20Querspange.pdf?fp=1", "ber": "https://www.astra.admin.ch/dam/it/sd-web/ncqtY6XQFxD1/Verkehrsentwicklung%20und%20Verf%C3%BCgbarkeit%20der%20Nationalstrassen%20Jahresbericht%202025.pdf", "bfsfz": "https://dam-api.bfs.admin.ch/hub/api/dam/assets/36852325/master", "bfsew": "https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-0102020000_101/"};
 const A_=(k,t)=>`<a href="${URLS[k]}" target="_blank" rel="noopener">${t}</a>`;
+const hrs=W=>W<340?[6,12,18]:[6,10,14,18,22];
 const nf=v=>String(v).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
 const HIT=(x,y,w,h,tip,o={})=>`<rect class="hit${o.bar?' b':''}" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" fill="transparent" data-tip="${esc(tip).replace(/"/g,'&quot;')}"${o.gx!=null?` data-gx="${o.gx.toFixed(1)}" data-g1="${o.g1}" data-g2="${o.g2}" data-dots="${o.dots}"`:''}/>`;
 const strips=(xs,y0,h,tipf,dotf,g1,g2)=>xs.map((x,i)=>{const a=i?(xs[i-1]+x)/2:x-(xs[1]-x)/2, b=i<xs.length-1?(x+xs[i+1])/2:x+(x-xs[i-1])/2; return HIT(a,y0,b-a,h,tipf(i),{gx:x,g1,g2,dots:dotf(i)});}).join('');
@@ -116,9 +118,9 @@ function tempo(W,H){
   s+=PL(D.negative.t.map((t,i)=>[x(mm(i)),y(t)]),BLUE,2.5)+PL(D.positive.t.map((t,i)=>[x(mm(i)),y(t)]),ORANGE,2.5);
   const lo=a=>a.reduce((k,v,i)=>v<a[k]?i:k,0), ln=lo(D.negative.t), pe=D.positive.t.slice(48).reduce((k,v,i,a)=>v<a[k]?i:k,0)+48;
   s+=`<circle cx="${x(mm(ln))}" cy="${y(D.negative.t[ln])}" r="4.5" fill="${BLUE}"/><circle cx="${x(mm(pe))}" cy="${y(D.positive.t[pe])}" r="4.5" fill="${ORANGE}"/>`;
-  s+=T(x(mm(ln))+9,y(D.negative.t[ln])+4,`Richtung Näfels: ${f1(D.negative.t[ln])} km/h`,{b:1,f:BLUE,h:1});
-  s+=T(x(mm(pe))-8,y(D.positive.t[pe])+22,`Richtung Glarus: ${f1(D.positive.t[pe])} km/h`,{b:1,f:ORANGE,a:'end',h:1});
-  [6,10,14,18,22].forEach(h=>{s+=T(x(h*60),H-6,h+':00',{s:12,f:INK3,a:'middle'});});
+  s+=T(x(mm(ln))+9,y(D.negative.t[ln])+4,`${W<340?'Näfels':'Richtung Näfels'}: ${f1(D.negative.t[ln])} km/h`,{b:1,f:BLUE,h:1});
+  s+=T(x(mm(pe))-8,y(D.positive.t[pe])+22,`${W<340?'Glarus':'Richtung Glarus'}: ${f1(D.positive.t[pe])} km/h`,{b:1,f:ORANGE,a:'end',h:1});
+  hrs(W).forEach(h=>{s+=T(x(h*60),H-6,h+':00',{s:12,f:INK3,a:'middle'});});
   s+=strips(D.positive.t.map((t,i)=>x(mm(i))),mt,ph,i=>`${hm(mm(i))}–${hm(mm(i)+15)} Uhr|Richtung Glarus: ${D.positive.t[i].toFixed(1).replace('.',',')} km/h|Richtung Näfels: ${D.negative.t[i].toFixed(1).replace('.',',')} km/h|(Mittel von 30 Werktagen)`,i=>`${x(mm(i))},${y(D.positive.t[i])},${ORANGE};${x(mm(i))},${y(D.negative.t[i])},${BLUE}`,mt,mt+ph);
   return SV(W,H,'Tempo bei Glarus: zur Stosszeit rund 40 statt 45 km/h, am Morgen Richtung Näfels bis 33 km/h',s);
 }
@@ -140,14 +142,14 @@ function tagesgang(W,H){
   const D=TAGES;
   const ml=40,mr=10,mt=44,mb=24,pw=W-ml-mr,ph=H-mt-mb,x=m=>ml+(m-300)/1020*pw,y=f=>mt+ph-f/1200*ph,mm=i=>300+i*15;
   ['positive','negative'].forEach(d=>{if(D[d].f.length!==68)throw new Error('len')});
-  let s=L(4,9,24,9,ORANGE,2,'5 3')+T(30,13,"Grenze laut Kanton: rund 1'000 Fahrzeuge pro Stunde",{s:12,f:INK2});
+  let s=L(4,9,24,9,ORANGE,2,'5 3')+T(30,13,W<340?"Grenze des Kantons: ca. 1'000 pro Stunde":"Grenze laut Kanton: rund 1'000 Fahrzeuge pro Stunde",{s:12,f:INK2});
   s+=T(4,mt-8,'Fahrzeuge pro Stunde, Werktage',{f:INK2});
   [[420,540,'7–9 Uhr'],[960,1080,'16–18 Uhr']].forEach(([a,b,t])=>{s+=`<rect x="${x(a)}" y="${mt}" width="${x(b)-x(a)}" height="${ph}" fill="#f1f4f6"/>`+T((x(a)+x(b))/2,mt+ph-6,t,{s:12,f:INK3,a:'middle'});});
   [0,500,1000].forEach(v=>{s+=L(ml,y(v),W-mr,y(v),v===0?'#8c9aa5':RULE)+T(ml-6,y(v)+4,v>=1000?fmt(v):v,{s:12,f:INK3,a:'end'});});
   s+=L(ml,y(1000),W-mr,y(1000),ORANGE,1.5,'5 3');
   s+=PL(D.negative.f.map((f,i)=>[x(mm(i)),y(f)]),BLUE,2.5)+PL(D.positive.f.map((f,i)=>[x(mm(i)),y(f)]),ORANGE,2.5);
   s+=T(x(465)+7,y(949)-4,'Richtung Näfels',{b:1,f:BLUE,h:1})+T(x(990)-5,y(1043)-8,'Richtung Glarus',{b:1,f:ORANGE,a:'end',h:1});
-  [6,10,14,18,22].forEach(h=>{s+=T(x(h*60),H-6,h+':00',{s:12,f:INK3,a:'middle'});});
+  hrs(W).forEach(h=>{s+=T(x(h*60),H-6,h+':00',{s:12,f:INK3,a:'middle'});});
   const hm=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
   s+=strips(D.positive.f.map((f,i)=>x(mm(i))),mt,ph,i=>`${hm(mm(i))}–${hm(mm(i)+15)} Uhr|Richtung Glarus: ${nf(D.positive.f[i])} pro Stunde|Richtung Näfels: ${nf(D.negative.f[i])} pro Stunde|(Mittel von 30 Werktagen)`,i=>`${x(mm(i))},${y(D.positive.f[i])},${ORANGE};${x(mm(i))},${y(D.negative.f[i])},${BLUE}`,mt,mt+ph);
   return SV(W,H,'Glarus N: Spitzen von rund 1000 Fahrzeugen pro Stunde und Richtung',s);
@@ -188,14 +190,14 @@ function zeitleiste(){
    R.map(r=>{const c=TY[r[1]][1];return `<li class="${r[1]}"><div class="y">${r[0]}</div><div class="d"><b style="border-color:${c};${r[1]==='g'?'':'background:'+c}"></b></div><div class="t">${esc(r[2])}<small>${r[3]}</small></div></li>`;}).join('')+`</ol></div>`;
 }
 const CH={
- staustunden:{f:staustunden,h:340,src:'Quelle: '+A_('ber','Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025»')+'. Gezählt wird jede Stunde mit Stau oder stockendem Verkehr zwischen Zubringer Näfels und Glarus. Die gefahrenen Kilometer blieben gleich: jedes Jahr 68 bis 69 Millionen.'},
- zubringer:{f:zubringer,h:340,src:'Quelle: Kanton Glarus, Antwort vom 21.12.2026 (Zählstellen des Astra am Autobahnzubringer Oberurnen und vor dem Landsgemeindekreisel in Glarus); Fahrzeuge pro Werktag, Montag bis Freitag.'},
+ staustunden:{f:staustunden,h:340,src:'Quelle: '+A_('ber','Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025»')+'. Gezählt wird jede Stunde mit Stau oder stockendem Verkehr. Gefahrene Kilometer: jedes Jahr 68 bis 69 Millionen.'},
+ zubringer:{f:zubringer,h:340,src:'Quelle: Kanton Glarus, Antwort vom 21.12.2026 (Zählstellen Zubringer Oberurnen und Glarus vor dem Landsgemeindekreisel); Fahrzeuge pro Werktag, Mo–Fr.'},
  fahrzeiten:{f:fahrzeiten,h:400,src:'Quelle: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'; Fahrzeit auf der Nationalstrasse zur Spitzenstunde, je eine Erhebungswoche (andere Jahreszeit: mit Vorbehalt).'},
- tempo:{f:tempo,h:380,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt.'},
+ tempo:{f:tempo,h:380,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), Auswertung der Redaktion. Richtungen nicht amtlich bestätigt.'},
  spitzenstunde:{f:spitzenstunde,h:360,src:'Quelle: Astra, Verkehrszählung Glarus N (Zählstelle 394), stärkste Stunde im Mittel aller Werktage (Mo–Fr) des Jahres; Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'.'},
- tagesgang:{f:tagesgang,h:410,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), je Viertelstunde; Auswertung der Redaktion. Zuordnung der Richtungen nicht amtlich bestätigt. Grenze: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'.'},
- autos:{f:autos,h:340,src:'Quelle: Bundesamt für Statistik: '+A_('bfsfz','Strassenfahrzeuge')+', '+A_('bfsew','Bevölkerung')+'. Der Knick 2006 (−755 Autos) steht so in den Daten; die Ursache ist ungeklärt.'},
- zeitleiste:{f:null,h:1080,html:zeitleiste,src:'Quellen: Belege je Eintrag verlinkt.'}
+ tagesgang:{f:tagesgang,h:410,src:'Quelle: Verkehrszählung Glarus N, 30 Werktage (6.11.–20.12.2026), Auswertung der Redaktion; Richtungen nicht amtlich bestätigt. Grenze: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'.'},
+ autos:{f:autos,h:340,src:'Quelle: Bundesamt für Statistik: '+A_('bfsfz','Strassenfahrzeuge')+', '+A_('bfsew','Bevölkerung')+'. 2006: −755 Autos, Ursache ungeklärt.'},
+ zeitleiste:{f:null,h:1000,html:zeitleiste,src:'Quellen: Belege je Eintrag verlinkt.'}
 };
 function draw(root,name){
   const c=CH[name], ch=root.querySelector('.chart'), pl=ch.firstElementChild;
@@ -206,6 +208,7 @@ function draw(root,name){
 function mount(name,page){
   const c=CH[name], d=document.createElement('div'); d.className='frame';
   if(page)d.style.height=c.h+'px';
+  if(c.html)d.style.height='auto';
   d.innerHTML=`<div class="chart"><div class="plot"></div></div><p class="src">${c.src}</p>`; document.body.appendChild(d); return d;
 }
 const q=new URLSearchParams(location.search).get('embed'), page=!(q&&CH[q]);

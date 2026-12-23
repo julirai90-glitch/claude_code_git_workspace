@@ -28,3 +28,6 @@ Siebtes Embed `tempo`: mittleres Tempo je Viertelstunde bei Glarus N, Mittel von
 ## Quellenlinks (22.12.2026)
 Quellenzeilen und Zeitleisten-Belege sind verlinkt (Neuer Tab, alle Adressen am 22.12.2026 mit HTTP 200 geprüft): ASTRA-Bericht «Verkehrsentwicklung und Verkehrsfluss 2025» (PDF), Kanton-Präsentation 15.3.2024 (PDF), BFS (Fahrzeuge, Bevölkerung), Landsgemeinde-Seiten 1997/2001/2009, gl.ch-Medienmitteilungen 8599/15986/16549, glarus24 (Stichstrasse), ASTRA-Mitteilung 30.5.2024. Nicht verlinkbar (kein öffentlicher Link): Antwort des Kantons vom 21.12.2026, eigene Verkehrszählungs-Auswertung.
 gl.ch-Meldung 25.11.2026 im Original gelesen: Zaunweg-Anschluss (Baugesuch eingereicht, Bau Frühjahr 2027 vorgesehen, zunächst Testbetrieb), «Als besonderer Engpass gilt der Kreisel Wiggispark», «Zwischen Näfels und Netstal wird eine Busspur umgesetzt».
+
+## Schmale Breite im CMS (23.12.2026)
+Im Südostschweiz-CMS ist der Embed-Kasten nur ca. 290 px breit (Screenshot Julian 23.12.): Tests nun bei 288 px. Zeitleiste bei 288 px ca. 950 px hoch, Iframe-Höhe daher 1000 px (reicht ab ca. 270 px Breite); kompaktere Schrift unter 420 px. Seite hat transparenten Hintergrund; bei der Zeitleiste endet die weisse Karte mit dem Inhalt, der Rest bleibt grau. Quellenzeilen gekürzt, Achsenbeschriftung bei schmaler Breite reduziert (6/12/18 Uhr).
