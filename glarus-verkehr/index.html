@@ -190,7 +190,7 @@ function zeitleiste(){
    R.map(r=>{const c=TY[r[1]][1];return `<li class="${r[1]}"><div class="y">${r[0]}</div><div class="d"><b style="border-color:${c};${r[1]==='g'?'':'background:'+c}"></b></div><div class="t">${esc(r[2])}<small>${r[3]}</small></div></li>`;}).join('')+`</ol></div>`;
 }
 const CH={
- staustunden:{f:staustunden,h:340,src:'Quelle: '+A_('ber','Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025»')+'. Gezählt wird jede Stunde mit Stau oder stockendem Verkehr. Gefahrene Kilometer: jedes Jahr 68 bis 69 Millionen.'},
+ staustunden:{f:staustunden,h:340,src:'Quelle: '+A_('ber','Bundesamt für Strassen (Astra), «Verkehrsentwicklung und Verkehrsfluss 2025»')+'. Gezählt wird jede Stunde mit Stau oder stockendem Verkehr.'},
  zubringer:{f:zubringer,h:340,src:'Quelle: Kanton Glarus, Antwort vom 21.12.2026 (Zählstellen Zubringer Oberurnen und Glarus vor dem Landsgemeindekreisel); Fahrzeuge pro Werktag, Mo–Fr.'},
  fahrzeiten:{f:fahrzeiten,h:400,src:'Quelle: '+A_('pres','Kanton Glarus, Präsentation vom 15.3.2024')+'; Fahrzeit auf der Nationalstrasse zur Spitzenstunde, je eine Erhebungswoche (andere Jahreszeit: mit Vorbehalt).'},
  tempo:{f:tempo,h:380,src:'Quelle: Verkehrszählung Glarus N, Mittel von 30 Werktagen (6.11.–20.12.2026), Auswertung der Redaktion. Richtungen nicht amtlich bestätigt.'},
