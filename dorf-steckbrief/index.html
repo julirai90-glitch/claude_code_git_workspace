@@ -20,10 +20,9 @@
   .sugg button:hover,.sugg button.act{ background:#eef3f8; }
   .head{ display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin:14px 0 8px; flex-wrap:wrap; }
   .head h2{ margin:0; font-size:1.5rem; color:var(--so); }
-  .head .ew{ color:var(--muted); font-size:.9rem; }
   .head{ flex-wrap:nowrap; } .head > div{ min-width:0; }
-  /* 3D button as a full-width preview banner below the tiles, so readers see what opens */
-  .btn3d{ position:relative; display:block; width:100%; height:170px; margin-top:10px; padding:0; border:0; border-radius:10px; overflow:hidden; cursor:pointer;
+  /* 3D button as a full-width preview banner above the tiles, so readers see what opens */
+  .btn3d{ position:relative; display:block; width:100%; height:170px; margin-bottom:10px; padding:0; border:0; border-radius:10px; overflow:hidden; cursor:pointer;
     background:#e9ecef; box-shadow:0 1px 3px rgba(0,0,0,.18); font:inherit; }
   .btn3d img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform .3s; }
   .btn3d:hover img{ transform:scale(1.04); }
@@ -42,6 +41,10 @@
   .ends{ display:flex; justify-content:space-between; font-size:.68rem; color:var(--muted); gap:6px; }
   .ends span:last-child{ text-align:right; }
   .ends b{ font-weight:600; }
+  .bh{ font-size:.7rem; color:var(--muted); }
+  .bl{ display:flex; justify-content:space-between; gap:6px; font-size:.74rem; margin-top:4px; }
+  .bt{ height:6px; margin-top:1px; background:#eef0f2; border-radius:3px; overflow:hidden; }
+  .bt i{ display:block; height:100%; } .b1{ background:var(--so); } .b2{ background:#77a3cc; }
   .art{ font-size:.74rem; color:var(--so); font-weight:600; margin-top:5px; text-decoration:none; }
   .art:hover{ text-decoration:underline; }
   .foot{ display:flex; justify-content:space-between; gap:10px; font-size:.72rem; color:var(--muted); margin-top:10px; }
@@ -50,7 +53,7 @@
     .wrap{ padding:10px 10px 8px; } .grid{ gap:8px; }
     .tile{ min-height:0; padding:8px 9px 6px; } .big{ font-size:1.32rem; }
     .txt{ font-size:.82rem; } .sub{ font-size:.7rem; } .ends{ font-size:.64rem; }
-    .head{ margin:10px 0 6px; } .head h2{ font-size:1.3rem; } .btn3d{ height:140px; margin-top:8px; } .btn3d span{ font-size:.85rem; padding:5px 10px; }
+    .head{ margin:10px 0 6px; } .head h2{ font-size:1.3rem; } .btn3d{ height:140px; margin-bottom:8px; } .btn3d span{ font-size:.85rem; padding:5px 10px; }
   }
   .overlay{ display:none; position:fixed; inset:0; z-index:100; background:#fff; flex-direction:column; }
   .overlay.open{ display:flex; }
@@ -69,10 +72,10 @@
     <div class="sugg" id="sugg" role="listbox"></div>
   </div>
   <div class="head">
-    <div><h2 id="gname">…</h2><div class="ew" id="gew"></div></div>
+    <div><h2 id="gname">…</h2></div>
   </div>
-  <div class="grid" id="grid"></div>
   <button class="btn3d" id="b3d" type="button" aria-label="Ihr Dorf in 3D öffnen"><img id="i3d" alt=""><span>Ihr Dorf in 3D ›</span></button>
+  <div class="grid" id="grid"></div>
   <div class="foot">
     <span>Jeder Punkt ist eine der 100 Bündner Gemeinden.</span>
     <button type="button" id="bq">Quellen und Stand</button>
@@ -88,13 +91,22 @@ const pct = x => NF(x, 1).replace(",0", "") + " %";
 const round100 = n => n >= 1000 ? Math.round(n/100)*100 : Math.round(n/10)*10;
 
 // Tile definitions: value getter, texts, source key
+// the first tile answers "how big is it?": two shares of the canton instead of the dot strip
+// (on a dot strip Chur would push all other municipalities to the left edge)
+const share = x => NF(x, x < 0.1 ? 2 : 1) + "&nbsp;%";
+const shares = g => [100 * g.ew2025 / SUM.ew, 100 * g.km2 / SUM.km2];
+function shareBars(g){
+  const row = (label, x, cls) => `<div class="bl"><span>${label}</span><b>${share(x)}</b></div><div class="bt"><i class="${cls}" style="width:${Math.max(1, 100 * x / SUM.max).toFixed(1)}%"></i></div>`;
+  const [ew, km2] = shares(g);
+  return `<div class="strip"><div class="bh">Anteil am Kanton</div>${row("Bevölkerung", ew, "b1")}${row("Fläche", km2, "b2")}</div>`;
+}
 const TILES = [
+  { key:"ew", big:g=>NF(g.ew2025), txt:g=>`Einwohner leben hier auf ${NF(g.km2,1)}&nbsp;km²`,
+    sub:g=>`Stand 2025. Prognose bis 2055: ${g.pop_delta>0?"+":g.pop_delta===0?"±":""}${pct(g.pop_delta).replace(" ","&nbsp;")}`, vis:shareBars },
   { key:"haus", v:g=>g.haus_anteil, big:g=>pct(g.haus_anteil), txt:()=>"der Wohnhäuser wurden vor 1919 gebaut",
     sub:g=>`${NF(g.haus_vor1919)} von ${NF(g.haus_total)} Wohngebäuden`, fmt:pct },
   { key:"zwg", v:g=>g.zwg_anteil, big:g=>pct(g.zwg_anteil), txt:()=>"der Wohnungen sind Zweitwohnungen",
     sub:()=>"Stand März 2026", fmt:pct },
-  { key:"pop", v:g=>g.pop_delta, big:g=>(g.pop_delta>0?"+":g.pop_delta===0?"±":"")+pct(g.pop_delta), txt:()=>"Einwohner bis 2055 (Prognose)",
-    sub:g=>`2055 rund ${NF(round100(g.pop2055))} Einwohner, Szenario mittel`, fmt:x=>(x>0?"+":x===0?"±":"")+pct(x) },
   { key:"alter", v:g=>g.alter, big:g=>NF(g.alter,1).replace(",0","")+" Jahre", txt:()=>"alt sind die Einwohnerinnen und Einwohner im Schnitt",
     sub:()=>"Stand 2024", fmt:x=>NF(x,1).replace(",0","")+" J." },
   { key:"fr", v:g=>g.fr_anteil, big:g=>pct(g.fr_anteil), txt:()=>"der Bevölkerung sind Frauen",
@@ -107,7 +119,7 @@ const TILES = [
 // published Südostschweiz articles per tile (verified 20.12.2026 via sitemap, HTTP 200)
 const ART = {"fr": "https://www.suedostschweiz.ch/graubuenden/wo-die-buendner-frauen-wohnen-und-welche-doerfer-gut-matchen-wuerden-1632109", "haus": "https://www.suedostschweiz.ch/graubuenden/graubuendens-haeuser-atlas-so-alt-ist-ihr-dorf-2261766", "zwg": "https://www.suedostschweiz.ch/graubuenden/fast-jede-zweite-wohnung-ist-eine-zweitwohnung-auch-in-ihrem-dorf-1645568", "alter": "https://www.suedostschweiz.ch/graubuenden/daten-serie-nr-4-wo-gr-altert-und-welches-dorf-immer-juenger-wird-1620723", "gg": "https://www.suedostschweiz.ch/graubuenden/wo-die-grenzgaenger-die-wirtschaft-am-laufen-halten-1914070"};
 
-let DATA, G = [], cur;
+let DATA, G = [], SUM, cur;
 
 function strip(t, g){
   const vals = G.map(x => [t.v(x), x]).filter(a => a[0] != null);
@@ -128,9 +140,8 @@ const linkify = (s, ls) => (ls || []).reduce((h, [t, u]) => h.replace(esc(t), `<
 function show(g, fromOutside){
   cur = g;
   document.getElementById("gname").textContent = g.name;
-  document.getElementById("gew").textContent = NF(g.ew2025) + " Einwohnerinnen und Einwohner (2025)";
   document.getElementById("grid").innerHTML = TILES.map(t => `<div class="tile">
-      <div class="big">${t.big(g)}</div><div class="txt">${t.txt(g)}</div><div class="sub">${t.sub(g)}</div>${strip(t, g)}${ART[t.key] ? `<a class="art" href="${ART[t.key]}" target="_blank" rel="noopener">Zum Artikel ›</a>` : ""}</div>`).join("");
+      <div class="big">${t.big(g)}</div><div class="txt">${t.txt(g)}</div><div class="sub">${t.sub(g)}</div>${t.vis ? t.vis(g) : strip(t, g)}${ART[t.key] ? `<a class="art" href="${ART[t.key]}" target="_blank" rel="noopener">Zum Artikel ›</a>` : ""}</div>`).join("");
   document.getElementById("b3d").style.display = g.d3 ? "" : "none";
   if (g.d3) document.getElementById("i3d").src = `vorschau/${g.bfs}.jpg`;
   try { sessionStorage.setItem("dorf-steckbrief", g.bfs); } catch(e) {}
@@ -193,8 +204,10 @@ if (bc) bc.onmessage = e => { const g = e.data && e.data.from !== "steckbrief" &
 
 fetch("daten.json").then(r => r.json()).then(d => {
   DATA = d; G = d.gemeinden;
-  const Q = d.meta.quellen, L = {haus:"Alte Häuser", zwg:"Zweitwohnungen", pop:"Einwohner 2055", alter:"Durchschnittsalter",
-    fr:"Frauenanteil", gg:"Grenzgänger", ew:"Einwohnerzahl"};
+  SUM = { ew: G.reduce((n, g) => n + g.ew2025, 0), km2: G.reduce((n, g) => n + g.km2, 0) };
+  SUM.max = Math.max(...G.flatMap(shares));  // both bars share one scale
+  const Q = d.meta.quellen, L = {ew:"Einwohnerzahl", km2:"Fläche", haus:"Alte Häuser", zwg:"Zweitwohnungen", pop:"Prognose 2055", alter:"Durchschnittsalter",
+    fr:"Frauenanteil", gg:"Grenzgänger"};
   document.getElementById("qbody").innerHTML = "<dl>" + Object.keys(L).map(k => `<dt>${L[k]}</dt><dd>${linkify(Q[k], d.meta.links && d.meta.links[k])}</dd>`).join("") +
     `</dl><p>Zusammengestellt am ${d.meta.stand.split("-").reverse().join(".")}.</p>`;
   let start = null; try { start = sessionStorage.getItem("dorf-steckbrief"); } catch(e) {}

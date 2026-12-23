@@ -53,7 +53,7 @@ const pct = x => NF(x, 1).replace(",0", "") + " %";
 const SEQ = ["#e4edf5", "#b3cce3", "#77a3cc", "#3a73a8", "#004070"];
 const DIV = ["#b5462e", "#e8a28c", "#eef0f2", "#86aed3", "#004070"];
 
-// themes = the six profile tiles; breaks are fixed, rounded values (each class holds roughly a fifth)
+// themes = five profile tiles plus the 2055 forecast; breaks are fixed, rounded values (each class holds roughly a fifth)
 const THEMES = [
   { key:"haus", unit:"in Prozent", chip:"Alte Häuser", q:"Anteil der Wohnhäuser, die vor 1919 gebaut wurden",
     v:g=>g.haus_anteil, fmt:pct, br:[20,27,35,42], col:SEQ,

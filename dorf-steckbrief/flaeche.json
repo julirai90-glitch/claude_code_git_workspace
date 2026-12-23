@@ -1,0 +1,506 @@
+{
+"quelle": "swisstopo swissBOUNDARIES3D, Attribut gemflaeche (api3.geo.admin.ch)",
+"abruf": "2026-12-23",
+"gemeinden": {
+"3506": {
+"name": "Vaz/Obervaz",
+"ha": 4251.0,
+"jahr": 2027
+},
+"3513": {
+"name": "Lantsch/Lenz",
+"ha": 2181.0,
+"jahr": 2027
+},
+"3514": {
+"name": "Schmitten (GR)",
+"ha": 1135.0,
+"jahr": 2027
+},
+"3542": {
+"name": "Albula/Alvra",
+"ha": 9393.0,
+"jahr": 2027
+},
+"3543": {
+"name": "Surses",
+"ha": 32377.0,
+"jahr": 2027
+},
+"3544": {
+"name": "Bergün Filisur",
+"ha": 19014.0,
+"jahr": 2027
+},
+"3551": {
+"name": "Brusio",
+"ha": 4630.0,
+"jahr": 2027
+},
+"3561": {
+"name": "Poschiavo",
+"ha": 19101.0,
+"jahr": 2027
+},
+"3572": {
+"name": "Falera",
+"ha": 2236.0,
+"jahr": 2027
+},
+"3575": {
+"name": "Laax",
+"ha": 3172.0,
+"jahr": 2027
+},
+"3581": {
+"name": "Sagogn",
+"ha": 692.0,
+"jahr": 2027
+},
+"3582": {
+"name": "Schluein",
+"ha": 479.0,
+"jahr": 2027
+},
+"3603": {
+"name": "Vals",
+"ha": 17556.0,
+"jahr": 2027
+},
+"3618": {
+"name": "Lumnezia",
+"ha": 16547.0,
+"jahr": 2027
+},
+"3619": {
+"name": "Ilanz/Glion",
+"ha": 13348.0,
+"jahr": 2027
+},
+"3633": {
+"name": "Fürstenau",
+"ha": 132.0,
+"jahr": 2027
+},
+"3637": {
+"name": "Rothenbrunnen",
+"ha": 311.0,
+"jahr": 2027
+},
+"3638": {
+"name": "Scharans",
+"ha": 1429.0,
+"jahr": 2027
+},
+"3640": {
+"name": "Sils im Domleschg",
+"ha": 928.0,
+"jahr": 2027
+},
+"3661": {
+"name": "Cazis",
+"ha": 3118.0,
+"jahr": 2027
+},
+"3662": {
+"name": "Flerden",
+"ha": 609.0,
+"jahr": 2027
+},
+"3663": {
+"name": "Masein",
+"ha": 420.0,
+"jahr": 2027
+},
+"3668": {
+"name": "Thusis",
+"ha": 1677.0,
+"jahr": 2027
+},
+"3669": {
+"name": "Tschappina",
+"ha": 2467.0,
+"jahr": 2027
+},
+"3670": {
+"name": "Urmein",
+"ha": 432.0,
+"jahr": 2027
+},
+"3672": {
+"name": "Safiental",
+"ha": 15142.0,
+"jahr": 2027
+},
+"3673": {
+"name": "Domleschg",
+"ha": 4594.0,
+"jahr": 2027
+},
+"3681": {
+"name": "Avers",
+"ha": 9314.0,
+"jahr": 2027
+},
+"3695": {
+"name": "Sufers",
+"ha": 3462.0,
+"jahr": 2027
+},
+"3701": {
+"name": "Andeer",
+"ha": 4630.0,
+"jahr": 2027
+},
+"3711": {
+"name": "Rongellen",
+"ha": 202.0,
+"jahr": 2027
+},
+"3712": {
+"name": "Zillis-Reischen",
+"ha": 2448.0,
+"jahr": 2027
+},
+"3713": {
+"name": "Ferrera",
+"ha": 7546.0,
+"jahr": 2027
+},
+"3714": {
+"name": "Rheinwald",
+"ha": 13681.0,
+"jahr": 2027
+},
+"3715": {
+"name": "Muntogna da Schons",
+"ha": 5359.0,
+"jahr": 2027
+},
+"3721": {
+"name": "Bonaduz",
+"ha": 1440.0,
+"jahr": 2027
+},
+"3722": {
+"name": "Domat/Ems",
+"ha": 2422.0,
+"jahr": 2027
+},
+"3723": {
+"name": "Rhäzüns",
+"ha": 1337.0,
+"jahr": 2027
+},
+"3731": {
+"name": "Felsberg",
+"ha": 1340.0,
+"jahr": 2027
+},
+"3732": {
+"name": "Flims",
+"ha": 5050.0,
+"jahr": 2027
+},
+"3733": {
+"name": "Tamins",
+"ha": 4074.0,
+"jahr": 2027
+},
+"3734": {
+"name": "Trin",
+"ha": 4717.0,
+"jahr": 2027
+},
+"3746": {
+"name": "Zernez",
+"ha": 34404.0,
+"jahr": 2027
+},
+"3752": {
+"name": "Samnaun",
+"ha": 5628.0,
+"jahr": 2027
+},
+"3762": {
+"name": "Scuol",
+"ha": 43861.0,
+"jahr": 2027
+},
+"3764": {
+"name": "Valsot",
+"ha": 15895.0,
+"jahr": 2027
+},
+"3781": {
+"name": "Bever",
+"ha": 4575.0,
+"jahr": 2027
+},
+"3782": {
+"name": "Celerina/Schlarigna",
+"ha": 2402.0,
+"jahr": 2027
+},
+"3783": {
+"name": "Madulain",
+"ha": 1628.0,
+"jahr": 2027
+},
+"3784": {
+"name": "Pontresina",
+"ha": 11818.0,
+"jahr": 2027
+},
+"3785": {
+"name": "La Punt Chamues-ch",
+"ha": 6328.0,
+"jahr": 2027
+},
+"3786": {
+"name": "Samedan",
+"ha": 11379.0,
+"jahr": 2027
+},
+"3787": {
+"name": "St. Moritz",
+"ha": 2869.0,
+"jahr": 2027
+},
+"3788": {
+"name": "S-chanf",
+"ha": 13803.0,
+"jahr": 2027
+},
+"3789": {
+"name": "Sils im Engadin/Segl",
+"ha": 6358.0,
+"jahr": 2027
+},
+"3790": {
+"name": "Silvaplana",
+"ha": 4477.0,
+"jahr": 2027
+},
+"3791": {
+"name": "Zuoz",
+"ha": 6578.0,
+"jahr": 2027
+},
+"3792": {
+"name": "Bregaglia",
+"ha": 25142.0,
+"jahr": 2027
+},
+"3804": {
+"name": "Buseno",
+"ha": 1115.0,
+"jahr": 2027
+},
+"3805": {
+"name": "Castaneda",
+"ha": 396.0,
+"jahr": 2027
+},
+"3808": {
+"name": "Rossa",
+"ha": 5889.0,
+"jahr": 2027
+},
+"3810": {
+"name": "Santa Maria in Calanca",
+"ha": 931.0,
+"jahr": 2027
+},
+"3821": {
+"name": "Lostallo",
+"ha": 5087.0,
+"jahr": 2027
+},
+"3822": {
+"name": "Mesocco",
+"ha": 16477.0,
+"jahr": 2027
+},
+"3823": {
+"name": "Soazza",
+"ha": 4642.0,
+"jahr": 2027
+},
+"3831": {
+"name": "Cama",
+"ha": 1499.0,
+"jahr": 2027
+},
+"3832": {
+"name": "Grono",
+"ha": 3712.0,
+"jahr": 2027
+},
+"3834": {
+"name": "Roveredo (GR)",
+"ha": 3880.0,
+"jahr": 2027
+},
+"3835": {
+"name": "San Vittore",
+"ha": 2206.0,
+"jahr": 2027
+},
+"3837": {
+"name": "Calanca",
+"ha": 3772.0,
+"jahr": 2027
+},
+"3847": {
+"name": "Val Müstair",
+"ha": 19865.0,
+"jahr": 2027
+},
+"3851": {
+"name": "Davos",
+"ha": 28400.0,
+"jahr": 2027
+},
+"3861": {
+"name": "Fideris",
+"ha": 2536.0,
+"jahr": 2027
+},
+"3862": {
+"name": "Furna",
+"ha": 3332.0,
+"jahr": 2027
+},
+"3863": {
+"name": "Jenaz",
+"ha": 2591.0,
+"jahr": 2027
+},
+"3871": {
+"name": "Klosters",
+"ha": 21980.0,
+"jahr": 2027
+},
+"3881": {
+"name": "Conters im Prättigau",
+"ha": 1840.0,
+"jahr": 2027
+},
+"3882": {
+"name": "Küblis",
+"ha": 814.0,
+"jahr": 2027
+},
+"3891": {
+"name": "Luzein",
+"ha": 8388.0,
+"jahr": 2027
+},
+"3901": {
+"name": "Chur",
+"ha": 8199.0,
+"jahr": 2027
+},
+"3911": {
+"name": "Churwalden",
+"ha": 4853.0,
+"jahr": 2027
+},
+"3921": {
+"name": "Arosa",
+"ha": 15478.0,
+"jahr": 2027
+},
+"3945": {
+"name": "Trimmis",
+"ha": 4287.0,
+"jahr": 2027
+},
+"3946": {
+"name": "Untervaz",
+"ha": 2772.0,
+"jahr": 2027
+},
+"3947": {
+"name": "Zizers",
+"ha": 1101.0,
+"jahr": 2027
+},
+"3951": {
+"name": "Fläsch",
+"ha": 1994.0,
+"jahr": 2027
+},
+"3952": {
+"name": "Jenins",
+"ha": 1054.0,
+"jahr": 2027
+},
+"3953": {
+"name": "Maienfeld",
+"ha": 3233.0,
+"jahr": 2027
+},
+"3954": {
+"name": "Malans",
+"ha": 1140.0,
+"jahr": 2027
+},
+"3955": {
+"name": "Landquart",
+"ha": 1886.0,
+"jahr": 2027
+},
+"3961": {
+"name": "Grüsch",
+"ha": 4330.0,
+"jahr": 2027
+},
+"3962": {
+"name": "Schiers",
+"ha": 6166.0,
+"jahr": 2027
+},
+"3972": {
+"name": "Seewis im Prättigau",
+"ha": 4963.0,
+"jahr": 2027
+},
+"3981": {
+"name": "Breil/Brigels",
+"ha": 9658.0,
+"jahr": 2027
+},
+"3982": {
+"name": "Disentis/Mustér",
+"ha": 9099.0,
+"jahr": 2027
+},
+"3983": {
+"name": "Medel (Lucmagn)",
+"ha": 13622.0,
+"jahr": 2027
+},
+"3985": {
+"name": "Sumvitg",
+"ha": 10188.0,
+"jahr": 2027
+},
+"3986": {
+"name": "Tujetsch",
+"ha": 13391.0,
+"jahr": 2027
+},
+"3987": {
+"name": "Trun",
+"ha": 5190.0,
+"jahr": 2027
+},
+"3988": {
+"name": "Obersaxen Mundaun",
+"ha": 7036.0,
+"jahr": 2027
+}
+}
+}

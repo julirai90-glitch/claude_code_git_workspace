@@ -28,6 +28,11 @@ for g in atlas["gemeinden"]:
     }
 assert len(G) == 100, len(G)
 
+# --- official area (fetch_flaeche.py); atlas "flaeche_km2" is simplified for the map -> not used ---
+flaeche = load("dorf-steckbrief/flaeche.json")
+for b, f in flaeche["gemeinden"].items():
+    G[int(b)]["km2"] = round(f["ha"] / 100, 1)
+
 # --- 3D: own model folder or shared viewer ---------------------------------
 ort3d = {m["bfs"]: m["ordner"] for m in atlas["modelle"]}
 ort3dname = {m["bfs"]: m["name"] for m in atlas["modelle"]}
@@ -126,8 +131,8 @@ for name, x in load("ausgaben/08-grenzgaenger/grenzgaenger_compact.json")["pro_g
 
 # --- checks -----------------------------------------------------------------
 # every source must cover all 100 municipalities (a gap would otherwise only show as "ohne Wert")
-for k in ["zwg_anteil", "pop_delta", "alter", "sonne_ort", "spital_ort"]:
-    gaps = [g["name"] for g in G.values() if k not in g]
+for k in ["ew2025", "km2", "zwg_anteil", "pop_delta", "alter", "sonne_ort", "spital_ort"]:
+    gaps = [g["name"] for g in G.values() if g.get(k) is None]
     assert not gaps, f"{k}: keine Zeile in der Quelle fuer {gaps}"
 laax = next(g for g in G.values() if g["name"] == "Laax")
 assert (laax["haus_vor1919"], laax["haus_total"]) == (62, 942), laax  # STAND-2026-12-17.md
@@ -148,7 +153,7 @@ json.dump({"w": round(W, 2), "h": round(H, 2), "quelle": atlas["meta"]["quelle_g
           open(OUT.parent / "geo.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 meta = {
-    "stand": "2026-12-20",
+    "stand": "2026-12-23",
     "quellen": {
         "haus": "BFS, Gebäude- und Wohnungsregister (GWR), Export Kanton GR vom 20.11.2026; nur Wohngebäude mit Bauperiode",
         "zwg": "Amt für Wirtschaft und Tourismus GR, data.gr.ch (dvs_awt_soci_20260112), März 2026",
@@ -160,6 +165,7 @@ meta = {
         "gg": "Amt für Wirtschaft und Tourismus GR, data.gr.ch: Grenzgänger (dvs_awt_econ_20250513, Jahresmittel 2023) und Beschäftigte (dvs_awt_econ_20250812, 2023); Quote = Grenzgänger pro 100 Beschäftigte",
         "spital": "Eigene Modellrechnung: Fahrplan 2027 (opentransportdata.swiss), Dienstag 19.1.2027, Ankunft bis 08:00; Spitäler auch ausserhalb GR",
         "ew": "BFS STATPOP, ständige Wohnbevölkerung 2025",
+        "km2": "swisstopo, swissBOUNDARIES3D, Gemeindefläche inklusive Seen, Abruf vom " + ".".join(str(int(x)) for x in reversed(flaeche["abruf"].split("-"))),
     },
     # clickable originals: [text in the source line, url]; checked 22.12.2026 (HTTP 200)
     "links": {
