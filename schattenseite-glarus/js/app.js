@@ -414,7 +414,6 @@ function buildLists() {
     $('#gantt').innerHTML = gantt(dark, false) + (edge.length ? `<h4 class="edge-h">Grenzfälle <span>– laut Rechnung täglich etwas Sonne, bei 0,5° höherem Horizont aber nicht</span></h4>` + gantt(edge, true) : '');
     $('#gantt-n').textContent = `${dark.length} ${withHam ? 'Orte' : 'Dörfer'}`;
   };
-  if (EMBED === 'liste') $('#with-ham').checked = true;      // Glarus has only 2 dark villages: the list embed shows the hamlets too
   $('#with-ham').addEventListener('change', render); render();
   $('#gantt').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const r = e.target.closest('[data-id]'); if (r) { e.preventDefault(); r.click(); } } });
   $('#gantt').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) { const p = places.find(x => String(x.id) === r.dataset.id); stop(); select(p); $('#karte').scrollIntoView({ behavior: 'smooth' }); } });
