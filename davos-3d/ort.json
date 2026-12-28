@@ -3,23 +3,23 @@
   "bfs": 3851,
   "boundary_year": "aktuell",
   "clip": [
-    2778500,
-    1181500,
-    2787000,
-    1189500
+    2771000,
+    1173500,
+    2788500,
+    1192500
   ],
   "terrain_km": [
-    2776,
-    2789,
-    1179,
-    1192
+    2770,
+    2790,
+    1173,
+    1193
   ],
   "start": [
     2781839,
     1185061
   ],
   "start_note": "Bushaltestelle Davos Platz, Bahnhof (geo.admin SearchServer)",
-  "area_text": "Davos Platz und Davos Dorf – ein Ausschnitt von etwa 8,5 × 8 km aus der Gemeinde Davos (284 km²); Frauenkirch, Glaris, Monstein, Wiesen und die Seitentäler fehlen",
+  "area_text": "Davos Platz und Dorf, Wolfgang, Laret, Clavadel, Frauenkirch, Glaris, Monstein und Wiesen – ein Ausschnitt von 17,5 × 19 km aus der Gemeinde Davos (284 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village"
@@ -35,6 +35,36 @@
       "railway_station",
       "Davos Dorf",
       "Bahnhof Davos Dorf"
+    ],
+    [
+      "railway_station",
+      "Davos Wiesen",
+      "Bahnhof Davos Wiesen"
+    ],
+    [
+      "railway_station",
+      "Davos Monstein",
+      "Bahnhof Davos Monstein"
+    ],
+    [
+      "railway_station",
+      "Davos Frauenkirch",
+      "Bahnhof Davos Frauenkirch"
+    ],
+    [
+      "railway_station",
+      "Davos Glaris",
+      "Bahnhof Davos Glaris"
+    ],
+    [
+      "railway_station",
+      "Davos Wolfgang",
+      "Bahnhof Davos Wolfgang"
+    ],
+    [
+      "railway_station",
+      "Davos Laret",
+      "Bahnhof Davos Laret"
     ],
     [
       "stadium",
