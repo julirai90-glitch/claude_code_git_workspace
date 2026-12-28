@@ -3,23 +3,23 @@
   "bfs": 3871,
   "boundary_year": "aktuell",
   "clip": [
-    2784000,
+    2779000,
     1191500,
     2789500,
-    1196500
+    1200000
   ],
   "terrain_km": [
-    2782,
-    2792,
-    1189,
-    1199
+    2777,
+    2790,
+    1188,
+    1201
   ],
   "start": [
     2786201,
     1193774
   ],
   "start_note": "Bushaltestelle Klosters Platz, Bahnhof (geo.admin SearchServer)",
-  "area_text": "Klosters Platz, Klosters Dorf und Monbiel – ein Ausschnitt von 5,5 × 5 km aus der Gemeinde Klosters (rund 220 km²); Serneus, Saas, Küblis und die übrigen Fraktionen fehlen",
+  "area_text": "Klosters Platz, Klosters Dorf, Monbiel, Serneus, Mezzaselva und Saas – ein Ausschnitt von 10,5 × 8,5 km aus der Gemeinde Klosters (rund 220 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village"
@@ -35,6 +35,11 @@
       "railway_station",
       "Klosters Dorf",
       "Bahnhof Klosters Dorf"
+    ],
+    [
+      "railway_station",
+      "Saas im Prättigau",
+      "Bahnhof Saas"
     ],
     [
       "swimming_pool",
