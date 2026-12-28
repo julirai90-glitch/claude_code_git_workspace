@@ -4,16 +4,16 @@
  "bfs": 3764,
  "boundary_year": "aktuell",
  "clip": [
-  2824800,
-  1192300,
-  2831100,
-  1198200
+  2822700,
+  1190300,
+  2832200,
+  1203300
  ],
  "terrain_km": [
-  2823,
-  2833,
-  1190,
-  1200
+  2821,
+  2834,
+  1188,
+  1205
  ],
  "start": [
   2828468,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Valsot: Siedlungsausschnitt von 6,3 × 5,9 km (56 % der Gebäude) aus der Gemeinde (159.2 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Valsot: Ausschnitt von 9,5 × 13,0 km (97 % der Gebäude) aus der Gemeinde (159,2 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

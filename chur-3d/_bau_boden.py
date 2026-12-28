@@ -31,8 +31,9 @@ T = json.load(open(os.path.join(HERE, "gelaende.json")))
 # texture covers the terrain mesh exactly: first to last cell centre
 W0 = T["west"] + T["cell"] / 2
 N0 = T["north"] - T["cell"] / 2
-SIZE = (T["cols"] - 1) * T["cell"]
-PX = OUT * SS / SIZE  # pixels per metre
+SIZE_E, SIZE_N = (T["cols"] - 1) * T["cell"], (T["rows"] - 1) * T["cell"]
+PX = OUT * SS / max(SIZE_E, SIZE_N)  # pixels per metre (longer side = OUT px)
+OUT_W, OUT_H = round(SIZE_E * PX / SS), round(SIZE_N * PX / SS)
 
 to_lv95 = Transformer.from_crs(4326, 2056, always_xy=True)
 to_wgs = Transformer.from_crs(2056, 4326, always_xy=True)
@@ -59,7 +60,7 @@ RAIL = (150, 146, 140)
 
 def tiles():
     lo0, la1 = to_wgs.transform(W0, N0)
-    lo1, la0 = to_wgs.transform(W0 + SIZE, N0 - SIZE)
+    lo1, la0 = to_wgs.transform(W0 + SIZE_E, N0 - SIZE_N)
     n = 2 ** Z
     tx = lambda lo: int((lo + 180) / 360 * n)
     ty = lambda la: int((1 - math.asinh(math.tan(math.radians(la))) / math.pi) / 2 * n)
@@ -110,7 +111,7 @@ def lines(geom):
 
 def main():
     os.makedirs(CACHE, exist_ok=True)
-    img = Image.new("RGB", (OUT * SS, OUT * SS), BG)
+    img = Image.new("RGB", (OUT_W * SS, OUT_H * SS), BG)
     d = ImageDraw.Draw(img)
     data = [(x, y, load(x, y)) for x, y in tiles()]
     print(len(data), "tiles")
@@ -168,7 +169,7 @@ def main():
     write_places(data)
     if LIST:
         return
-    img = img.resize((OUT, OUT), Image.LANCZOS)
+    img = img.resize((OUT_W, OUT_H), Image.LANCZOS)
     img.save(os.path.join(HERE, "boden.jpg"), quality=82, optimize=True, progressive=True)
     print("boden.jpg", os.path.getsize(os.path.join(HERE, "boden.jpg")) // 1024, "KB")
 
@@ -179,7 +180,7 @@ def write_places(data):
     ox, oy = g["origin_lv95"]
     from shapely.geometry import MultiPolygon
     area = MultiPolygon([Polygon([(x + ox, y + oy) for x, y in ring]) for ring in g.get("areas", [g["area"]])])
-    out, seen = [], set()
+    out, seen = [], []
     for x, y, t in data:
         for layer in ("place", "poi"):
             if layer not in t:
@@ -202,9 +203,10 @@ def write_places(data):
                     label, kind = LANDMARKS[(pr.get("subclass"), pr["name"])], "l"
                 else:
                     continue
-                if label in seen:  # stations etc. appear once per tile and per platform
+                # stations etc. appear once per tile and per platform; the same name far away is another place
+                if any(l == label and (kind == "l" or math.hypot(e - a, n - b) < 1500) for l, a, b in seen):
                     continue
-                seen.add(label)
+                seen.append((label, e, n))
                 out.append({"t": label, "k": kind, "e": round(e), "n": round(n)})
     json.dump(out, open(os.path.join(HERE, "orte.json"), "w"), ensure_ascii=False, indent=0)
     print(len(out), "labels")

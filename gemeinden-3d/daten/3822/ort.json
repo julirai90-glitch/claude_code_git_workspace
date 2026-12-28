@@ -4,16 +4,16 @@
  "bfs": 3822,
  "boundary_year": "aktuell",
  "clip": [
-  2735100,
-  1136600,
+  2733800,
+  1136400,
   2740400,
-  1143000
+  1148000
  ],
  "terrain_km": [
-  2733,
+  2732,
   2742,
-  1135,
-  1145
+  1134,
+  1150
  ],
  "start": [
   2738184,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Mesocco: Siedlungsausschnitt von 5,3 × 6,4 km (67 % der Gebäude) aus der Gemeinde (164.9 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Mesocco: Ausschnitt von 6,6 × 11,6 km (97 % der Gebäude) aus der Gemeinde (164,9 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

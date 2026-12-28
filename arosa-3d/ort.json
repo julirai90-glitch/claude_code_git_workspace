@@ -3,16 +3,16 @@
   "bfs": 3921,
   "boundary_year": "aktuell",
   "clip": [
-    2769500,
+    2764100,
     1181500,
-    2774000,
-    1186000
+    2777200,
+    1192400
   ],
   "terrain_km": [
-    2767,
-    2776,
-    1179,
-    1188
+    2762,
+    2779,
+    1180,
+    1194
   ],
   "start": [
     2771099,
@@ -20,7 +20,7 @@
   ],
   "start_zoom": 0.75,
   "start_note": "Bushaltestelle Arosa, Bahnhof (geo.admin SearchServer)",
-  "area_text": "Arosa mit Innerarosa, Maran, Prätschli und Litzirüti – ein Ausschnitt von 4,5 × 4,5 km aus der Gemeinde Arosa (rund 155 km²); Langwies, Peist und die übrigen Schanfigger Fraktionen fehlen",
+  "area_text": "Arosa mit Litzirüti, Langwies, Peist, St. Peter, Pagig, Molinis, Castiel, Lüen und Calfreisen – ein Ausschnitt von 13,1 × 10,9 km aus der Gemeinde Arosa (rund 154 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village",
@@ -52,6 +52,31 @@
       "stadium",
       "Sport- und Kongresszentrum Arosa",
       "Sport- und Kongresszentrum"
+    ],
+    [
+      "railway_station",
+      "Lüen-Castiel",
+      "Bahnhof Lüen-Castiel"
+    ],
+    [
+      "railway_station",
+      "St. Peter-Molinis",
+      "Bahnhof St. Peter-Molinis"
+    ],
+    [
+      "railway_station",
+      "Peist",
+      "Bahnhof Peist"
+    ],
+    [
+      "railway_station",
+      "Langwies GR",
+      "Bahnhof Langwies"
+    ],
+    [
+      "railway_station",
+      "Litzirüti",
+      "Bahnhof Litzirüti"
     ]
   ]
 }

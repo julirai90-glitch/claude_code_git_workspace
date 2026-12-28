@@ -3,16 +3,16 @@
   "bfs": 3732,
   "boundary_year": "aktuell",
   "clip": [
-    2738500,
-    1186500,
-    2743000,
-    1190500
+    2738000,
+    1185600,
+    2744200,
+    1191900
   ],
   "terrain_km": [
     2736,
-    2745,
+    2746,
     1184,
-    1193
+    1194
   ],
   "start": [
     2741042,
@@ -20,7 +20,7 @@
   ],
   "start_zoom": 0.75,
   "start_note": "Bushaltestelle Flims Dorf, Post (geo.admin SearchServer)",
-  "area_text": "Flims Dorf, Flims Waldhaus und Fidaz – ein Ausschnitt von 4,5 × 4 km aus der Gemeinde Flims (rund 50 km²)",
+  "area_text": "Flims Dorf, Flims Waldhaus und Fidaz – ein Ausschnitt von 6,2 × 6,3 km aus der Gemeinde Flims (rund 51 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village",

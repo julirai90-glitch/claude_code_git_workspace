@@ -4,16 +4,16 @@
  "bfs": 3788,
  "boundary_year": "aktuell",
  "clip": [
-  2793700,
+  2789400,
   1162800,
-  2798800,
-  1168900
+  2798900,
+  1172300
  ],
  "terrain_km": [
-  2792,
+  2787,
   2801,
   1161,
-  1171
+  1174
  ],
  "start": [
   2795311,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "S-chanf: Siedlungsausschnitt von 5,1 × 6,1 km (85 % der Gebäude) aus der Gemeinde (138.3 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "S-chanf: Ausschnitt von 9,5 × 9,5 km (97 % der Gebäude) aus der Gemeinde (138,3 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

@@ -4,16 +4,16 @@
  "bfs": 3661,
  "boundary_year": "aktuell",
  "clip": [
-  2748000,
+  2747400,
   1174600,
   2753300,
-  1179300
+  1181700
  ],
  "terrain_km": [
-  2746,
+  2745,
   2755,
   1173,
-  1181
+  1184
  ],
  "start": [
   2751668,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Cazis: Siedlungsausschnitt von 5,3 × 4,7 km (89 % der Gebäude) aus der Gemeinde (31.3 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Cazis: Ausschnitt von 5,9 × 7,1 km (99 % der Gebäude) aus der Gemeinde (31,3 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

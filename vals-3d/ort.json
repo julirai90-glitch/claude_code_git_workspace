@@ -3,23 +3,23 @@
   "bfs": 3603,
   "boundary_year": "aktuell",
   "clip": [
-    2732000,
-    1162500,
-    2735000,
-    1166500
+    2728500,
+    1159300,
+    2735700,
+    1171100
   ],
   "terrain_km": [
-    2730,
-    2737,
-    1160,
-    1169
+    2727,
+    2738,
+    1157,
+    1173
   ],
   "start": [
     2733337,
     1164374
   ],
   "start_note": "Quartierteil Platz, Vals (geo.admin SearchServer)",
-  "area_text": "Vals Platz mit Umgebung – ein Ausschnitt von 3 × 4 km aus der Gemeinde Vals (rund 175 km²)",
+  "area_text": "Vals Platz mit Umgebung und St. Martin – ein Ausschnitt von 7,2 × 11,8 km aus der Gemeinde Vals (rund 176 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village",

@@ -69,6 +69,8 @@ def boundary():
         r["properties"]["is_current_jahr"] if CFG["boundary_year"] == "aktuell"
         else r["properties"]["jahr"] == CFG["boundary_year"])]
     full = shape(hit[0]["geometry"])
+    if not full.is_valid:  # some boundaries have self-touching rings (e.g. Zizers)
+        full = shapely.make_valid(full)
     area = full.intersection(box(*CFG["clip"])) if CFG.get("clip") else full
     return full, area
 
@@ -236,8 +238,17 @@ def tri_polys(geom):
     return out
 
 
+def safe_isect(a, b):
+    """a ∩ b; falls back to a fixed precision grid when GEOS reports a non-noded intersection (Zizers)."""
+    try:
+        return a.intersection(b)
+    except shapely.errors.GEOSException:
+        return shapely.intersection(a.buffer(0), b.buffer(0), grid_size=0.001)
+
+
 def split_solid(tris, cells, foot):
     """Cut a solid's triangles along the cells and close every piece with party walls."""
+    cells = [C if C.is_valid else shapely.make_valid(C) for C in cells]  # invalid cell polygons made GEOS fail (Zizers)
     nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     ln = np.linalg.norm(nrm, axis=1)
     keep = ln > 1e-6
@@ -256,7 +267,11 @@ def split_solid(tris, cells, foot):
                 if C.contains(P):
                     pieces[k].append(t)
                     break
-                for q in tri_polys(P.intersection(C)):
+                try:
+                    part = P.intersection(C)
+                except shapely.errors.GEOSException:
+                    part = P.buffer(0).intersection(C.buffer(0))
+                for q in tri_polys(part):
                     z = (d - n[0] * q[:, 0] - n[1] * q[:, 1]) / n[2]
                     pieces[k].append(np.column_stack([q, z]))
             continue
@@ -313,15 +328,25 @@ def load_gwr():
     codes = {}
     for r in csv.DictReader(open(os.path.join(root, "kodes_codes_codici.csv"), encoding="utf-8"), delimiter="\t"):
         codes[(r["CMERKM"], r["CECODID"])] = r["CODTXTKD"]
-    addr = defaultdict(list)
+    entrances = defaultdict(list)
     for r in csv.DictReader(open(os.path.join(root, "eingang_entree_entrata.csv"), encoding="utf-8"), delimiter="\t"):
         if r.get("STRNAME"):
-            addr[r["EGID"]].append(f'{r["STRNAME"]} {r.get("DEINR", "")}'.strip())
+            entrances[r["EGID"]].append((f'{r["STRNAME"]} {r.get("DEINR", "")}'.strip(), r.get("DPLZNAME", "")))
     rows = []
     for r in csv.DictReader(open(os.path.join(root, "gebaeude_batiment_edificio.csv"), encoding="utf-8"), delimiter="\t"):
         if r["GGDENR"] != str(CFG["bfs"]) or not r["GKODE"]:
             continue
         rows.append(r)
+    # same street and number in several villages of a municipality (Klosters: Bahnhofstrasse 1): add the village
+    villages = defaultdict(set)
+    for r in rows:
+        if r["GSTAT"] == "1004":
+            for a, v in entrances.get(r["EGID"], []):
+                villages[a].add(v)
+    addr = defaultdict(list)
+    for r in rows:
+        for a, v in entrances.get(r["EGID"], []):
+            addr[r["EGID"]].append(f"{a} ({v})" if len(villages[a]) > 1 and v else a)
     return rows, codes, addr
 
 
@@ -375,6 +400,9 @@ def main():
     for s, (year, href) in sorted(found.items()):
         root = fetch_unzip(href, f"sb3d_{year}_{s}.gdb.zip")
         gdb = [os.path.join(root, d) for d in os.listdir(root) if d.endswith(".gdb")][0]
+        if "Building_solid" not in fiona.listlayers(gdb):  # sheet without buildings (border)
+            print("sheet without buildings:", gdb)
+            continue
         with fiona.open(gdb, layer="Building_solid") as src:
             for f in src:
                 p = f["properties"]
@@ -415,7 +443,7 @@ def main():
             n_split += 1
             for (g, e), c, t in zip(inside, cells, split_solid(b["tris"], cells, foot)):
                 if len(t):
-                    units.append({"tris": t, "foot": c.intersection(foot), "egids": [e] if e else [],
+                    units.append({"tris": t, "foot": safe_isect(c, foot), "egids": [e] if e else [],
                                   "split": True, "b": b})
         else:
             units.append({"tris": b["tris"], "foot": foot, "egids": [e for _, e, _ in over if e],

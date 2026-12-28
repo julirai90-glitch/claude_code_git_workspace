@@ -7,13 +7,13 @@
   2747700,
   1187300,
   2752400,
-  1191600
+  1195000
  ],
  "terrain_km": [
   2746,
   2754,
   1185,
-  1194
+  1197
  ],
  "start": [
   2749860,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 0.9,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Tamins: Siedlungsausschnitt von 4,7 × 4,3 km (80 % der Gebäude) aus der Gemeinde (40.5 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Tamins: Ausschnitt von 4,7 × 7,7 km (99 % der Gebäude) aus der Gemeinde (40,5 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

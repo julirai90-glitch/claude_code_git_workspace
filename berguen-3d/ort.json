@@ -4,16 +4,16 @@
   "bfs": 3544,
   "boundary_year": "aktuell",
   "clip": [
-    2775500,
-    1165500,
-    2778500,
-    1168000
+    2769000,
+    1162100,
+    2783500,
+    1174500
   ],
   "terrain_km": [
-    2773,
-    2781,
-    1163,
-    1171
+    2767,
+    2785,
+    1160,
+    1176
   ],
   "start": [
     2776803,
@@ -21,7 +21,7 @@
   ],
   "start_zoom": 0.45,
   "start_note": "Ort Bergün/Bravuogn (swisstopo-Ortsnamen, geo.admin SearchServer)",
-  "area_text": "Bergün/Bravuogn mit Latsch – ein Ausschnitt von 3 × 2,5 km aus der Gemeinde Bergün Filisur (seit 2018); Filisur, Stugl und Preda fehlen",
+  "area_text": "Bergün, Latsch, Stugl, Preda und Filisur – ein Ausschnitt von 14,5 × 12,4 km aus der Gemeinde Bergün Filisur (rund 190 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village",
@@ -38,6 +38,16 @@
       "swimming_pool",
       "Freibad Bergün",
       "Freibad"
+    ],
+    [
+      "railway_station",
+      "Filisur",
+      "Bahnhof Filisur"
+    ],
+    [
+      "railway_station",
+      "Preda",
+      "Bahnhof Preda"
     ]
   ],
   "start_year": 1919

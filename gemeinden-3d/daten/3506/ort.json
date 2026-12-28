@@ -4,16 +4,16 @@
  "bfs": 3506,
  "boundary_year": "aktuell",
  "clip": [
-  2758200,
-  1174100,
+  2757400,
+  1171800,
   2765200,
-  1180500
+  1180800
  ],
  "terrain_km": [
-  2756,
+  2755,
   2767,
-  1172,
-  1182
+  1170,
+  1183
  ],
  "start": [
   2761705,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Vaz/Obervaz: Siedlungsausschnitt von 7,0 × 6,4 km (83 % der Gebäude) aus der Gemeinde (42.5 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Vaz/Obervaz: Ausschnitt von 7,8 × 9,0 km (99 % der Gebäude) aus der Gemeinde (42,5 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

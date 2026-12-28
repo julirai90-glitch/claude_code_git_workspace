@@ -4,16 +4,16 @@
  "bfs": 3961,
  "boundary_year": "aktuell",
  "clip": [
-  2765100,
-  1202500,
-  2772300,
-  1208900
+  2763900,
+  1199000,
+  2772500,
+  1209800
  ],
  "terrain_km": [
-  2763,
+  2762,
   2774,
-  1201,
-  1211
+  1197,
+  1212
  ],
  "start": [
   2768766,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Grüsch: Siedlungsausschnitt von 7,2 × 6,4 km (85 % der Gebäude) aus der Gemeinde (43.6 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Grüsch: Ausschnitt von 8,6 × 10,8 km (99 % der Gebäude) aus der Gemeinde (43,6 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

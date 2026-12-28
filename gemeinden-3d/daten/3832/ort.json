@@ -6,14 +6,14 @@
  "clip": [
   2730900,
   1121200,
-  2735400,
-  1126300
+  2738300,
+  1128300
  ],
  "terrain_km": [
   2729,
-  2737,
+  2740,
   1119,
-  1128
+  1130
  ],
  "start": [
   2732020,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Grono: Siedlungsausschnitt von 4,5 × 5,1 km (91 % der Gebäude) aus der Gemeinde (37.5 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Grono: Ausschnitt von 7,4 × 7,1 km (99 % der Gebäude) aus der Gemeinde (37,5 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

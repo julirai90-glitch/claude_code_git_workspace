@@ -4,15 +4,15 @@
  "bfs": 3985,
  "boundary_year": "aktuell",
  "clip": [
-  2711400,
-  1173000,
-  2717100,
+  2711200,
+  1170000,
+  2718100,
   1179400
  ],
  "terrain_km": [
   2709,
-  2719,
-  1171,
+  2720,
+  1168,
   1181
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Sumvitg: Siedlungsausschnitt von 5,7 × 6,4 km (90 % der Gebäude) aus der Gemeinde (101.9 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Sumvitg: Ausschnitt von 6,9 × 9,4 km (98 % der Gebäude) aus der Gemeinde (101,9 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

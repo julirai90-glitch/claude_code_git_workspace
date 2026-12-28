@@ -6,14 +6,14 @@
  "clip": [
   2737800,
   1183000,
-  2740500,
-  1185100
+  2742500,
+  1185900
  ],
  "terrain_km": [
   2736,
-  2742,
+  2744,
   1181,
-  1187
+  1188
  ],
  "start": [
   2739067,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 0.7,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Sagogn: Siedlungsausschnitt von 2,7 × 2,1 km (93 % der Gebäude) aus der Gemeinde (6.9 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Sagogn: Ausschnitt von 4,7 × 2,9 km (99 % der Gebäude) aus der Gemeinde (6,9 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

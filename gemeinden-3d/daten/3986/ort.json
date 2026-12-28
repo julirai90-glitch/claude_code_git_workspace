@@ -4,15 +4,15 @@
  "bfs": 3986,
  "boundary_year": "aktuell",
  "clip": [
-  2698500,
-  1167700,
+  2693900,
+  1166500,
   2704800,
   1173700
  ],
  "terrain_km": [
-  2697,
+  2692,
   2707,
-  1166,
+  1165,
   1176
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Tujetsch: Siedlungsausschnitt von 6,3 × 6,0 km (87 % der Gebäude) aus der Gemeinde (133.6 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Tujetsch: Ausschnitt von 10,9 × 7,2 km (99 % der Gebäude) aus der Gemeinde (133,6 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

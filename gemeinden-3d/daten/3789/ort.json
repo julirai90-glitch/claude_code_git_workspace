@@ -4,15 +4,15 @@
  "bfs": 3789,
  "boundary_year": "aktuell",
  "clip": [
-  2775200,
-  1142200,
+  2774100,
+  1140700,
   2782000,
   1146200
  ],
  "terrain_km": [
-  2773,
+  2772,
   2784,
-  1140,
+  1139,
   1148
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Sils im Engadin/Segl: Siedlungsausschnitt von 6,8 × 4,0 km (84 % der Gebäude) aus der Gemeinde (63.9 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Sils im Engadin/Segl: Ausschnitt von 7,9 × 5,5 km (99 % der Gebäude) aus der Gemeinde (63,9 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

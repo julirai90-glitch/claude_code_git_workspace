@@ -5,15 +5,15 @@
  "boundary_year": "aktuell",
  "clip": [
   2729700,
-  1124400,
-  2732000,
-  1126100
+  1124300,
+  2732600,
+  1127100
  ],
  "terrain_km": [
   2728,
-  2734,
+  2735,
   1122,
-  1128
+  1129
  ],
  "start": [
   2730874,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 0.7,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Santa Maria in Calanca: Siedlungsausschnitt von 2,3 × 1,7 km (95 % der Gebäude) aus der Gemeinde (9.3 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Santa Maria in Calanca: Ausschnitt von 2,9 × 2,8 km (99 % der Gebäude) aus der Gemeinde (9,3 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

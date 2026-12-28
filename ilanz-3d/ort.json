@@ -3,26 +3,27 @@
   "bfs": 3619,
   "boundary_year": "aktuell",
   "clip": [
-    2732500,
-    1179500,
-    2737500,
-    1184000
+    2727700,
+    1174500,
+    2739600,
+    1186100
   ],
   "terrain_km": [
-    2730,
-    2740,
-    1177,
-    1187
+    2726,
+    2742,
+    1173,
+    1188
   ],
   "start": [
     2735100,
     1181968
   ],
   "start_note": "Bushaltestelle Ilanz, Bahnhof/Post (geo.admin SearchServer)",
-  "area_text": "Ilanz mit Strada, Schnaus, Ruschein, Castrisch, Sevgein und Luven – ein Ausschnitt von 5 × 4,5 km aus der Gemeinde Ilanz/Glion (rund 130 km²); die übrigen Dörfer der Gemeinde fehlen",
+  "area_text": "Ilanz mit Castrisch, Duvin, Ladir, Luven, Pigniu, Pitasch, Riein, Rueun, Ruschein, Schnaus, Sevgein und Siat – ein Ausschnitt von 11,9 × 11,6 km aus der Gemeinde Ilanz/Glion (rund 133 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
-    "village"
+    "village",
+    "hamlet"
   ],
   "exclude_places": [],
   "landmarks": [
@@ -50,6 +51,16 @@
       "swimming_pool",
       "Schwimmbad Fontanivas",
       "Schwimmbad Fontanivas"
+    ],
+    [
+      "railway_station",
+      "Rueun",
+      "Bahnhof Rueun"
+    ],
+    [
+      "railway_station",
+      "Castrisch",
+      "Bahnhof Castrisch"
     ]
   ],
   "start_zoom": 0.8,

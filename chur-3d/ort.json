@@ -1,13 +1,13 @@
 {
   "name": "Chur",
   "bfs": 3901,
-  "boundary_year": 2019,
-  "clip": null,
-  "terrain_km": [2754, 2766, 1185, 1197],
+  "boundary_year": "aktuell",
+  "clip": [2756000, 1185100, 2766200, 1195200],
+  "terrain_km": [2754, 2768, 1183, 1197],
   "start": [2759669, 1190711],
   "start_note": "St. Martinsplatz 1 (geo.admin SearchServer)",
-  "area_text": "Gemeinde Chur in den Grenzen von 2019, also ohne Maladers und Haldenstein",
-  "place_classes": ["neighbourhood"],
+  "area_text": "Chur mit Haldenstein, Maladers, Tschiertschen und Praden – ein Ausschnitt von 10,2 × 10,1 km aus der Gemeinde Chur (82 km²); abgelegene Gebäude ausserhalb davon fehlen",
+  "place_classes": ["neighbourhood", "village"],
   "exclude_places": ["Hof"],
   "landmarks": [
     ["railway_station", "Chur", "Bahnhof Chur"],

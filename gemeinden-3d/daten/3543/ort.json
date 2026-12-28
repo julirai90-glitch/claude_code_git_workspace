@@ -4,16 +4,16 @@
  "bfs": 3543,
  "boundary_year": "aktuell",
  "clip": [
-  2761500,
-  1160100,
-  2768700,
-  1166500
+  2759900,
+  1147000,
+  2771500,
+  1167700
  ],
  "terrain_km": [
-  2760,
-  2771,
-  1158,
-  1168
+  2758,
+  2773,
+  1145,
+  1170
  ],
  "start": [
   2765060,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Surses: Siedlungsausschnitt von 7,2 × 6,4 km (61 % der Gebäude) aus der Gemeinde (324.1 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Surses: Ausschnitt von 11,6 × 20,7 km (97 % der Gebäude) aus der Gemeinde (324,1 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

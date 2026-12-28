@@ -4,15 +4,15 @@
  "bfs": 3714,
  "boundary_year": "aktuell",
  "clip": [
-  2740800,
-  1154400,
+  2733300,
+  1152300,
   2747000,
   1159300
  ],
  "terrain_km": [
-  2739,
+  2731,
   2749,
-  1152,
+  1150,
   1161
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Rheinwald: Siedlungsausschnitt von 6,2 × 4,9 km (48 % der Gebäude) aus der Gemeinde (136.6 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Rheinwald: Ausschnitt von 13,7 × 7,0 km (98 % der Gebäude) aus der Gemeinde (136,6 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

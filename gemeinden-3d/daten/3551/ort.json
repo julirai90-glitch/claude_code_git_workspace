@@ -5,14 +5,14 @@
  "boundary_year": "aktuell",
  "clip": [
   2804100,
-  1123800,
+  1123200,
   2810400,
   1129500
  ],
  "terrain_km": [
   2802,
   2812,
-  1122,
+  1121,
   1131
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Brusio: Siedlungsausschnitt von 6,3 × 5,7 km (88 % der Gebäude) aus der Gemeinde (46.5 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Brusio: Ausschnitt von 6,3 × 6,3 km (99 % der Gebäude) aus der Gemeinde (46,5 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

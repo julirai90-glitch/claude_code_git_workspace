@@ -7,13 +7,13 @@
   2757100,
   1180200,
   2763800,
-  1186600
+  1189400
  ],
  "terrain_km": [
   2755,
   2766,
   1178,
-  1189
+  1191
  ],
  "start": [
   2760537,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Churwalden: Siedlungsausschnitt von 6,7 × 6,4 km (61 % der Gebäude) aus der Gemeinde (48.8 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Churwalden: Ausschnitt von 6,7 × 9,2 km (100 % der Gebäude) aus der Gemeinde (48,8 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

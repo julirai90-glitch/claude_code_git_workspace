@@ -4,15 +4,15 @@
  "bfs": 3713,
  "boundary_year": "aktuell",
  "clip": [
-  2751400,
-  1156000,
-  2757200,
+  2750900,
+  1149600,
+  2758200,
   1160500
  ],
  "terrain_km": [
   2749,
-  2759,
-  1154,
+  2760,
+  1148,
   1162
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Ferrera: Siedlungsausschnitt von 5,8 × 4,5 km (61 % der Gebäude) aus der Gemeinde (75.4 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Ferrera: Ausschnitt von 7,3 × 10,9 km (99 % der Gebäude) aus der Gemeinde (75,4 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

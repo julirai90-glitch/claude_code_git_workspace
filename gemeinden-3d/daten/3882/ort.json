@@ -6,12 +6,12 @@
  "clip": [
   2777300,
   1197900,
-  2779800,
-  1200200
+  2781900,
+  1200500
  ],
  "terrain_km": [
   2775,
-  2782,
+  2784,
   1196,
   1202
  ],
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 0.7,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Küblis: Siedlungsausschnitt von 2,5 × 2,3 km (94 % der Gebäude) aus der Gemeinde (8.2 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Küblis: Ausschnitt von 4,6 × 2,6 km (99 % der Gebäude) aus der Gemeinde (8,2 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

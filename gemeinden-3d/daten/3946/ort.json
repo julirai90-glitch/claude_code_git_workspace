@@ -4,13 +4,13 @@
  "bfs": 3946,
  "boundary_year": "aktuell",
  "clip": [
-  2757200,
-  1197100,
+  2756400,
+  1196900,
   2761500,
-  1201700
+  1201900
  ],
  "terrain_km": [
-  2755,
+  2754,
   2763,
   1195,
   1204
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 0.9,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Untervaz: Siedlungsausschnitt von 4,3 × 4,6 km (93 % der Gebäude) aus der Gemeinde (27.6 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Untervaz: Ausschnitt von 5,1 × 5,0 km (99 % der Gebäude) aus der Gemeinde (27,6 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

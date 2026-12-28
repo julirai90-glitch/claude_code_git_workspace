@@ -4,15 +4,15 @@
   "boundary_year": "aktuell",
   "clip": [
     2757500,
-    1206000,
-    2761500,
-    1210500
+    1203900,
+    2766000,
+    1214000
   ],
   "terrain_km": [
-    2755,
-    2764,
-    1204,
-    1213
+    2756,
+    2768,
+    1202,
+    1216
   ],
   "start": [
     2759169,
@@ -20,7 +20,7 @@
   ],
   "start_zoom": 0.7,
   "start_note": "Ort Maienfeld (swisstopo-Ortsnamen, geo.admin SearchServer)",
-  "area_text": "Maienfeld mit Rofels und Bovel – ein Ausschnitt von 4 × 4,5 km aus der Gemeinde Maienfeld (rund 32 km²)",
+  "area_text": "Maienfeld mit Rofels und Bovel – ein Ausschnitt von 8,5 × 10,1 km aus der Gemeinde Maienfeld (rund 32 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village",

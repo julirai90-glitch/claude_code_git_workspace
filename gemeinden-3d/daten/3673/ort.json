@@ -4,16 +4,16 @@
  "bfs": 3673,
  "boundary_year": "aktuell",
  "clip": [
-  2752000,
+  2751000,
   1177000,
-  2756600,
-  1183300
+  2756800,
+  1185900
  ],
  "terrain_km": [
-  2750,
+  2749,
   2759,
   1175,
-  1185
+  1188
  ],
  "start": [
   2753280,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Domleschg: Siedlungsausschnitt von 4,6 × 6,3 km (66 % der Gebäude) aus der Gemeinde (45.9 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Domleschg: Ausschnitt von 5,8 × 8,9 km (99 % der Gebäude) aus der Gemeinde (45,9 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

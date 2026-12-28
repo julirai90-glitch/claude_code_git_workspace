@@ -4,15 +4,15 @@
  "bfs": 3983,
  "boundary_year": "aktuell",
  "clip": [
-  2705300,
-  1166800,
+  2705200,
+  1158400,
   2711300,
   1172000
  ],
  "terrain_km": [
   2703,
   2713,
-  1165,
+  1156,
   1174
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Medel (Lucmagn): Siedlungsausschnitt von 6,0 × 5,2 km (78 % der Gebäude) aus der Gemeinde (136.3 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Medel (Lucmagn): Ausschnitt von 6,1 × 13,6 km (97 % der Gebäude) aus der Gemeinde (136,3 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

@@ -4,16 +4,16 @@
  "bfs": 3715,
  "boundary_year": "aktuell",
  "clip": [
-  2749000,
-  1164500,
-  2753300,
-  1168900
+  2745500,
+  1164400,
+  2753400,
+  1170800
  ],
  "terrain_km": [
-  2747,
+  2744,
   2755,
-  1163,
-  1171
+  1162,
+  1173
  ],
  "start": [
   2751982,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 0.9,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Muntogna da Schons: Siedlungsausschnitt von 4,3 × 4,4 km (92 % der Gebäude) aus der Gemeinde (53.4 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Muntogna da Schons: Ausschnitt von 7,9 × 6,4 km (99 % der Gebäude) aus der Gemeinde (53,4 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

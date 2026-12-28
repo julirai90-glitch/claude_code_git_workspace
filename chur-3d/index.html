@@ -311,7 +311,7 @@ const [B, T, PLACES, ORT, bBuf, tBuf] = await Promise.all([
   fetch("orte.json").then(r => r.json()),
   fetch("ort.json").then(r => r.json()),
   inflate("gebaeude.bin.gz"),
-  inflate("gelaende.bin.gz"),
+  inflate("gelaende.v2.bin.gz"),
 ]).catch(e => {
   // a failed download must not leave "Wird geladen" on screen forever
   window.fail3d("Die Daten konnten nicht geladen werden. Bitte die Seite neu laden.");
@@ -322,7 +322,18 @@ const ZB = T.zmin;
 const toLocal = (e, n, h) => new THREE.Vector3(e - OX, h - ZB, -(n - OY));
 
 // ---------- terrain
-const heights = new Uint16Array(tBuf);
+// gelaende.v2.bin.gz: heights stored as differences to the value predicted from the three neighbours (zigzag, low bytes
+// first, then high bytes). Lossless, half the size of the plain grid. Written by chur-3d/_bau_gelaende.py
+const heights = new Uint16Array(T.cols * T.rows);
+{
+  const u = new Uint8Array(tBuf), n = heights.length, C = T.cols;
+  for (let i = 0, c = 0; i < n; i++) {
+    const z = u[i] | (u[n + i] << 8);
+    const pred = i < C ? (c ? heights[i - 1] : 0) : c ? heights[i - 1] + heights[i - C] - heights[i - C - 1] : heights[i - C];
+    heights[i] = pred + ((z >>> 1) ^ -(z & 1));
+    if (++c === C) c = 0;
+  }
+}
 const hAt = (e, n) => {   // bilinear height in metres above sea level
   const c = (e - T.west - T.cell / 2) / T.cell, r = (T.north - T.cell / 2 - n) / T.cell;
   const c0 = Math.max(0, Math.min(T.cols - 2, Math.floor(c))), r0 = Math.max(0, Math.min(T.rows - 2, Math.floor(r)));
@@ -332,11 +343,81 @@ const hAt = (e, n) => {   // bilinear height in metres above sea level
 };
 {
   const w = (T.cols - 1) * T.cell, h = (T.rows - 1) * T.cell;
-  const geo = new THREE.PlaneGeometry(w, h, T.cols - 1, T.rows - 1);
-  geo.rotateX(-Math.PI / 2);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, heights[i] * T.zscale + T.zmin - ZB);
-  geo.computeVertexNormals();
+  // Full 20 m grid near buildings, along the municipal boundary and where the slope is uneven; elsewhere patches of
+  // 4 x 4 cells are drawn as a fan around their centre. Edges towards a full patch keep all points, so there are no gaps.
+  const C = T.cols, R = T.rows, S = 4, PC = Math.ceil((C - 1) / S), PR = Math.ceil((R - 1) / S);
+  let fine = new Uint8Array(PC * PR);
+  const mark = (e, n) => {
+    const c = Math.floor((e - T.west - T.cell / 2) / T.cell / S), r = Math.floor((T.north - T.cell / 2 - n) / T.cell / S);
+    if (c >= 0 && r >= 0 && c < PC && r < PR) fine[r * PC + c] = 1;
+  };
+  const bq = new Uint16Array(bBuf, 0, B.vertices * 3);
+  for (let i = 0; i < bq.length; i += 3) mark(B.min[0] + bq[i] * B.scale[0], B.min[1] + bq[i + 1] * B.scale[1]);
+  for (let k = 0; k < 3; k++) {   // grow by 3 patches = 240 m around every building
+    const f = new Uint8Array(fine);
+    for (let r = 0; r < PR; r++) for (let c = 0; c < PC; c++) if (fine[r * PC + c])
+      for (let y = Math.max(0, r - 1); y <= Math.min(PR - 1, r + 1); y++)
+        for (let x = Math.max(0, c - 1); x <= Math.min(PC - 1, c + 1); x++) f[y * PC + x] = 1;
+    fine = f;
+  }
+  for (const ln of B.boundary_lines) for (let i = 1; i < ln.length; i++) {
+    const [x0, y0] = ln[i - 1], [x1, y1] = ln[i], k = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 40) || 1;
+    for (let j = 0; j <= k; j++) mark(x0 + (x1 - x0) * j / k + OX, y0 + (y1 - y0) * j / k + OY);
+  }
+  const lim = 10 / T.zscale;   // metres the coarse surface may be off
+  for (let r = 0; r < PR; r++) for (let c = 0; c < PC; c++) {
+    if (fine[r * PC + c]) continue;
+    const o = r * S * C + c * S;
+    if ((r + 1) * S > R - 1 || (c + 1) * S > C - 1) { fine[r * PC + c] = 1; continue; }   // incomplete patch at the rim
+    const H = heights, C2 = 2 * C, C3 = 3 * C, C4 = 4 * C, a = H[o], b = H[o + C4], d = H[o + C4 + 4], e = H[o + 4], m = H[o + C2 + 2];
+    const off = (x, p, q) => Math.abs(2 * x - p - q) > 2 * lim;
+    if (off(H[o + 2], a, e) || off(H[o + C4 + 2], b, d) || off(H[o + C2], a, b) || off(H[o + C2 + 4], e, d) ||
+      off(H[o + C + 1], a, m) || off(H[o + C3 + 3], d, m) || off(H[o + C3 + 1], b, m) || off(H[o + C + 3], e, m)) fine[r * PC + c] = 1;
+  }
+  let nFine = 0;
+  for (let i = 0; i < fine.length; i++) nFine += fine[i];
+  const id = new Int32Array(C * R), src = new Int32Array(C * R);   // id: vertex number + 1, 0 = not used yet
+  const idx = new Uint32Array(3 * (nFine * 32 + (fine.length - nFine) * 16));
+  let ns = 0, ni = 0;
+  const v = i => { if (!id[i]) { src[ns++] = i; id[i] = ns; } return id[i] - 1; };
+  const ring = new Int32Array(4 * S);
+  const isFine = (r, c) => r >= 0 && c >= 0 && r < PR && c < PC && fine[r * PC + c];
+  for (let r = 0; r < PR; r++) for (let c = 0; c < PC; c++) {
+    const o = r * S * C + c * S;
+    if (fine[r * PC + c]) {
+      const y1 = Math.min(S, R - 1 - r * S), x1 = Math.min(S, C - 1 - c * S);
+      for (let y = 0; y < y1; y++) for (let x = 0; x < x1; x++) {
+        const i = o + y * C + x, a = v(i), b = v(i + C), d = v(i + C + 1), e = v(i + 1);
+        idx[ni++] = a; idx[ni++] = b; idx[ni++] = e; idx[ni++] = b; idx[ni++] = d; idx[ni++] = e;
+      }
+      continue;
+    }
+    let nr = 0;
+    const side = (from, step, full) => { for (let k = 0; k < S; k += full ? 1 : S) ring[nr++] = v(from + k * step); };
+    side(o, C, isFine(r, c - 1));                    // west edge, southwards
+    side(o + S * C, 1, isFine(r + 1, c));            // south edge, eastwards
+    side(o + S * C + S, -C, isFine(r, c + 1));       // east edge, northwards
+    side(o + S, -1, isFine(r - 1, c));               // north edge, westwards
+    const m = v(o + 2 * C + 2);
+    for (let k = 0; k < nr; k++) { idx[ni++] = m; idx[ni++] = ring[k]; idx[ni++] = ring[k + 1 === nr ? 0 : k + 1]; }
+  }
+  const P = new Float32Array(ns * 3), NM = new Float32Array(ns * 3), UV = new Float32Array(ns * 2);
+  for (let k = 0; k < ns; k++) {
+    const i = src[k], c = i % C, r = (i - c) / C, W = c ? 1 : 0, E = c < C - 1 ? 1 : 0, U = r ? C : 0, D = r < R - 1 ? C : 0;
+    const zE = heights[i + E], zW = heights[i - W], zN = heights[i - U], zS = heights[i + D], zNE = heights[i + E - U], zSW = heights[i + D - W];
+    P[k * 3] = c * T.cell - w / 2; P[k * 3 + 1] = heights[i] * T.zscale + T.zmin - ZB; P[k * 3 + 2] = r * T.cell - h / 2;
+    // normal always from the full grid (mean of the six adjacent faces), so shading stays detailed on coarse patches
+    const gx = (2 * (zE - zW) + zNE - zN + zS - zSW) * T.zscale;
+    const gz = (2 * (zS - zN) + zE - zNE + zSW - zW) * T.zscale;
+    const l = Math.sqrt(gx * gx + gz * gz + 36 * T.cell * T.cell);
+    NM[k * 3] = -gx / l; NM[k * 3 + 1] = 6 * T.cell / l; NM[k * 3 + 2] = -gz / l;
+    UV[k * 2] = c / (C - 1); UV[k * 2 + 1] = 1 - r / (R - 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(NM, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(UV, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx.slice(0, ni), 1));
   // boden.jpg covers exactly this plane (first to last cell centre), north at the top
   const tex = new THREE.TextureLoader().load("boden.jpg");
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -4,15 +4,15 @@
  "bfs": 3618,
  "boundary_year": "aktuell",
  "clip": [
-  2729400,
-  1172900,
+  2725500,
+  1166600,
   2735800,
   1178600
  ],
  "terrain_km": [
-  2727,
+  2724,
   2738,
-  1171,
+  1165,
   1181
  ],
  "start": [
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Lumnezia: Siedlungsausschnitt von 6,4 × 5,7 km (70 % der Gebäude) aus der Gemeinde (166.2 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Lumnezia: Ausschnitt von 10,3 × 12,0 km (99 % der Gebäude) aus der Gemeinde (166,2 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

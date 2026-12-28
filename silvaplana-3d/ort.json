@@ -2,16 +2,16 @@
   "name": "Silvaplana",
   "bfs": 3790,
   "clip": [
-    2780000,
-    1145400,
-    2783200,
-    1149000
+    2777700,
+    1144300,
+    2784200,
+    1150500
   ],
   "terrain_km": [
-    2778,
-    2785,
-    1144,
-    1151
+    2776,
+    2786,
+    1142,
+    1152
   ],
   "start": [
     2780998,
@@ -19,7 +19,7 @@
   ],
   "start_zoom": 0.6,
   "start_note": "Ort Silvaplana (swisstopo-Ortsnamen, geo.admin SearchServer)",
-  "area_text": "Silvaplana Dorf und Surlej – ein Ausschnitt von 3,2 × 3,6 km aus der Gemeinde Silvaplana (44,7 km²)",
+  "area_text": "Silvaplana Dorf, Surlej und Champfèr – ein Ausschnitt von 6,5 × 6,2 km aus der Gemeinde Silvaplana (rund 45 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "boundary_year": "aktuell",
   "place_classes": [
     "neighbourhood",

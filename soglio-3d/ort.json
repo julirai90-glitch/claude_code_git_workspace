@@ -1,26 +1,26 @@
 {
-  "name": "Soglio",
+  "name": "Soglio (Bregaglia)",
   "gemeinde": "Bregaglia",
   "bfs": 3792,
   "boundary_year": "aktuell",
   "clip": [
-    2760300,
-    1133300,
-    2763000,
-    1135600
+    2759400,
+    1131500,
+    2777500,
+    1143500
   ],
   "terrain_km": [
-    2760,
-    2765,
-    1131,
-    1138
+    2757,
+    2779,
+    1130,
+    1145
   ],
   "start": [
     2761712,
     1134432
   ],
   "start_note": "Ort Soglio (swisstopo-Ortsnamen, geo.admin SearchServer)",
-  "area_text": "Soglio mit Bondo, Promontogno und Spino – ein Ausschnitt von 2,7 × 2,3 km aus der Gemeinde Bregaglia; Soglio und Bondo sind seit 2010 Fraktionen von Bregaglia",
+  "area_text": "Soglio, Castasegna, Bondo, Promontogno, Stampa, Borgonovo, Vicosoprano, Casaccia und Maloja – ein Ausschnitt von 18,1 × 12 km aus der Gemeinde Bregaglia; abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
     "village",

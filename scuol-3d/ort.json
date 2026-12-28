@@ -3,26 +3,27 @@
   "bfs": 3762,
   "boundary_year": "aktuell",
   "clip": [
-    2815000,
-    1184000,
-    2821000,
-    1188500
+    2806300,
+    1177600,
+    2823600,
+    1190900
   ],
   "terrain_km": [
-    2813,
-    2823,
-    1182,
-    1191
+    2804,
+    2826,
+    1176,
+    1193
   ],
   "start": [
     2817902,
     1186649
   ],
   "start_note": "Via da la Staziun 2, Scuol (geo.admin SearchServer)",
-  "area_text": "Scuol, Vulpera, Nairs und Tarasp – ein Ausschnitt von 6 × 4,5 km aus der Gemeinde Scuol (rund 440 km²); Ftan, Sent, Ardez, Guarda und die übrigen Fraktionen fehlen",
+  "area_text": "Scuol, Sent, Ftan, Tarasp, Vulpera, Ardez und Guarda – ein Ausschnitt von 17,3 × 13,3 km aus der Gemeinde Scuol (rund 439 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
-    "village"
+    "village",
+    "hamlet"
   ],
   "exclude_places": [],
   "landmarks": [
@@ -50,6 +51,21 @@
       "stadium",
       "Halla da glatsch Gurlaina",
       "Eishalle Gurlaina"
+    ],
+    [
+      "railway_station",
+      "Guarda",
+      "Bahnhof Guarda"
+    ],
+    [
+      "railway_station",
+      "Ardez",
+      "Bahnhof Ardez"
+    ],
+    [
+      "railway_station",
+      "Ftan Baraigla",
+      "Bahnhof Ftan Baraigla"
     ]
   ],
   "start_zoom": 0.75

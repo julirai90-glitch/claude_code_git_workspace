@@ -4,13 +4,13 @@
  "bfs": 3781,
  "boundary_year": "aktuell",
  "clip": [
-  2786900,
-  1157600,
+  2782700,
+  1157500,
   2789700,
   1159900
  ],
  "terrain_km": [
-  2785,
+  2781,
   2792,
   1156,
   1162
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 0.7,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Bever: Siedlungsausschnitt von 2,8 × 2,3 km (92 % der Gebäude) aus der Gemeinde (45.4 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Bever: Ausschnitt von 7,0 × 2,4 km (99 % der Gebäude) aus der Gemeinde (45,4 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

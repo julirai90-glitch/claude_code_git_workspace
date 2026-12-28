@@ -3,26 +3,27 @@
   "bfs": 3561,
   "boundary_year": "aktuell",
   "clip": [
-    2799500,
-    1131000,
-    2803500,
-    1136000
+    2799000,
+    1129400,
+    2806300,
+    1143600
   ],
   "terrain_km": [
     2797,
-    2806,
-    1128,
-    1139
+    2808,
+    1127,
+    1146
   ],
   "start": [
     2801421,
     1133662
   ],
   "start_note": "Bushaltestelle Poschiavo, Stazione (geo.admin SearchServer)",
-  "area_text": "Borgo di Poschiavo mit San Carlo und Li Curt – ein Ausschnitt von 4 × 5 km aus der Gemeinde Poschiavo (rund 190 km²)",
+  "area_text": "Borgo di Poschiavo mit San Carlo, Li Curt, Le Prese und Cavaglia – ein Ausschnitt von 7,3 × 14,2 km aus der Gemeinde Poschiavo (rund 191 km²); abgelegene Gebäude ausserhalb davon fehlen",
   "place_classes": [
     "neighbourhood",
-    "village"
+    "village",
+    "hamlet"
   ],
   "exclude_places": [],
   "landmarks": [
@@ -45,6 +46,31 @@
       "hospital",
       "Ospedale San Sisto Poschiavo",
       "Ospedale San Sisto"
+    ],
+    [
+      "railway_station",
+      "Alp Grüm",
+      "Stazione Alp Grüm"
+    ],
+    [
+      "railway_station",
+      "Cavaglia",
+      "Stazione Cavaglia"
+    ],
+    [
+      "railway_station",
+      "Cadera",
+      "Stazione Cadera"
+    ],
+    [
+      "railway_station",
+      "Li Curt",
+      "Stazione Li Curt"
+    ],
+    [
+      "railway_station",
+      "Le Prese",
+      "Stazione Le Prese"
     ]
   ],
   "start_zoom": 0.7,

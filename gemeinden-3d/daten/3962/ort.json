@@ -6,14 +6,14 @@
  "clip": [
   2769100,
   1201900,
-  2775000,
-  1208200
+  2778000,
+  1210900
  ],
  "terrain_km": [
   2767,
-  2777,
+  2780,
   1200,
-  1210
+  1213
  ],
  "start": [
   2771260,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Schiers: Siedlungsausschnitt von 5,9 × 6,3 km (87 % der Gebäude) aus der Gemeinde (61.3 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Schiers: Ausschnitt von 8,9 × 9,0 km (99 % der Gebäude) aus der Gemeinde (61,3 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",

@@ -4,16 +4,16 @@
  "bfs": 3746,
  "boundary_year": "aktuell",
  "clip": [
-  2799600,
-  1172700,
-  2806800,
-  1178700
+  2797200,
+  1169600,
+  2811900,
+  1184700
  ],
  "terrain_km": [
-  2798,
-  2809,
-  1171,
-  1181
+  2795,
+  2814,
+  1168,
+  1187
  ],
  "start": [
   2803100,
@@ -21,7 +21,7 @@
  ],
  "start_zoom": 1.0,
  "start_note": "dichteste Stelle der Gebäude (GWR-Koordinaten), automatisch",
- "area_text": "Zernez: Siedlungsausschnitt von 7,2 × 6,0 km (48 % der Gebäude) aus der Gemeinde (343.9 km²); weitere Weiler und Höfe fehlen",
+ "area_text": "Zernez: Ausschnitt von 14,7 × 15,1 km (97 % der Gebäude) aus der Gemeinde (343,9 km²); abgelegene Gebäude ausserhalb davon fehlen",
  "place_classes": [
   "neighbourhood",
   "village",
