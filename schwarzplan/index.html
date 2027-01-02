@@ -1,74 +1,62 @@
 <!doctype html><html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Schwarzplan: Ihr Dorf im Jahr Ihrer Geburt</title><meta name="description" content="Ein Blatt für die Wand, 30 × 40 cm: Rot ist, was damals schon stand."><meta property="og:title" content="Ihr Dorf im Jahr Ihrer Geburt"><meta property="og:description" content="Ein Blatt für die Wand: Rot ist, was damals schon stand."><meta property="og:image" content="https://julirai90-glitch.github.io/claude_code_git_workspace/schwarzplan/vorschau.jpg">
+<title>Jahr &amp; Ort: Ihr Ort im Jahr Ihrer Wahl</title><meta name="description" content="Rot ist, was damals schon stand. Ein Blatt für die Wand als Druck-PDF, 30 × 40 cm."><meta property="og:title" content="Ihr Ort im Jahr Ihrer Wahl"><meta property="og:description" content="Rot ist, was damals schon stand. Ein Blatt für die Wand als Druck-PDF."><meta property="og:image" content="https://julirai90-glitch.github.io/claude_code_git_workspace/schwarzplan/vorschau.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill='%23161513' d='M0 0h5v3H0zM0 4h3v4H0z'/%3E%3Cpath fill='%23c4161c' d='M4 4h4v4H4z'/%3E%3C/svg%3E">
-<style>
-@font-face{font-family:Serif4;font-weight:300 600;src:url(source-serif.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Barlow;font-weight:500;src:url(barlow.woff2) format("woff2");font-display:swap}
-:root{--wand:#d9dcda;--papier:#fbf8f1;--t:#161513;--leise:#4d504e;--rot:#c4161c;--linie:#aeb3b0}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--wand);color:var(--t);font:400 18px/1.5 Serif4,Georgia,serif}
-h1,h2{font-weight:600;line-height:1.06;letter-spacing:-.015em;text-wrap:balance;margin:0}h1{font-size:clamp(38px,4.5vw,64px)}h2{font-size:clamp(29px,3vw,42px)}p{margin:0}
+<link rel="stylesheet" href="stil.css"><style>
 .entwurf{background:var(--t);color:var(--papier);font:500 15px/1.4 Barlow,sans-serif;padding:9px 20px;text-align:center}
-.w{max-width:1260px;margin:0 auto;padding:clamp(24px,4vw,52px) clamp(18px,4vw,48px)}
-.kauf{display:grid;grid-template-columns:minmax(310px,430px) minmax(0,1fr);grid-template-areas:"kopf bild" "wahl bild";grid-template-rows:auto 1fr;gap:30px clamp(36px,6vw,92px)}
+.w{max-width:1260px;margin:0 auto;padding:clamp(24px,4vw,52px) clamp(18px,4vw,48px)}.laden{padding-top:clamp(18px,2.4vw,30px);display:grid;grid-template-columns:minmax(310px,430px) minmax(0,1fr);grid-template-areas:"kopf bild" "wahl bild";grid-template-rows:auto 1fr;gap:30px clamp(36px,6vw,92px)}
 .kopf{grid-area:kopf}.kopf p{margin-top:16px;font-size:20px;max-width:27em}.wahl{grid-area:wahl}.bild{grid-area:bild;--b:min(100%,calc((100svh - 190px)*.75),600px)}
 @media(min-width:861px){.bild{position:sticky;top:24px;align-self:start;--b:max(330px,min(100%,calc((100svh - 190px)*.75),600px))}}
-.blatt{width:var(--b);margin:0 auto;background:var(--papier);box-shadow:0 1px 2px #0003,0 14px 30px -6px #1f2a2640}.blatt svg,.reihe svg{display:block;width:100%;height:auto}
-.blatt.rahmen{outline:clamp(9px,1.2vw,14px) solid #a77c4b;box-shadow:0 0 0 clamp(9px,1.2vw,14px) #a77c4b,8px 26px 34px 4px #1f2a2655;margin-block:14px 32px;width:calc(var(--b) - 28px)}
+.blatt{width:var(--b);margin:0 auto;background:var(--papier);aspect-ratio:3/4;box-shadow:0 1px 2px #0003,0 14px 30px -6px #1f2a2640}.blatt svg,.reihe svg{display:block;width:100%;height:auto}
 .jahr{width:var(--b);margin:18px auto 0;display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:center}.jahr output{font-size:38px;font-weight:300;line-height:1;color:var(--rot);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--rot);cursor:pointer}
-button,input[type=text]{font:500 17px/1.2 Barlow,sans-serif;color:inherit;border-radius:0}button{cursor:pointer}:focus-visible{outline:3px solid var(--rot);outline-offset:3px}
 #los{width:48px;height:48px;border:1.5px solid var(--t);background:none;display:grid;place-items:center}#los svg{width:16px;height:16px;fill:currentColor}
 fieldset{border:0;padding:0;margin:0 0 24px;min-width:0}legend,.feld label{font:500 16px/1.3 Barlow,sans-serif;padding:0;margin:0 0 8px;display:block}
-.orte{display:flex;flex-wrap:wrap;gap:8px}.orte button{min-height:44px;padding:9px 14px;border:1.5px solid var(--t);background:none}.orte button[aria-pressed=true]{background:var(--t);color:var(--papier)}
+.orte{display:flex;flex-wrap:wrap;gap:8px}.orte button{min-height:44px;padding:9px 13px;border:1.5px solid var(--t);background:none}.orte button[aria-pressed=true]{background:var(--t);color:var(--papier)}
 .hinweis{font:500 15px/1.45 Barlow,sans-serif;color:var(--leise);margin-top:8px}.feld{margin:0 0 24px}.feld input{width:100%;height:48px;padding:0 13px;border:1.5px solid var(--t);background:var(--papier);font-size:18px}
-.ware{display:grid;grid-template-columns:22px 1fr auto;gap:0 12px;align-items:center;padding:12px 0;border-top:1.5px solid var(--linie);cursor:pointer}.ware:last-of-type{border-bottom:1.5px solid var(--linie)}.ware input{width:20px;height:20px;margin:0;accent-color:var(--rot)}.ware b{font-weight:600;font-size:20px}.ware i{font-style:normal;font-size:20px;white-space:nowrap}.ware span{grid-column:2/4;font:500 15px/1.4 Barlow,sans-serif;color:var(--leise)}
-#bestellen{width:100%;min-height:56px;border:0;background:var(--rot);color:#fff;font-size:20px}#bestellen:hover{background:#a81217}#meldung{min-height:1.5em;margin-top:12px}
-.reihe{margin-top:30px;background:var(--papier);box-shadow:0 1px 2px #0003,0 18px 40px -8px #1f2a2640}.text{max-width:36em;margin-top:14px;font-size:19px}section{border-top:1.5px solid var(--linie)}
+.ware{border-top:1.5px solid var(--linie);padding:14px 0 18px}.ware p{display:flex;justify-content:space-between;font-size:22px;font-weight:600}.ware ul{margin:6px 0 0;padding:0;list-style:none;font:500 16px/1.5 Barlow,sans-serif;color:var(--leise)}
+.agb{display:grid;grid-template-columns:24px 1fr;gap:10px;font:500 16px/1.4 Barlow,sans-serif;margin:0 0 16px;cursor:pointer}.agb input{width:22px;height:22px;margin:0;accent-color:var(--rot)}#meldung{min-height:1.5em;margin-top:12px}#meldung.fehler{color:var(--rot)}
+.reihe{margin-top:26px;background:var(--papier);box-shadow:0 1px 2px #0003,0 18px 40px -8px #1f2a2640}.text{max-width:36em;margin-top:14px;font-size:19px}section{border-top:1.5px solid var(--linie)}
 .ehrlich{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:26px clamp(36px,6vw,92px)}.ehrlich div p+p{margin-top:16px}
-footer{border-top:1.5px solid var(--linie);font:500 15px/1.5 Barlow,sans-serif;color:var(--leise)}footer .w{padding-block:24px 44px}
-@media(max-width:860px){.kauf{display:flex;flex-direction:column;gap:24px}.bild{--b:100%;width:100%}.ehrlich{grid-template-columns:1fr}.kopf p{font-size:18px;margin-top:12px}}
+@media(max-width:860px){.laden{display:flex;flex-direction:column;gap:24px}.bild{--b:100%;width:100%}.ehrlich{grid-template-columns:1fr}.kopf p{font-size:18px;margin-top:12px}}
 </style></head><body>
-<p class="entwurf">Entwurf: Es lässt sich noch nichts bestellen, die Preise sind Vorschläge.</p>
-<main><div class="w kauf">
-<div class="kopf"><h1>Ihr Dorf im Jahr Ihrer Geburt</h1><p>Rot ist, was damals schon stand. Schwarz ist alles Übrige, das heute dort steht. Ein Blatt für die Wand, 30 × 40 Zentimeter.</p></div>
+<p class="entwurf" id="band">Der Laden öffnet bald. Ausprobieren geht schon, bestellen noch nicht.</p>
+<header class="marke">Jahr &amp; Ort</header>
+<main><div class="w laden">
+<div class="kopf"><h1>Ihr Ort im Jahr Ihrer Wahl</h1><p>Rot ist, was damals schon stand. Schwarz ist alles Übrige, das heute dort steht. Ein Blatt für die Wand, zum Ausdrucken.</p></div>
 <div class="bild"><div class="blatt" id="blatt"></div><div class="jahr"><button id="los" aria-label="Jahre abspielen"></button><input id="j" type="range" min="1919" max="2026" value="1980" aria-label="Jahr"><output id="jo" for="j">1980</output></div></div>
-<div class="wahl"><fieldset><legend>Ort</legend><div class="orte" id="orte"></div><p class="hinweis">Vier Beispiele zum Ausprobieren. Gezeichnet werden kann jeder Ort der Schweiz.</p></fieldset>
-<div class="feld"><label for="n">Name, falls es ein Geschenk ist</label><input id="n" type="text" maxlength="24" autocomplete="off" value="Reto"></div>
-<fieldset id="waren"><legend>Ausführung</legend>
-<label class="ware"><input type="radio" name="w" value="24"><b>Datei</b><i>24 Fr.</i><span>Zum Selberdrucken, 30 × 40 cm und A4</span></label>
-<label class="ware"><input type="radio" name="w" value="69" checked><b>Gedruckt</b><i>69 Fr.</i><span>Auf mattem Papier, Versand inbegriffen</span></label>
-<label class="ware"><input type="radio" name="w" value="139"><b>Gerahmt</b><i>139 Fr.</i><span>Im Holzrahmen, Versand inbegriffen</span></label></fieldset>
-<button id="bestellen">Bestellen für 69 Fr.</button><p class="hinweis" id="meldung" role="status"></p></div></div>
-<section><div class="w"><h2 id="rt">Vier Jahre nebeneinander</h2><p class="text" id="rx"></p><div class="reihe" id="reihe"></div></div></section>
+<div class="wahl"><fieldset><legend>Ort</legend><div class="orte" id="orte"></div><p class="hinweis">Zum Start gibt es zehn Orte. Weitere folgen.</p></fieldset>
+<div class="feld"><label for="n">Name, falls es ein Geburtstagsgeschenk ist</label><input id="n" type="text" maxlength="24" autocomplete="off" placeholder="zum Beispiel Vreni"></div>
+<div class="ware"><p><span>Druck-PDF</span><span id="preis"></span></p><ul><li>30 × 40 cm für Fotolabor oder Druckerei</li><li>A4 zum Selberdrucken</li><li>Bild fürs Handy</li></ul></div>
+<label class="agb" id="agbz" hidden><input type="checkbox" id="agb"><span>Ich bin mit den <a href="agb.html" target="_blank">Bedingungen</a> einverstanden.</span></label>
+<button class="kauf" id="kauf">Kaufen</button><p class="hinweis" id="meldung" role="status"></p></div></div>
+<section><div class="w"><h2 id="rt"></h2><p class="text" id="rx"></p><div class="reihe" id="reihe"></div></div></section>
 <section><div class="w ehrlich"><h2>Was das Blatt zeigt und was nicht</h2><div><p>Sie sehen Häuser, die heute noch stehen. Was abgebrochen wurde, fehlt, denn davon gibt es keinen verlässlichen Umriss.</p><p>Die Baujahre stammen aus dem Gebäuderegister des Bundes. Wo eines fehlt, suchen wir das Haus auf alten Landeskarten. <span id="luecke"></span></p><p>Diese Angaben stehen klein auf jedem Blatt.</p></div></div></section></main>
-<footer><div class="w">Umrisse: © swisstopo. Baujahre: Bundesamt für Statistik, Eidg. Gebäude- und Wohnungsregister, Stand 28.12.2026; ergänzt aus der Landeskarte 1:25’000 (swisstopo).</div></footer>
+<footer><div><nav><a href="hilfe.html">Drucken und Hilfe</a><a href="agb.html">Bedingungen</a><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a></nav>Umrisse: © swisstopo. Baujahre: Bundesamt für Statistik, Eidg. Gebäude- und Wohnungsregister, Stand 28.12.2026; ergänzt aus der Landeskarte 1:25’000 (swisstopo).</div></footer>
 <script type="module">
-const $=i=>document.getElementById(i),R='#c4161c',S='#161513',G='#8b867b',esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const t=(x,y,g,s,o='')=>`<text x="${x}" y="${y}" font-size="${g}" ${/font-family/.test(o)?'':'font-family="Serif4,Georgia,serif"'} fill="${S}" ${o}>${s}</text>`,KL=`font-family="Barlow,sans-serif" font-weight="500" style="fill:${G}"`;
-const {stand,orte}=await(await fetch('orte.json')).json();let O=orte[0],H=[],P=[],lauf=0;
-const quelle=()=>`Umrisse: © swisstopo. Baujahre: Bundesamt für Statistik, Eidg. Gebäude- und Wohnungsregister, Stand ${stand}; ergänzt aus der Landeskarte 1:25'000, Ausgaben ${O.karten[0]} bis ${O.karten[1]} (swisstopo).`;
-const da=(h,y)=>h[0]&&h[0]<=y;
-function ort(o){O=o;H=o.H.filter(h=>!h[2]);
- $('blatt').innerHTML=`<svg viewBox="0 0 300 400" role="img" id="sv"><g transform="translate(0 24) scale(.05)" fill-rule="evenodd" stroke-width="2">${H.map(h=>`<path d="${h[3]}"/>`).join('')}</g><text x="20" y="366" font-family="Serif4,Georgia,serif" font-size="8.5" fill="${S}"><tspan font-weight="600">${o.ort}</tspan> <tspan id="by" font-weight="300" fill="${R}"></tspan></text>${t(20,373.5,4,'','id="bn"')}${t(20,382,2.5,'',KL+' id="bu"')}${t(20,386,2.5,quelle(),KL)}</svg>`;
- P=[...$('sv').querySelectorAll('path')];P.forEach(p=>p._r=null);
- for(const b of $('orte').children)b.setAttribute('aria-pressed',b.textContent===o.ort);
- jahr();reihe();const ohne=o.H.filter(h=>h[4]).length,erg=o.H.filter(h=>h[4]&&h[0]).length;
- $('luecke').textContent=`In ${o.ort} fehlte das Baujahr bei ${ohne} von ${o.H.length} Gebäuden, ${erg} davon liessen sich so ergänzen. Der Rest bleibt schwarz. Fehlerfrei ist weder das Register noch der Abgleich.`}
-function jahr(){const y=+$('j').value,n=$('n').value.trim();P.forEach((p,i)=>{const r=!!da(H[i],y);if(p._r!==r){p._r=r;p.setAttribute('fill',r?R:S);p.setAttribute('stroke',r?R:S)}});
- $('jo').textContent=$('by').textContent=y;$('bn').textContent=n?`Rot: schon da, als ${n} zur Welt kam.`:`Rot: ${y} schon da.`;
- const un=H.filter(h=>!(h[0]&&(h[0]<=y||h[1]>y))).length;$('bu').textContent=`Abgebrochene Häuser fehlen. Bei ${un} Gebäuden ist das Baujahr nicht bekannt oder unklar, sie sind schwarz.`;
- $('sv').setAttribute('aria-label',`Schwarzplan von ${O.ort}, rot die Häuser, die ${y} schon standen`)}
+import{zeichne,zeilen,blattHaeuser,da,esc,ROT,SCHWARZ,VON,BIS}from'./blatt.mjs';
+// data-laden is set by the shop (kasse/kasse.cjs). On a plain file host the page only lets people try things out.
+const $=i=>document.getElementById(i),LADEN=document.documentElement.dataset.laden,Q=(new URLSearchParams(location.search).get('q')||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24),zaehle=e=>{if(LADEN)try{navigator.sendBeacon('api/zaehl',JSON.stringify({e,q:Q}))}catch{}};
+const hole=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json()},[orte,{waren}]=await Promise.all([hole('orte.json'),hole('angebot.json')]),W=waren.find(w=>w.aktiv),da_={};let O,P=[],H=[],lauf=0;
+const hash=()=>{const m=/^#([a-z-]+?)(?:-(\d{4}))?$/.exec(location.hash);return m&&orte.some(o=>o.id===m[1])?{id:m[1],jahr:m[2]&&Math.min(BIS,Math.max(VON,+m[2]))}:null};
+const merke=()=>history.replaceState(null,'',`${location.pathname}${location.search}#${O.id}-${$('j').value}`);
+async function ort(id){for(const b of $('orte').children)b.setAttribute('aria-pressed',b.dataset.id===id);const o=da_[id]??=await hole(`orte/${id}.json`);if($('orte').querySelector('[aria-pressed=true]').dataset.id!==id)return;   // a later click won
+ O=o;H=blattHaeuser(o);$('blatt').innerHTML=zeichne(o,+$('j').value,$('n').value);P=[...$('blatt').querySelectorAll('path')];P.forEach((p,i)=>p._r=da(H[i],+$('j').value));jahr();reihe();
+ const ohne=o.H.filter(h=>h[4]).length,erg=o.H.filter(h=>h[4]&&h[0]).length;$('luecke').textContent=`In ${o.ort} fehlte das Baujahr bei ${ohne} von ${o.H.length} Gebäuden, ${erg} davon liessen sich so ergänzen. Der Rest bleibt schwarz. Fehlerfrei ist weder das Register noch der Abgleich.`}
+function jahr(){const y=+$('j').value,z=zeilen(O,y,$('n').value),s=c=>$('blatt').querySelector('.'+c);P.forEach((p,i)=>{const r=da(H[i],y);if(p._r!==r){p._r=r;p.setAttribute('fill',r?ROT:SCHWARZ);p.setAttribute('stroke',r?ROT:SCHWARZ)}});
+ $('jo').textContent=s('by').textContent=y;s('bn').textContent=z.satz;s('bu').textContent=z.luecke;s('by').closest('svg').setAttribute('aria-label',`Schwarzplan von ${O.ort}, rot die Häuser, die ${y} schon standen`)}
 const schmal=matchMedia('(max-width:700px)');
-function reihe(){const v=schmal.matches,e=O.karten[0],J=[1919,e,e>1965?2000:1980,0],W=v?500:700,Hh=v?600:500,k=v?212:157,x0=v?30:22,gap=(W-2*x0-(v?2:4)*k)/(v?1:3),y0=v?30:128;
- const ohne=O.H.filter(h=>h[4]).length,erg=O.H.filter(h=>h[4]&&h[0]).length;
- $('reihe').innerHTML=`<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${O.ort} in vier Jahren: ${J.map(y=>y||'heute').join(', ')}">`+J.map((y,i)=>{const x=x0+(v?i%2:i)*(k+gap),yy=y0+(v?(i>>1)*(k+20):0);return`<svg x="${x}" y="${yy}" width="${k}" height="${k}" viewBox="0 0 6000 6000">${O.H.filter(h=>!y||da(h,y)).map(h=>`<path fill="${S}" fill-rule="evenodd" d="${h[3]}"/>`).join('')}</svg><rect x="${x}" y="${yy}" width="${k}" height="${k}" fill="none" stroke="${S}" stroke-width=".35"/>${t(x,yy+k+(v?11:11),v?10:8,y||'heute','font-weight="300"')}`}).join('')+t(x0,Hh-(v?36:36),v?14:11,O.ort,'font-weight="600"')+(v?'':t(x0,Hh-25,2.8,`Gezeigt sind Häuser, die heute noch stehen; abgebrochene fehlen. Von ${O.H.length} Gebäuden fehlt bei ${ohne} das Baujahr: ${erg} erscheinen ab der ersten Landeskarte, auf der sie zu erkennen sind, ${ohne-erg} erst im letzten Bild.`,KL)+t(x0,Hh-20.5,2.8,quelle(),KL))+'</svg>';
- $('rx').textContent=`${O.ort} ${J[0]}, ${J[1]}, ${J[2]} und heute, auf einem einzigen Blatt. Das zweite Bild zeigt das Jahr der ersten genauen Landeskarte. Querformat 70 × 50 oder hoch 50 × 60 Zentimeter, der Preis ist noch offen.`}
+function reihe(){const v=schmal.matches,e=O.karten[0],J=[1919,e,e>1965?2000:1980,0],k=v?212:157,x0=v?30:22,W_=v?500:700,gap=(W_-2*x0-(v?2:4)*k)/(v?1:3),y0=v?30:24,Hh=v?2*k+20+y0+36:k+y0+30;
+ $('reihe').innerHTML=`<svg viewBox="0 0 ${W_} ${Hh}" role="img" aria-label="${esc(O.ort)} in vier Jahren: ${J.map(y=>y||'heute').join(', ')}">`+J.map((y,i)=>{const x=x0+(v?i%2:i)*(k+gap),yy=y0+(v?(i>>1)*(k+20):0);return`<svg x="${x}" y="${yy}" width="${k}" height="${k}" viewBox="0 0 6000 6000">${O.H.filter(h=>!y||da(h,y)).map(h=>`<path fill="${SCHWARZ}" fill-rule="evenodd" d="${h[3]}"/>`).join('')}</svg><rect x="${x}" y="${yy}" width="${k}" height="${k}" fill="none" stroke="${SCHWARZ}" stroke-width=".35"/><text x="${x}" y="${yy+k+12}" font-family="Serif4,Georgia,serif" font-size="${v?11:9}" font-weight="300" fill="${SCHWARZ}">${y||'heute'}</text>`}).join('')+'</svg>';
+ $('rt').textContent=`So ist ${O.ort} gewachsen`;$('rx').textContent=`Die Häuser von 1919, ${J[1]} und ${J[2]}, die heute noch stehen, und rechts alle von heute. ${J[1]} erschien hier die erste genaue Landeskarte.`.replace('rechts',v?'zuletzt':'rechts')}
 const IC={a:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1l11 7-11 7z"/></svg>',s:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1h4v14H2zM10 1h4v14h-4z"/></svg>'};
-function halt(){clearInterval(lauf);lauf=0;$('los').innerHTML=IC.a;$('los').setAttribute('aria-label','Jahre abspielen')}
-$('los').onclick=()=>{if(lauf)return halt();if(+$('j').value>=2026)$('j').value=1919;$('los').innerHTML=IC.s;$('los').setAttribute('aria-label','Anhalten');lauf=setInterval(()=>{$('j').value=+$('j').value+1;jahr();if(+$('j').value>=2026)halt()},90)};
-$('j').oninput=()=>{halt();jahr()};$('n').oninput=jahr;schmal.onchange=reihe;
-$('waren').onchange=e=>{$('bestellen').textContent=`Bestellen für ${e.target.value} Fr.`;$('blatt').classList.toggle('rahmen',e.target.value==='139');$('meldung').textContent=''};
-$('bestellen').onclick=()=>{$('meldung').textContent='Noch nicht möglich: Diese Seite ist ein Entwurf. Es wurde nichts bestellt.'};
-$('orte').innerHTML=orte.map(o=>`<button>${o.ort}</button>`).join('');[...$('orte').children].forEach((b,i)=>b.onclick=()=>ort(orte[i]));
-halt();ort(orte[0]);
+function halt(){if(lauf){clearInterval(lauf);merke()}lauf=0;$('los').innerHTML=IC.a;$('los').setAttribute('aria-label','Jahre abspielen')}
+$('los').onclick=()=>{if(lauf)return halt();if(+$('j').value>=BIS)$('j').value=VON;$('los').innerHTML=IC.s;$('los').setAttribute('aria-label','Anhalten');lauf=setInterval(()=>{$('j').value=+$('j').value+1;jahr();if(+$('j').value>=BIS)halt()},90)};
+$('j').oninput=()=>{halt();jahr()};$('j').onchange=merke;$('n').oninput=jahr;schmal.onchange=reihe;
+$('orte').innerHTML=orte.map(o=>`<button data-id="${o.id}">${esc(o.ort)}</button>`).join('');for(const b of $('orte').children)b.onclick=()=>{zaehle('ort');ort(b.dataset.id).then(merke).catch(()=>sag('Dieser Ort lässt sich gerade nicht laden. Bitte nochmals versuchen.',1))};
+const sag=(t,f)=>{$('meldung').textContent=t;$('meldung').classList.toggle('fehler',!!f)};
+$('preis').textContent=`${W.preis} Fr.`;$('kauf').textContent=`Für ${W.preis} Fr. kaufen`;if(LADEN){$('agbz').hidden=false;if(LADEN==='live')$('band').hidden=true;else $('band').textContent='Übungsmodus: Es wird nichts belastet.'}
+$('kauf').onclick=async()=>{halt();if(!LADEN)return sag('Der Laden öffnet bald. Es wurde nichts bestellt.');if(!$('agb').checked){$('agb').focus();return sag('Bitte bestätigen Sie zuerst die Bedingungen.',1)}
+ $('kauf').disabled=true;sag('Einen Moment …');zaehle('kasse');merke();try{const r=await fetch('api/bestellung',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ware:W.id,preis:W.preis,agb:true,quelle:Q,zurueck:location.hash,blatt:{ort:O.id,jahr:+$('j').value,name:$('n').value}})}),j=await r.json();if(!r.ok)throw Error(j.fehler);location.href=j.weiter}catch(e){$('kauf').disabled=false;sag(e.message&&!/fetch|JSON/.test(e.message)?e.message:'Die Bestellung ist gerade nicht möglich. Es wurde nichts belastet.',1)}};
+addEventListener('pageshow',e=>{if(e.persisted){$('kauf').disabled=false;sag('')}});addEventListener('hashchange',()=>{const h=hash();if(h){if(h.jahr)$('j').value=h.jahr;ort(h.id)}});
+halt();zaehle('besuch');const h=hash();if(h?.jahr)$('j').value=h.jahr;await ort(h?h.id:orte[0].id);window.bereit=true;
 </script></body></html>

@@ -1,0 +1,10 @@
+// The sheet itself, as one SVG string. Used by the page (preview) and by the shop (print files), so both always match.
+// House = [built by, built from, touches the sheet edge, outline in 1/20 mm, year missing in the register]; sorted newest first, so red always lies on top.
+export const ROT='#c4161c',SCHWARZ='#161513',GRAU='#8b867b',PAPIER='#fbf8f1',VON=1919,BIS=2026;
+export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+export const da=(h,y)=>!!h[0]&&h[0]<=y,blattHaeuser=o=>o.H.filter(h=>!h[2]);
+export const quelle=o=>`Umrisse: © swisstopo. Baujahre: Bundesamt für Statistik, Eidg. Gebäude- und Wohnungsregister, Stand ${o.stand}; ergänzt aus der Landeskarte 1:25'000, Ausgaben ${o.karten[0]} bis ${o.karten[1]} (swisstopo).`;
+export function zeilen(o,jahr,name=''){const un=blattHaeuser(o).filter(h=>!(h[0]&&(h[0]<=jahr||h[1]>jahr))).length;name=name.trim();
+ return{satz:name?`Rot: schon da, als ${name} zur Welt kam.`:`Rot: ${jahr} schon da.`,luecke:`Abgebrochene Häuser fehlen. Bei ${un} Gebäuden ist das Baujahr nicht bekannt oder unklar, sie sind schwarz.`}}
+export function zeichne(o,jahr,name='',grund=PAPIER){const z=zeilen(o,jahr,name),S='font-family="Serif4,Georgia,serif"',B=`font-family="Barlow,sans-serif" font-weight="500" font-size="2.5" fill="${GRAU}"`;
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" role="img" aria-label="Schwarzplan von ${esc(o.ort)}, rot die Häuser, die ${jahr} schon standen"><rect width="300" height="400" fill="${grund}"/><g transform="translate(0 24) scale(.05)" fill-rule="evenodd" stroke-width="2">${blattHaeuser(o).map(h=>{const c=da(h,jahr)?ROT:SCHWARZ;return`<path fill="${c}" stroke="${c}" d="${h[3]}"/>`}).join('')}</g><text x="20" y="366" ${S} font-size="8.5" fill="${SCHWARZ}"><tspan font-weight="600">${esc(o.ort)}</tspan> <tspan class="by" font-weight="300" fill="${ROT}">${jahr}</tspan></text><text class="bn" x="20" y="373.5" ${S} font-size="4" fill="${SCHWARZ}">${esc(z.satz)}</text><text class="bu" x="20" y="382" ${B}>${z.luecke}</text><text x="20" y="386" ${B}>${quelle(o)}</text></svg>`}
