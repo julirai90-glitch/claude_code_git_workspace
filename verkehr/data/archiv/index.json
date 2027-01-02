@@ -929,6 +929,11 @@
    "date": "2026-12-31",
    "dt": "modo",
    "partial": false
+  },
+  {
+   "date": "2027-01-01",
+   "dt": "fr",
+   "partial": false
   }
  ]
 }
